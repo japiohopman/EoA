@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171a16" />
+    <title>EoA Art Lab</title>
+    <link rel="stylesheet" href="./src/art-lab.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="./" class="back-link">← EoA</a>
+      <div><p class="eyebrow">VISUAL DEVELOPMENT</p><h1>Art Lab</h1></div>
+      <span class="local-tag">LOCAL PREVIEW · NO UPLOAD</span>
+    </header>
+    <main>
+      <section class="intro">
+        <div><p class="eyebrow">SPRITE WORKBENCH</p><h2>Test assets before they enter the game</h2>
+          <p>Laad een Body-sheet en de bijbehorende Shadow-sheet. De preview gebruikt het afgesproken raster van 6 kolommen × 4 rijen (24 frames). Bestanden blijven in deze browsersessie.</p>
+        </div>
+      </section>
+      <section class="workspace">
+        <div class="preview-column">
+          <div class="preview-card">
+            <div class="section-heading"><div><p class="eyebrow">LIVE PREVIEW</p><h2>Unit animation</h2></div><span id="frame-count" class="count">24 frames</span></div>
+            <div class="stage-wrap"><canvas id="unit-preview" width="640" height="420" aria-label="Geanimeerde unit preview"></canvas></div>
+            <div class="transport">
+              <button id="play" type="button" class="primary">▶ Afspelen</button>
+              <label class="frame-control">Frame <input id="frame" type="range" min="0" max="23" value="0" /><output id="frame-value">1 / 24</output></label>
+              <label class="speed-control">FPS <select id="fps"><option>6</option><option>8</option><option selected>12</option><option>16</option><option>24</option></select></label>
+            </div>
+            <div class="checks"><label><input id="show-body" type="checkbox" checked /> Body</label><label><input id="show-shadow" type="checkbox" checked /> Shadow</label><label><input id="onion" type="checkbox" /> Frame grid overlay</label></div>
+          </div>
+          <div class="preview-card">
+            <div class="section-heading"><div><p class="eyebrow">TERRAIN REFERENCE</p><h2>Tile preview</h2></div><span class="count">64 × 32 / 32 × 16</span></div>
+            <div class="terrain-stage"><canvas id="terrain-preview" width="640" height="220" aria-label="Terrain tile preview"></canvas><p id="terrain-empty">Laad hieronder een terrain-PNG om deze hier te bekijken.</p></div>
+          </div>
+        </div>
+        <aside class="asset-column">
+          <div class="preview-card asset-card">
+            <p class="eyebrow">01 / UNIT LAYERS</p><h2>Load sprite sheets</h2>
+            <label class="file-field"><span>Body sheet <b>Required</b></span><input id="body-file" type="file" accept="image/png,image/webp,image/jpeg" /><small id="body-name">Geen bestand geladen</small></label>
+            <label class="file-field"><span>Shadow sheet <b>Optional</b></span><input id="shadow-file" type="file" accept="image/png,image/webp,image/jpeg" /><small id="shadow-name">Geen bestand geladen</small></label>
+            <label class="file-field"><span>Terrain tile / sheet <b>Optional</b></span><input id="terrain-file" type="file" accept="image/png,image/webp,image/jpeg" /><small id="terrain-name">Geen bestand geladen</small></label>
+            <div class="spec-list"><div><span>Sheet layout</span><strong>6 × 4</strong></div><div><span>Frames per sheet</span><strong>24</strong></div><div><span>Layer alignment</span><strong>Same frame index</strong></div><div><span>Playback</span><strong>Presentation only</strong></div></div>
+          </div>
+          <div class="preview-card">
+            <p class="eyebrow">02 / FRAME INSPECTOR</p><h2>Sprite sheet</h2>
+            <canvas id="sheet-preview" width="600" height="400" aria-label="Sprite sheet met 24 frames"></canvas>
+            <p id="sheet-info" class="helper">Laad een Body-sheet om de 24 frames afzonderlijk te inspecteren.</p>
+          </div>
+          <p class="notice">Dit is een geïsoleerde asset-proef. De bestaande game, simulatie en productierenderer worden niet aangepast.</p>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./src/art-lab.js"></script>
+  </body>
+</html>
