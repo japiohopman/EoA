@@ -8,27 +8,63 @@ Use existing example assets to prove the visual workflow before creating origina
 
 ## Art Lab
 
-Open `/art-lab.html` while running the existing local server:
+Open \`/art-lab.html\` while running the existing local server:
 
-```bash
+\`\`\`bash
 npm start
-```
+\`\`\`
 
 Then visit [http://127.0.0.1:4173/art-lab.html](http://127.0.0.1:4173/art-lab.html).
 
-The Art Lab is deliberately isolated from the existing game and simulation. It loads local image files in the browser; it does not upload them, persist them, or add dependencies. It previews a Body sheet, an optional matching Shadow sheet, and an optional terrain image.
+The Art Lab is deliberately isolated from the existing game and simulation. The unit preview loads the existing example assets directly from the repository's \`public/assets/x180p_unit_hero/\` directory. It does not upload, persist, duplicate or modify those files. A terrain reference image can still be selected locally in the browser.
 
-## Initial sprite-sheet convention
+## Observed unit asset layout
 
-The owner-provided example sheets use this layout:
+The owner identified the Body/Shadow naming convention and the repository folders were checked for the six initial clips used by the Art Lab:
 
-- 6 columns × 4 rows.
-- 24 frames per sheet.
-- Body and Shadow are separate image layers and must use the same frame index and dimensions/layout.
-- A frame sequence is presentation data; animation playback must never advance or mutate authoritative simulation state.
-- The hero asset collection contains separate directional/animation assets; do not assume that the 4 rows are four directions. The Art Lab treats one loaded image as one 24-frame sequence.
+| Clip | Repository folder |
+|---|---|
+| Idle · Unarmed | \`Idle_Unarmed\` |
+| Walk Forward · Unarmed | \`WalkForward_Unarmed\` |
+| Idle · Bow (ranged) | \`Idle_Bow\` |
+| Walk Forward · Bow (ranged) | \`WalkForward_Bow\` |
+| Idle · Sword | \`Idle_Sword\` |
+| Walk Forward · Sword | \`WalkForward_Sword\` |
 
-The preview currently supports choosing a frame, looping at a selectable FPS, toggling Body/Shadow and inspecting the 24-cell grid. It does not yet infer animation names, direction angles, pivots, foot anchors, transparent padding or per-clip timing.
+Each clip has separate Body and Shadow PNGs for each direction. The filenames follow the pattern:
+
+- \`<Clip>_Body_<angle>.png\`
+- \`<Clip>_Shadow_<angle>.png\`
+
+Each direction PNG is expected to use the owner-provided 6 columns × 4 rows layout (24 frames). The Art Lab validates that the Body and Shadow images are both divisible into this grid and have identical total dimensions before displaying them.
+
+The inspected asset filenames include 16 angles, in 22.5-degree steps:
+
+| Angle | Direction | Angle | Direction |
+|---:|---|---:|---|
+| 000° | N | 180° | S |
+| 022° | NNE | 202° | SSW |
+| 045° | NE | 225° | SW |
+| 067° | ENE | 247° | WSW |
+| 090° | E | 270° | W |
+| 112° | ESE | 292° | WNW |
+| 135° | SE | 315° | NW |
+| 157° | SSE | 337° | NNW |
+
+The eight principal directions N, NE, E, SE, S, SW, W and NW are therefore available, as well as the eight intermediate directions. The Art Lab lets the user choose any of the 16 angles and any of the six clips above.
+
+## Preview controls and limits
+
+The preview supports:
+
+- Choosing Idle or Walk Forward for Unarmed, Bow or Sword.
+- Choosing one of 16 viewing directions.
+- Scrubbing the 24 frames or playing the sequence at a selectable FPS.
+- Toggling Body and Shadow independently.
+- Inspecting the selected Body sheet with a highlighted frame.
+- Loading a local terrain image into the separate terrain preview.
+
+The current pivot guide is only a visual reference, not a measured foot anchor. The preview does not yet infer animation timing, transparent padding, hitboxes, pivots or production rendering rules. Animation playback is presentation-only and must never advance or mutate authoritative simulation state.
 
 ## Terrain example
 
@@ -36,11 +72,10 @@ The terrain manifest defines 64×32 tiles at its 192 size and 32×16 at its 96 s
 
 ## Next technical checks
 
-1. Verify the actual pixel dimensions and frame alignment of representative Body/Shadow pairs.
+1. Verify pixel dimensions and frame alignment across representative Body/Shadow pairs and all 16 directions.
 2. Determine a stable per-animation pivot/foot anchor and whether it is shared by every frame.
-3. Inspect the asset collection's direction naming and animation naming, then define a machine-readable manifest from observed files rather than guessing.
-4. Test terrain tile alignment and transition-mask ordering in a small map preview.
-5. Define an asset provenance record (source, creator, license, attribution, modifications and checksum) before shipping third-party examples.
+3. Test terrain tile alignment and transition-mask ordering in a small map preview.
+4. Define an asset provenance record (source, creator, license, attribution, modifications and checksum) before shipping third-party examples.
 
 ## Asset policy
 
