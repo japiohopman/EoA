@@ -72,7 +72,7 @@ function drawUnit() {
     unitContext.fillText("Load a Body sheet to begin", width / 2, height / 2);
     return;
   }
-  if (state.shadow && elements.showShadow.checked) drawContained(unitContext, state.shadow, width / 2, height / 2 + 28, 330, 330, state.frame);
+  if (state.shadow && elements.showShadow.checked) drawContained(unitContext, state.shadow, width / 2, height / 2, 330, 330, state.frame);
   if (state.body && elements.showBody.checked) drawContained(unitContext, state.body, width / 2, height / 2, 330, 330, state.frame);
   if (elements.onion.checked) {
     unitContext.strokeStyle = "rgba(255,224,145,.7)"; unitContext.lineWidth = 2;
