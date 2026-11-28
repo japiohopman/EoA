@@ -48,6 +48,23 @@ For the first playable Villager slice, implement only the activity transitions n
 - `Moving` -> `Idle` when the destination is reached or movement is authoritatively cancelled
 - A replacement valid move command updates the destination while the unit remains `Moving`
 
+#### Planned attack and death transitions
+
+These transitions belong to the shared unit model, but are **not part of the first movement-only Villager slice**:
+
+| From | To | Simulation-owned trigger |
+| --- | --- | --- |
+| `Idle` | `Attacking` | A valid Attack order has a live target already within attack range |
+| `Moving` | `Attacking` | A Move-to-Attack / Attack order reaches a valid target's attack range |
+| `Attacking` | `Idle` | The attack order ends, is cancelled, or its target is defeated/unavailable and no further order remains |
+| `Attacking` | `Moving` | The target leaves range while a pursue/attack order remains active |
+| Any activity while `Alive` | Life state `Dying` | Hit points reach zero, including during an attack; the current activity and order are interrupted |
+| Life state `Dying` | Life state `Dead` | A deterministic simulation-tick death/corpse lifetime or cleanup rule completes |
+
+An Attack order is intent; `Attacking` is the activity only while the unit can actually perform an attack cycle. If the target is out of range, the unit moves toward it rather than playing an attack as if it were in range. When a repeated attack order remains valid, the activity may stay `Attacking` across multiple simulation-controlled attack cycles.
+
+**Attack-to-Death has priority.** If the unit reaches zero hit points during an attack, the simulation immediately changes its life state to `Dying`, cancels its active order and stops the attack activity. The presentation controller switches from the Attack clip to the matching Death clip. The Death clip does not decide when the unit becomes `Dead`; that is governed by the simulation's deterministic death/cleanup rule.
+
 Other activities are part of the planned model, not permission to implement gathering, construction or combat before their own issues are ready.
 
 ### 2. Presentation animation controller
@@ -89,9 +106,10 @@ The table describes the current Villager art set. Other unit classes can map the
 2. **Commands request changes; they do not mutate units.** Input and AI submit the same validated command types through the command queue. They never write unit coordinates or state directly.
 3. **Transitions have explicit causes.** Examples include an accepted move order, destination reached, attack cycle result, resource depleted, construction completed, or hit points reaching zero.
 4. **Rendering is read-only.** The renderer and animation controller consume snapshots/events and cannot change simulation state.
-5. **Animation completion is not a gameplay event.** A completed Attack animation must not apply damage. Damage, cooldowns, range checks and attack timing are resolved by the simulation. Animation timing may be aligned to simulation attack phases, but a dropped frame or paused renderer must not change the result.
-6. **Death is simulation-owned.** Reaching zero hit points transitions the life state to `Dying` and stops normal activity. The duration of any dying/corpse lifecycle and final cleanup must be defined by simulation ticks or an explicit gameplay rule—not by waiting for the renderer to report that a Death clip finished.
-7. **Presentation time cannot advance the match.** Animation playback may interpolate visually between snapshots, but it cannot advance commands, cooldowns, movement, gathering, construction or combat.
+5. **Animation completion is not a gameplay event.** A completed Attack animation must not apply damage or end an attack order. Damage, cooldowns, range checks and attack timing are resolved by the simulation. A repeated attack order may start another one-shot Attack clip for the next simulation attack cycle. Animation timing may be aligned to simulation attack phases, but a dropped frame or paused renderer must not change the result.
+6. **Attack can be interrupted by death.** If hit points reach zero during `Attacking`, the simulation transitions the life state to `Dying` on that tick, cancels the attack order/activity and the presentation controller replaces Attack with Death. Death presentation has priority over every Alive activity.
+7. **Death is simulation-owned.** Reaching zero hit points transitions the life state to `Dying` and stops normal activity. The duration of any dying/corpse lifecycle and final cleanup must be defined by simulation ticks or an explicit gameplay rule—not by waiting for the renderer to report that a Death clip finished.
+8. **Presentation time cannot advance the match.** Animation playback may interpolate visually between snapshots, but it cannot advance commands, cooldowns, movement, gathering, construction or combat.
 
 ## Expected flow
 
