@@ -1,13 +1,32 @@
 const COLUMNS = 6;
 const ROWS = 4;
 const FRAME_COUNT = COLUMNS * ROWS;
+const ASSET_ROOT = "./public/assets/x180p_unit_hero/";
+
+const CLIPS = [
+  { id: "idle-unarmed", label: "Idle · Unarmed", folder: "Idle_Unarmed", stem: "Idle_Unarmed" },
+  { id: "walk-unarmed", label: "Walk Forward · Unarmed", folder: "WalkForward_Unarmed", stem: "WalkForward_Unarmed" },
+  { id: "idle-bow", label: "Idle · Bow (ranged)", folder: "Idle_Bow", stem: "Idle_Bow" },
+  { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow" },
+  { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword" },
+  { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword" }
+];
+
+const DIRECTIONS = [
+  { angle: "000", label: "N" }, { angle: "022", label: "NNE" },
+  { angle: "045", label: "NE" }, { angle: "067", label: "ENE" },
+  { angle: "090", label: "E" }, { angle: "112", label: "ESE" },
+  { angle: "135", label: "SE" }, { angle: "157", label: "SSE" },
+  { angle: "180", label: "S" }, { angle: "202", label: "SSW" },
+  { angle: "225", label: "SW" }, { angle: "247", label: "WSW" },
+  { angle: "270", label: "W" }, { angle: "292", label: "WNW" },
+  { angle: "315", label: "NW" }, { angle: "337", label: "NNW" }
+];
 
 const elements = {
-  bodyFile: document.querySelector("#body-file"),
-  shadowFile: document.querySelector("#shadow-file"),
+  clip: document.querySelector("#clip"),
+  direction: document.querySelector("#direction"),
   terrainFile: document.querySelector("#terrain-file"),
-  bodyName: document.querySelector("#body-name"),
-  shadowName: document.querySelector("#shadow-name"),
   terrainName: document.querySelector("#terrain-name"),
   unitCanvas: document.querySelector("#unit-preview"),
   terrainCanvas: document.querySelector("#terrain-preview"),
@@ -21,15 +40,35 @@ const elements = {
   onion: document.querySelector("#onion"),
   frameCount: document.querySelector("#frame-count"),
   sheetInfo: document.querySelector("#sheet-info"),
-  terrainEmpty: document.querySelector("#terrain-empty")
+  terrainEmpty: document.querySelector("#terrain-empty"),
+  assetState: document.querySelector("#asset-state"),
+  assetPath: document.querySelector("#asset-path")
 };
 
-const state = { body: null, shadow: null, terrain: null, frame: 0, playing: false, lastFrameAt: 0 };
+const state = {
+  body: null,
+  shadow: null,
+  terrain: null,
+  frame: 0,
+  playing: false,
+  lastFrameAt: 0,
+  loadToken: 0
+};
+
 const unitContext = elements.unitCanvas.getContext("2d");
 const terrainContext = elements.terrainCanvas.getContext("2d");
 const sheetContext = elements.sheetCanvas.getContext("2d");
 
-function loadImage(file, onLoad) {
+function loadImageFromUrl(path) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Kon afbeelding niet laden: " + path));
+    image.src = path;
+  });
+}
+
+function loadLocalImage(file, onLoad) {
   if (!file) return;
   const url = URL.createObjectURL(file);
   const image = new Image();
@@ -40,7 +79,7 @@ function loadImage(file, onLoad) {
   };
   image.onerror = () => {
     URL.revokeObjectURL(url);
-    alert(`Kon ${file.name} niet laden als afbeelding.`);
+    alert("Kon " + file.name + " niet laden als afbeelding.");
   };
   image.src = url;
 }
@@ -48,77 +87,185 @@ function loadImage(file, onLoad) {
 function frameRect(image, index) {
   const width = image.naturalWidth / COLUMNS;
   const height = image.naturalHeight / ROWS;
-  return { sx: (index % COLUMNS) * width, sy: Math.floor(index / COLUMNS) * height, sw: width, sh: height };
+  return {
+    sx: (index % COLUMNS) * width,
+    sy: Math.floor(index / COLUMNS) * height,
+    sw: width,
+    sh: height
+  };
 }
 
 function drawContained(context, image, x, y, maxWidth, maxHeight, index = null) {
-  const source = index === null ? { sx: 0, sy: 0, sw: image.naturalWidth, sh: image.naturalHeight } : frameRect(image, index);
+  const source = index === null
+    ? { sx: 0, sy: 0, sw: image.naturalWidth, sh: image.naturalHeight }
+    : frameRect(image, index);
   const scale = Math.min(maxWidth / source.sw, maxHeight / source.sh);
   const width = source.sw * scale;
   const height = source.sh * scale;
-  context.drawImage(image, source.sx, source.sy, source.sw, source.sh, x - width / 2, y - height / 2, width, height);
+  context.drawImage(
+    image, source.sx, source.sy, source.sw, source.sh,
+    x - width / 2, y - height / 2, width, height
+  );
 }
 
 function drawUnit() {
-  const { width, height } = elements.unitCanvas;
+  const width = elements.unitCanvas.width;
+  const height = elements.unitCanvas.height;
   unitContext.clearRect(0, 0, width, height);
   unitContext.fillStyle = "#20271f";
   unitContext.fillRect(0, 0, width, height);
   unitContext.strokeStyle = "rgba(214,190,135,.12)";
-  for (let x = 0; x < width; x += 32) { unitContext.beginPath(); unitContext.moveTo(x, 0); unitContext.lineTo(x, height); unitContext.stroke(); }
-  for (let y = 0; y < height; y += 32) { unitContext.beginPath(); unitContext.moveTo(0, y); unitContext.lineTo(width, y); unitContext.stroke(); }
+  for (let x = 0; x < width; x += 32) {
+    unitContext.beginPath();
+    unitContext.moveTo(x, 0);
+    unitContext.lineTo(x, height);
+    unitContext.stroke();
+  }
+  for (let y = 0; y < height; y += 32) {
+    unitContext.beginPath();
+    unitContext.moveTo(0, y);
+    unitContext.lineTo(width, y);
+    unitContext.stroke();
+  }
+
   if (!state.body && !state.shadow) {
-    unitContext.fillStyle = "#d5c7a6"; unitContext.font = "18px system-ui"; unitContext.textAlign = "center";
-    unitContext.fillText("Load a Body sheet to begin", width / 2, height / 2);
+    unitContext.fillStyle = "#d5c7a6";
+    unitContext.font = "18px system-ui";
+    unitContext.textAlign = "center";
+    unitContext.fillText("Loading unit sprites…", width / 2, height / 2);
     return;
   }
-  if (state.shadow && elements.showShadow.checked) drawContained(unitContext, state.shadow, width / 2, height / 2, 330, 330, state.frame);
-  if (state.body && elements.showBody.checked) drawContained(unitContext, state.body, width / 2, height / 2, 330, 330, state.frame);
+
+  if (state.shadow && elements.showShadow.checked) {
+    drawContained(unitContext, state.shadow, width / 2, height / 2, 330, 330, state.frame);
+  }
+  if (state.body && elements.showBody.checked) {
+    drawContained(unitContext, state.body, width / 2, height / 2, 330, 330, state.frame);
+  }
   if (elements.onion.checked) {
-    unitContext.strokeStyle = "rgba(255,224,145,.65)"; unitContext.lineWidth = 1;
+    unitContext.strokeStyle = "rgba(255,224,145,.65)";
+    unitContext.lineWidth = 1;
     unitContext.beginPath();
-    unitContext.moveTo(width / 2, height / 2 - 150); unitContext.lineTo(width / 2, height / 2 + 150);
-    unitContext.moveTo(width / 2 - 90, height / 2 + 105); unitContext.lineTo(width / 2 + 90, height / 2 + 105);
+    unitContext.moveTo(width / 2, height / 2 - 150);
+    unitContext.lineTo(width / 2, height / 2 + 150);
+    unitContext.moveTo(width / 2 - 90, height / 2 + 105);
+    unitContext.lineTo(width / 2 + 90, height / 2 + 105);
     unitContext.stroke();
-    unitContext.fillStyle = "#f2c56b"; unitContext.beginPath();
-    unitContext.arc(width / 2, height / 2 + 105, 3, 0, Math.PI * 2); unitContext.fill();
+    unitContext.fillStyle = "#f2c56b";
+    unitContext.beginPath();
+    unitContext.arc(width / 2, height / 2 + 105, 3, 0, Math.PI * 2);
+    unitContext.fill();
   }
 }
 
 function drawSheet() {
-  const { width, height } = elements.sheetCanvas;
+  const width = elements.sheetCanvas.width;
+  const height = elements.sheetCanvas.height;
   sheetContext.clearRect(0, 0, width, height);
-  sheetContext.fillStyle = "#20271f"; sheetContext.fillRect(0, 0, width, height);
+  sheetContext.fillStyle = "#20271f";
+  sheetContext.fillRect(0, 0, width, height);
   if (!state.body) return;
+
   const cellW = state.body.naturalWidth / COLUMNS;
   const cellH = state.body.naturalHeight / ROWS;
   const scale = Math.min((width - 20) / state.body.naturalWidth, (height - 20) / state.body.naturalHeight);
-  const drawW = state.body.naturalWidth * scale, drawH = state.body.naturalHeight * scale;
-  const ox = (width - drawW) / 2, oy = (height - drawH) / 2;
-  sheetContext.drawImage(state.body, ox, oy, drawW, drawH);
-  for (let i = 0; i < FRAME_COUNT; i++) {
-    const x = ox + (i % COLUMNS) * cellW * scale, y = oy + Math.floor(i / COLUMNS) * cellH * scale;
-    sheetContext.strokeStyle = i === state.frame ? "#f2c56b" : "rgba(255,255,255,.55)";
-    sheetContext.lineWidth = i === state.frame ? 3 : 1;
+  const drawW = state.body.naturalWidth * scale;
+  const drawH = state.body.naturalHeight * scale;
+  const offsetX = (width - drawW) / 2;
+  const offsetY = (height - drawH) / 2;
+  sheetContext.drawImage(state.body, offsetX, offsetY, drawW, drawH);
+
+  for (let index = 0; index < FRAME_COUNT; index += 1) {
+    const x = offsetX + (index % COLUMNS) * cellW * scale;
+    const y = offsetY + Math.floor(index / COLUMNS) * cellH * scale;
+    sheetContext.strokeStyle = index === state.frame ? "#f2c56b" : "rgba(255,255,255,.55)";
+    sheetContext.lineWidth = index === state.frame ? 3 : 1;
     sheetContext.strokeRect(x, y, cellW * scale, cellH * scale);
   }
-  elements.sheetInfo.textContent = `${state.body.naturalWidth} × ${state.body.naturalHeight}px · frame ${state.frame + 1} of 24 · cell ${cellW} × ${cellH}px`;
+
+  elements.sheetInfo.textContent =
+    state.body.naturalWidth + " × " + state.body.naturalHeight + "px · frame " +
+    (state.frame + 1) + " of 24 · cell " + cellW + " × " + cellH + "px";
 }
 
 function drawTerrain() {
-  const { width, height } = elements.terrainCanvas;
+  const width = elements.terrainCanvas.width;
+  const height = elements.terrainCanvas.height;
   terrainContext.clearRect(0, 0, width, height);
-  terrainContext.fillStyle = "#20271f"; terrainContext.fillRect(0, 0, width, height);
-  if (!state.terrain) { elements.terrainEmpty.hidden = false; return; }
+  terrainContext.fillStyle = "#20271f";
+  terrainContext.fillRect(0, 0, width, height);
+  if (!state.terrain) {
+    elements.terrainEmpty.hidden = false;
+    return;
+  }
   elements.terrainEmpty.hidden = true;
   drawContained(terrainContext, state.terrain, width / 2, height / 2, width - 48, height - 32);
 }
 
 function renderAll() {
-  drawUnit(); drawSheet(); drawTerrain();
+  drawUnit();
+  drawSheet();
+  drawTerrain();
   elements.frame.value = String(state.frame);
-  elements.frameValue.textContent = `${state.frame + 1} / ${FRAME_COUNT}`;
-  elements.frameCount.textContent = state.body ? `${state.body.naturalWidth} × ${state.body.naturalHeight}px` : "24 frames";
+  elements.frameValue.textContent = (state.frame + 1) + " / " + FRAME_COUNT;
+  elements.frameCount.textContent = state.body
+    ? state.body.naturalWidth + " × " + state.body.naturalHeight + "px"
+    : FRAME_COUNT + " frames";
+}
+
+function isSpriteSheet(image) {
+  return image.naturalWidth % COLUMNS === 0 && image.naturalHeight % ROWS === 0;
+}
+
+async function loadSelectedSprites() {
+  const token = ++state.loadToken;
+  const clip = CLIPS.find(item => item.id === elements.clip.value);
+  const direction = DIRECTIONS.find(item => item.angle === elements.direction.value);
+  if (!clip || !direction) return;
+
+  state.body = null;
+  state.shadow = null;
+  state.frame = 0;
+  state.playing = false;
+  elements.play.textContent = "▶ Afspelen";
+  elements.play.classList.remove("active");
+  elements.assetState.textContent = "Loading " + clip.label + " · " + direction.label + "…";
+  elements.assetPath.textContent = ASSET_ROOT + clip.folder + "/";
+
+  renderAll();
+
+  const base = ASSET_ROOT + clip.folder + "/" + clip.stem;
+  const bodyPath = base + "_Body_" + direction.angle + ".png";
+  const shadowPath = base + "_Shadow_" + direction.angle + ".png";
+
+  try {
+    const images = await Promise.all([
+      loadImageFromUrl(bodyPath),
+      loadImageFromUrl(shadowPath)
+    ]);
+    if (token !== state.loadToken) return;
+
+    const body = images[0];
+    const shadow = images[1];
+    if (!isSpriteSheet(body) || !isSpriteSheet(shadow)) {
+      throw new Error("De Body- en Shadow-PNG moeten deelbaar zijn door 6 kolommen en 4 rijen.");
+    }
+    if (body.naturalWidth !== shadow.naturalWidth || body.naturalHeight !== shadow.naturalHeight) {
+      throw new Error("Body en Shadow hebben niet dezelfde totale afmetingen voor " + direction.angle + "°.");
+    }
+
+    state.body = body;
+    state.shadow = shadow;
+    elements.assetState.textContent = "Ready · " + clip.label + " · " + direction.label + " (" + direction.angle + "°)";
+    elements.assetPath.textContent =
+      "Body: " + bodyPath + " | Shadow: " + shadowPath;
+    renderAll();
+  } catch (error) {
+    if (token !== state.loadToken) return;
+    elements.assetState.textContent = "Asset error · " + error.message;
+    elements.assetPath.textContent = "Controleer of de Body- en Shadow-PNG voor deze hoek bestaan.";
+    renderAll();
+  }
 }
 
 function setFrame(next) {
@@ -127,7 +274,7 @@ function setFrame(next) {
 }
 
 function animate(now) {
-  if (state.playing) {
+  if (state.playing && state.body) {
     const interval = 1000 / Number(elements.fps.value);
     if (now - state.lastFrameAt >= interval) {
       state.lastFrameAt = now;
@@ -138,41 +285,24 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 
-function isSpriteSheet(image) {
-  return image.naturalWidth % COLUMNS === 0 && image.naturalHeight % ROWS === 0;
-}
-
-elements.bodyFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
-  if (!isSpriteSheet(image)) {
-    elements.bodyName.textContent = "Ongeldige afmetingen: deelbaar door 6 × 4 vereist";
-    alert("Deze afbeelding kan niet gelijkmatig worden verdeeld in 6 kolommen en 4 rijen.");
-    return;
-  }
-  state.body = image; elements.bodyName.textContent = name;
-}));
-elements.shadowFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
-  if (!isSpriteSheet(image)) {
-    elements.shadowName.textContent = "Ongeldige afmetingen: deelbaar door 6 × 4 vereist";
-    alert("Deze Shadow-afbeelding kan niet gelijkmatig worden verdeeld in 6 kolommen en 4 rijen.");
-    return;
-  }
-  if (state.body && (image.naturalWidth !== state.body.naturalWidth || image.naturalHeight !== state.body.naturalHeight)) {
-    elements.shadowName.textContent = "Afmetingen komen niet overeen met Body";
-    alert("De Shadow-sheet moet dezelfde totale afmetingen hebben als de Body-sheet.");
-    return;
-  }
-  state.shadow = image; elements.shadowName.textContent = name;
-}));
-elements.terrainFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
-  state.terrain = image; elements.terrainName.textContent = name;
+elements.clip.addEventListener("change", loadSelectedSprites);
+elements.direction.addEventListener("change", loadSelectedSprites);
+elements.terrainFile.addEventListener("change", event => loadLocalImage(event.target.files[0], (image, name) => {
+  state.terrain = image;
+  elements.terrainName.textContent = name;
 }));
 elements.frame.addEventListener("input", event => setFrame(Number(event.target.value)));
 elements.play.addEventListener("click", () => {
+  if (!state.body) return;
   state.playing = !state.playing;
+  state.lastFrameAt = 0;
   elements.play.textContent = state.playing ? "Ⅱ Pauzeren" : "▶ Afspelen";
   elements.play.classList.toggle("active", state.playing);
 });
-for (const control of [elements.showBody, elements.showShadow, elements.onion]) control.addEventListener("change", renderAll);
+for (const control of [elements.showBody, elements.showShadow, elements.onion]) {
+  control.addEventListener("change", renderAll);
+}
 
 renderAll();
+loadSelectedSprites();
 requestAnimationFrame(animate);
