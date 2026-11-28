@@ -4,8 +4,10 @@ This guide describes the commands and workflow that exist in the repository toda
 
 ## Requirements
 
-- Node.js 20 or newer (the project uses ES modules and Node's built-in test runner).
+- A currently supported Node.js LTS release. **Node.js 26 LTS is recommended for a new setup**; the minimum supported version has not yet been pinned in `package.json`.
 - Git.
+
+See the [official Node.js release status](https://nodejs.org/en/about/previous-releases) when choosing or updating a runtime.
 
 There are currently no external npm runtime or development dependencies, and no package lockfile. Do not use `npm ci` until a lockfile is introduced.
 
