@@ -1,0 +1,11 @@
+{
+  "name": "aoe2-modern-vertical-slice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "inspect-drs": "node tools/drs-inventory.js",
+    "inspect-dat": "node tools/dat-header.js"
+  }
+}

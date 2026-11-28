@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SimGame } from "../src/game.js";
+
+test("training a villager spends food and creates a player unit", () => {
+  const game = new SimGame();
+  const unit = game.train("villager");
+  assert.equal(unit.team, "player");
+  assert.equal(unit.type, "villager");
+  assert.equal(game.resources.food, 250);
+});
+
+test("training is blocked when food is insufficient", () => {
+  const game = new SimGame();
+  game.resources.food = 20;
+  assert.equal(game.train("spearman"), null);
+});
+
+test("building a house spends wood", () => {
+  const game = new SimGame();
+  const house = game.buildHouse(13, 13);
+  assert.equal(house.type, "house");
+  assert.equal(game.resources.wood, 175);
+});
+
+test("movement target converges toward the destination", () => {
+  const game = new SimGame();
+  const unit = game.units[0];
+  unit.target = { x: 10, y: 8 };
+  game.update(0.5);
+  assert.ok(unit.x > 8);
+  assert.ok(unit.target !== null);
+});
+
+test("a house increases population capacity", () => {
+  const game = new SimGame();
+  const initialCap = game.populationCap();
+  const house = game.buildHouse(13, 13);
+  assert.ok(house);
+  assert.equal(game.populationCap(), initialCap + 5);
+});
+
+test("a villager can gather from a resource node", () => {
+  const game = new SimGame();
+  const villager = game.units[0];
+  const berries = game.resourceNodes.find((node) => node.type === "berries");
+  villager.x = berries.x;
+  villager.y = berries.y;
+  assert.equal(game.assignResource(villager.id, berries.id), true);
+  const foodBefore = game.resources.food;
+  game.update(0.5);
+  assert.ok(game.resources.food > foodBefore);
+});
+
+test("victory occurs after the enemy town center is destroyed", () => {
+  const game = new SimGame();
+  game.buildings = game.buildings.filter((building) =>
+    building.team !== "enemy" || building.type !== "town-center"
+  );
+  game.checkVictory();
+  assert.equal(game.status, "victory");
+});

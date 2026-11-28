@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AoE2 Modern - Vertical Slice</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Moderne isometrische strategiespelkaart"></canvas>
+    <aside id="panel">
+      <h1>Village Slice</h1>
+      <div class="resources">
+        <span>Voedsel <strong id="food">300</strong></span>
+        <span>Hout <strong id="wood">200</strong></span>
+        <span>Goud <strong id="gold">100</strong></span>
+        <span>Steen <strong id="stone">100</strong></span>
+      </div>
+      <div id="population">Populatie 5 / 10</div>
+      <div id="selection">Selecteer een eenheid</div>
+      <button id="train-villager" type="button">Villager (50 voedsel)</button>
+      <button id="train-spearman" type="button">Spearman (60 voedsel)</button>
+      <button id="build-house" type="button">House (25 hout)</button>
+      <button id="build-barracks" type="button">Barracks (175 hout)</button>
+      <button id="gather-berries" type="button">Berries oogsten</button>
+      <button id="gather-wood" type="button">Hout oogsten</button>
+      <button id="gather-gold" type="button">Goud oogsten</button>
+      <p>Links: selecteren. Rechts: verplaatsen. Villagers kunnen resources verzamelen.</p>
+    </aside>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
