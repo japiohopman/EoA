@@ -22,6 +22,8 @@ The following decisions are still open. Do not treat proposals in the roadmap as
 - [Issue #19 — first controllable Villager slice](https://github.com/japiohopman/EoA/issues/19)
 - [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
 
+As these decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here. Those folders are intentionally not populated with speculative documents yet.
+
 ## Documentation rules
 
 - Keep product requirements separate from reverse-engineering notes.
