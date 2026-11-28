@@ -75,8 +75,13 @@ function drawUnit() {
   if (state.shadow && elements.showShadow.checked) drawContained(unitContext, state.shadow, width / 2, height / 2, 330, 330, state.frame);
   if (state.body && elements.showBody.checked) drawContained(unitContext, state.body, width / 2, height / 2, 330, 330, state.frame);
   if (elements.onion.checked) {
-    unitContext.strokeStyle = "rgba(255,224,145,.7)"; unitContext.lineWidth = 2;
-    unitContext.strokeRect(width / 2 - 180, height / 2 - 180, 360, 360);
+    unitContext.strokeStyle = "rgba(255,224,145,.65)"; unitContext.lineWidth = 1;
+    unitContext.beginPath();
+    unitContext.moveTo(width / 2, height / 2 - 150); unitContext.lineTo(width / 2, height / 2 + 150);
+    unitContext.moveTo(width / 2 - 90, height / 2 + 105); unitContext.lineTo(width / 2 + 90, height / 2 + 105);
+    unitContext.stroke();
+    unitContext.fillStyle = "#f2c56b"; unitContext.beginPath();
+    unitContext.arc(width / 2, height / 2 + 105, 3, 0, Math.PI * 2); unitContext.fill();
   }
 }
 
@@ -106,12 +111,7 @@ function drawTerrain() {
   terrainContext.fillStyle = "#20271f"; terrainContext.fillRect(0, 0, width, height);
   if (!state.terrain) { elements.terrainEmpty.hidden = false; return; }
   elements.terrainEmpty.hidden = true;
-  const tileW = state.terrain.naturalWidth, tileH = state.terrain.naturalHeight;
-  const scale = Math.min(1.7, 150 / tileW, 160 / tileH);
-  const w = tileW * scale, h = tileH * scale;
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
-    terrainContext.drawImage(state.terrain, 0, 0, tileW, tileH, 30 + col * (w + 12), 22 + row * (h + 8), w, h);
-  }
+  drawContained(terrainContext, state.terrain, width / 2, height / 2, width - 48, height - 32);
 }
 
 function renderAll() {
@@ -138,10 +138,29 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 
+function isSpriteSheet(image) {
+  return image.naturalWidth % COLUMNS === 0 && image.naturalHeight % ROWS === 0;
+}
+
 elements.bodyFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
+  if (!isSpriteSheet(image)) {
+    elements.bodyName.textContent = "Ongeldige afmetingen: deelbaar door 6 × 4 vereist";
+    alert("Deze afbeelding kan niet gelijkmatig worden verdeeld in 6 kolommen en 4 rijen.");
+    return;
+  }
   state.body = image; elements.bodyName.textContent = name;
 }));
 elements.shadowFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
+  if (!isSpriteSheet(image)) {
+    elements.shadowName.textContent = "Ongeldige afmetingen: deelbaar door 6 × 4 vereist";
+    alert("Deze Shadow-afbeelding kan niet gelijkmatig worden verdeeld in 6 kolommen en 4 rijen.");
+    return;
+  }
+  if (state.body && (image.naturalWidth !== state.body.naturalWidth || image.naturalHeight !== state.body.naturalHeight)) {
+    elements.shadowName.textContent = "Afmetingen komen niet overeen met Body";
+    alert("De Shadow-sheet moet dezelfde totale afmetingen hebben als de Body-sheet.");
+    return;
+  }
   state.shadow = image; elements.shadowName.textContent = name;
 }));
 elements.terrainFile.addEventListener("change", event => loadImage(event.target.files[0], (image, name) => {
