@@ -10,7 +10,7 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 ## Decision and evidence records
 
-- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product direction and original, edition-neutral `eoa-0.1` rules profile. **Food and Wood only is approved; the rest of the proposal awaits owner review in Issue #1.**
+- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product direction and original, edition-neutral `eoa-0.1` rules profile. **Food/Wood and the offline one-human-versus-one-AI fixed-scenario format are approved partial decisions; multiplayer is deferred beyond 0.1. The rest of the proposal awaits owner review in Issue #1.**
 - [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1) — approval and remaining scope questions.
 - [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
 - [Issue #5 — simulation, presentation and command boundaries](https://github.com/japiohopman/EoA/issues/5)
