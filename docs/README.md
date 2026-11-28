@@ -1,0 +1,29 @@
+# EoA documentation
+
+This directory contains project-level documentation. GitHub Issues remain the active work queue and decision discussion; this index points to the durable documents and open decisions.
+
+## Start here
+
+- [Project roadmap and proposed 0.1 scope](ROADMAP.md) — milestones, current prototype assessment, architecture direction and dependencies.
+- [Development guide](DEVELOPMENT.md) — setup, commands that currently exist and tooling that is not yet configured.
+- [Contribution workflow](../CONTRIBUTING.md) — issues, branches, pull requests, verification and source provenance.
+
+## Decision and evidence records
+
+The following decisions are still open. Do not treat proposals in the roadmap as approved rules or architecture:
+
+- [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1)
+- [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
+- [Issue #5 — simulation, presentation and command boundaries](https://github.com/japiohopman/EoA/issues/5)
+- [Issue #6 — clean-room license, provenance and asset policy](https://github.com/japiohopman/EoA/issues/6)
+- [Issue #7 — automated test, type-check and build gates](https://github.com/japiohopman/EoA/issues/7)
+- [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
+
+As these decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here. Those folders are intentionally not populated with speculative documents yet.
+
+## Documentation rules
+
+- Keep product requirements separate from reverse-engineering notes.
+- Mark observed facts, derived conclusions, external assumptions, EoA decisions and unknowns distinctly.
+- Include source/version/context for external research and asset origin/license information for every proposed asset.
+- Update the roadmap when milestone scope or dependencies change; do not duplicate full issue acceptance criteria in the roadmap.
