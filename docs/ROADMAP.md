@@ -22,7 +22,7 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
-The recommended ruleset and scope are recorded as a **proposal only** in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). It recommends using current AoE2: Definitive Edition as a product/UX quality reference while giving EoA its own edition-neutral `eoa-0.1` rules profile. The profile, two-resource scope and Town Center victory condition remain pending approval in Issue #1.
+The recommended ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). Jaap has approved the partial resource choice: Food and Wood only in 0.1; Gold and Stone are deferred until they have meaningful gameplay uses. The DE-inspired product reference, overall `eoa-0.1` profile, match scope and Town Center victory condition still await approval in Issue #1.
 
 The recommended ruleset and scope are recorded as a **proposal only** in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). It recommends using current AoE2: Definitive Edition as a product/UX quality reference while giving EoA its own edition-neutral `eoa-0.1` rules profile. The profile, two-resource scope and Town Center victory condition remain pending approval in Issue #1.
 
