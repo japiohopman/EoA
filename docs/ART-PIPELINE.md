@@ -22,21 +22,21 @@ The Art Lab is deliberately isolated from the existing game and simulation. The 
 
 The owner identified the Body/Shadow naming convention and the repository folders were checked for the six initial clips used by the Art Lab:
 
-| Clip | Repository folder |
-|---|---|
-| Idle · Unarmed | `Idle_Unarmed` |
-| Walk Forward · Unarmed | `WalkForward_Unarmed` |
-| Idle · Bow (ranged) | `Idle_Bow` |
-| Walk Forward · Bow (ranged) | `WalkForward_Bow` |
-| Idle · Sword | `Idle_Sword` |
-| Walk Forward · Sword | `WalkForward_Sword` |
+| Clip | Repository folder | Grid | Frames |
+|---|---|---:|---:|
+| Idle · Unarmed | `Idle_Unarmed` | 4 × 4 | 16 |
+| Walk Forward · Unarmed | `WalkForward_Unarmed` | 6 × 4 | 24 |
+| Idle · Bow (ranged) | `Idle_Bow` | 4 × 4 | 16 |
+| Walk Forward · Bow (ranged) | `WalkForward_Bow` | 6 × 4 | 24 |
+| Idle · Sword | `Idle_Sword` | 4 × 4 | 16 |
+| Walk Forward · Sword | `WalkForward_Sword` | 6 × 4 | 24 |
 
 Each clip has separate Body and Shadow PNGs for each direction. The filenames follow the pattern:
 
 - `<Clip>_Body_<angle>.png`
 - `<Clip>_Shadow_<angle>.png`
 
-Each direction PNG is expected to use the owner-provided 6 columns × 4 rows layout (24 frames). The Art Lab validates that the Body and Shadow images are both divisible into this grid and have identical total dimensions before displaying them.
+The clip determines the sheet grid: every Idle clip uses 4 columns × 4 rows (16 frames), while every Walk Forward clip uses 6 columns × 4 rows (24 frames). The Art Lab validates both Body and Shadow against the selected clip's expected grid and requires identical total dimensions before displaying the pair.
 
 The inspected asset filenames include 16 angles, in 22.5-degree steps:
 
@@ -59,7 +59,7 @@ The preview supports:
 
 - Choosing Idle or Walk Forward for Unarmed, Bow or Sword.
 - Choosing one of 16 viewing directions.
-- Scrubbing the 24 frames or playing the sequence at a selectable FPS.
+- Scrubbing the clip's 16 Idle frames or 24 Walk Forward frames, and playing the sequence at a selectable FPS.
 - Toggling Body and Shadow independently.
 - Inspecting the selected Body sheet with a highlighted frame.
 - Loading a local terrain image into the separate terrain preview.
