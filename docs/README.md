@@ -8,9 +8,13 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 - [Development guide](DEVELOPMENT.md) — setup, commands that currently exist and tooling that is not yet configured.
 - [Contribution workflow](../CONTRIBUTING.md) — issues, branches, pull requests, verification and source provenance.
 
+## Accepted architecture notes
+
+- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — separates authoritative gameplay activity/life state from read-only animation presentation. This settles the unit behavior/presentation direction only; the wider simulation, command and module-boundary decision in issue #5 remains open.
+
 ## Decision and evidence records
 
-The following decisions are still open. Do not treat proposals in the roadmap as approved rules or architecture:
+The following broader decisions remain open. Do not treat proposals in the roadmap as approved rules or architecture:
 
 - [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1)
 - [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
@@ -19,7 +23,7 @@ The following decisions are still open. Do not treat proposals in the roadmap as
 - [Issue #7 — automated test, type-check and build gates](https://github.com/japiohopman/EoA/issues/7)
 - [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
 
-As these decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here. Those folders are intentionally not populated with speculative documents yet.
+As additional decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here.
 
 ## Documentation rules
 
