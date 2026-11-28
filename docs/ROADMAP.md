@@ -50,7 +50,7 @@ At the time of this inventory:
 - no visible GitHub Actions workflow;
 - no repository `LICENSE` file;
 - no lockfile or external runtime dependencies in the current package manifest;
-- 79 Git tree entries, 49 files.
+- 79 Git tree entries: 70 files and 9 directories.
 
 ### Existing prototype and tests
 
