@@ -80,6 +80,8 @@ The repository's `reverse_engineering/` tree includes:
 - DRS and DAT-related exploration;
 - documents about Age of Empires I and Star Wars Galactic Battlegrounds (SWGB).
 
+**OpenAge provenance check (2026-11-28):** a Git-blob comparison was made between EoA `reverse_engineering/` and OpenAge `doc/reverse_engineering/`, matching corresponding paths after removing OpenAge's `doc/` prefix. There are 57 matching files: **53 have identical Git blob hashes and four unit-stat CSV files differ**. Identical hashes prove byte-for-byte identity at the inspected repository refs; they do not prove when or by whom the content was copied into EoA. Until provenance is reconciled, treat those 53 files as OpenAge-identical material, not as independently researched EoA evidence. The four differing CSVs need row-level comparison and provenance notes. See Issues #2 and #6.
+
 The same unit values differ across the AoK, AoC, Forgotten Empires and African Kingdoms tables. `civilizations.md` and `scoring.md` refer to Age of Empires I. SWGB notes are about a different game. These must not be silently treated as AoE2 mechanics.
 
 The networking notes describe a historical test setup (AoC 1.0c, Ubuntu 17.04, Wine 1.8.7 and Wireshark 2.2.6). They are useful protocol research, with unknown fields, but do not constitute an EoA multiplayer design or a requirement to reproduce the original wire protocol.
@@ -104,9 +106,38 @@ Use Issue #2 to create a traceable evidence ledger with stable IDs. Do not silen
 - Networking: historical AoC packet observations are not an EoA protocol. Multiplayer is post-0.1 and should get its own threat model and architecture decision.
 
 External references are research inputs, not source code to copy:
-- [OpenAge](https://github.com/SFTtech/openage) is a useful clean-room engine reference and explicitly notes the difficulty of reproducing undocumented original behavior. It is not a mandate to adopt its architecture or code.
+- [OpenAge](https://github.com/SFTtech/openage) is EoA's primary external engine-architecture reference. Its own README currently says gameplay is largely non-functional while the team rebuilds the simulation for simplicity and extensibility. It is therefore a valuable engine/design reference, not a finished playable game to build on. See the more detailed evaluation below.
 - [genie-dat](https://github.com/genie-js/genie-dat) and [genie-rs](https://github.com/SiegeEngineers/genie-rs) are public format-tooling references with their own version scope and licenses. Evaluate their documentation and license terms separately before adding any dependency.
 - [PixiJS v8 rendering documentation](https://pixijs.download/v8.14.3/docs/rendering.html), [Vite guide](https://vite.dev/guide/) and [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/) are technology references, not product requirements.
+
+### OpenAge: what to study, what not to copy
+
+Inspected external project: [SFTtech/openage](https://github.com/SFTtech/openage), branch `master`, on 2026-11-28. Its README lists a large native engine toolchain: C++26 engine core, Python 3, Cython, Qt6, CMake, OpenGL, Opus and the nyan content system. Its repository has substantial separate subsystems for gamestate, components, activity graphs, command queues, input, renderer, camera, shaders, testing, asset conversion and pathfinding.
+
+The most useful design ideas for EoA are:
+- **Entity/component/system separation:** OpenAge models world entities with smaller components such as position, ownership and command queues; systems process behavior. This is a useful antidote to EoA's current monolithic `SimGame` class.
+- **Commands and input separation:** raw keyboard/mouse input is converted into contextual actions/commands before affecting simulation state. Player and AI actions should pass through the same validated EoA command boundary.
+- **Data-driven abilities:** nyan describes entities through abilities, modifiers and effects. EoA should adopt the principle of typed, data-driven content definitions, but start with smaller TypeScript/JSON definitions rather than introducing nyan as a dependency.
+- **Movement/pathfinding:** OpenAge's current pathfinder uses high-level A* across sector/portal connectivity and flow fields to guide movement through sectors. EoA 0.1 should start with simpler deterministic grid A*; flow fields/hierarchical pathfinding are a later scalability option.
+- **Renderer architecture:** study its separated camera, rendering stages, terrain/world layers, shader usage and ID-based entity picking. EoA should keep its own browser renderer; do not port OpenGL/Qt code.
+- **Networking:** OpenAge explicitly rejects original game network compatibility. Its architecture documentation describes a future decoupled network layer and an authoritative server. This is a useful post-0.1 design reference, not an EoA implementation requirement.
+
+Important differences and cautions:
+- OpenAge's architecture documents an event/time-driven simulation and explicitly says it does not use conventional simulation ticks. EoA's proposed fixed-tick model is an independent choice for repeatable tests and deterministic command replay; do not claim it is copied from OpenAge.
+- OpenAge is a native C++/Python/Cython/Qt/OpenGL project. EoA is browser-first. Do not copy its toolchain merely because it has more subsystems.
+- OpenAge's asset workflow asks users to provide original game installations and converts those assets locally; its README says the project does not ship them. EoA's clean-room asset policy remains a separate decision and must not silently adopt proprietary asset extraction.
+- OpenAge's root `copying.md` says files not otherwise licensed or listed as exceptions default to GPL-3.0-or-later. EoA's 53 identical documentation/image files need an explicit provenance and license review under Issue #6. This is a repository-level observation, not a legal conclusion about EoA's entire codebase.
+
+Useful OpenAge references:
+- [README and current project state](https://github.com/SFTtech/openage/blob/master/README.md)
+- [Project structure](https://github.com/SFTtech/openage/blob/master/doc/project_structure.md)
+- [Architecture](https://github.com/SFTtech/openage/blob/master/doc/code/architecture.md)
+- [Game simulation](https://github.com/SFTtech/openage/tree/master/doc/code/game_simulation)
+- [Input architecture](https://github.com/SFTtech/openage/blob/master/doc/code/input/README.md)
+- [Pathfinding](https://github.com/SFTtech/openage/tree/master/doc/code/pathfinding)
+- [Nyan content model](https://github.com/SFTtech/openage/tree/master/doc/nyan)
+- [Renderer](https://github.com/SFTtech/openage/tree/master/doc/code/renderer)
+- [License policy](https://github.com/SFTtech/openage/blob/master/copying.md)
 
 ## 4. Architecture decisions to approve before gameplay implementation
 
@@ -133,11 +164,19 @@ The following is the proposed direction for Issue #5. It is not a claim about th
 - Add a stable state hash and replayable command sequences for testing.
 - Do not use `Math.random()`, wall-clock time or render frame delta in authoritative simulation systems.
 
+### OpenAge-informed design decisions
+
+Study OpenAge's entity/component/system separation, command queues, contextual input routing and typed ability-based data. Translate the ideas into EoA's browser-first TypeScript architecture; do not translate/port OpenAge C++ classes or adopt its nyan implementation.
+
+Use OpenAge's A*/sector/portal/flow-field approach as a future performance reference. It does not mean EoA must start with flow fields. A simple, tested A* is the better first implementation for our small 0.1 scenario.
+
+OpenAge currently describes its simulation as event/time-driven rather than tick-based. EoA's fixed 20-tick-per-second proposal is independent and must be validated against browser performance and gameplay feel.
+
 ### Proposed technology direction
 
 - TypeScript with strict checking for engine and browser code.
 - Vite for development and production bundling.
-- PixiJS v8 with WebGL/WebGL2 as the proposed renderer, pending a small technical spike. Treat WebGPU as optional/experimental until its browser support and performance are proven for the target.
+- PixiJS v8 with WebGL/WebGL2 as the proposed browser renderer, pending a small technical spike. OpenAge's Qt/OpenGL native stack is a reference for renderer responsibilities and layering, not a stack to port. Treat WebGPU as optional/experimental until its browser support and performance are proven for the target.
 - Keep the Node built-in test runner initially; add browser E2E tooling only when the browser shell exists.
 - Run TypeScript checking separately (for example `tsc --noEmit`): Vite transpiles TypeScript but does not type-check it for you.
 - No backend or database is needed for offline 0.1.
@@ -324,7 +363,7 @@ Release must not claim exact parity with AoC or Definitive Edition unless a spec
 
 The initial roadmap cannot be considered a complete source audit until these missing inputs are supplied or linked:
 
-- **AoE2Modern workspace:** the EoA repository does not contain an `AoE2Modern/` directory. README mentions a local Windows path, but that directory is not available through GitHub. The requested `src/game.js`, `src/main.js`, tools and tests were read in EoA, but cannot be assumed to be the separate AoE2Modern workspace if they differ.
+- **AoE2Modern clarification:** AoE2Modern is the name used by the existing prototype in this EoA repository (the README currently says “AoE2 Modern - Vertical Slice”). The user's clarification confirms this is the intended prototype; there is no separate AoE2Modern repository or local directory still missing from this audit. Its `src/game.js`, `src/main.js`, DRS/DAT tools and tests are the EoA prototype files already inspected.
 - **REA workspace:** no REA repository/workspace or prior REA notes were discoverable in the accessible repository files. Its earlier experiments and evidence may change the confidence of DRS/DAT/unit findings.
 - **Target rules profile:** AoC 1.0c, Definitive Edition-inspired, or an explicitly original EoA profile. This is the most important product decision because the existing stat tables disagree across versions.
 - **Code license:** repository currently has no license. Choose before accepting outside code contributions.
