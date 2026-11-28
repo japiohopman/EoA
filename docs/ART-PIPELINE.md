@@ -8,15 +8,15 @@ Use existing example assets to prove the visual workflow before creating origina
 
 ## Art Lab
 
-Open \`/art-lab.html\` while running the existing local server:
+Open `/art-lab.html` while running the existing local server:
 
-\`\`\`bash
+```bash
 npm start
-\`\`\`
+```
 
 Then visit [http://127.0.0.1:4173/art-lab.html](http://127.0.0.1:4173/art-lab.html).
 
-The Art Lab is deliberately isolated from the existing game and simulation. The unit preview loads the existing example assets directly from the repository's \`public/assets/x180p_unit_hero/\` directory. It does not upload, persist, duplicate or modify those files. A terrain reference image can still be selected locally in the browser.
+The Art Lab is deliberately isolated from the existing game and simulation. The unit preview loads the existing example assets directly from the repository's `public/assets/x180p_unit_hero/` directory. It does not upload, persist, duplicate or modify those files. A terrain reference image can still be selected locally in the browser.
 
 ## Observed unit asset layout
 
@@ -24,17 +24,17 @@ The owner identified the Body/Shadow naming convention and the repository folder
 
 | Clip | Repository folder |
 |---|---|
-| Idle · Unarmed | \`Idle_Unarmed\` |
-| Walk Forward · Unarmed | \`WalkForward_Unarmed\` |
-| Idle · Bow (ranged) | \`Idle_Bow\` |
-| Walk Forward · Bow (ranged) | \`WalkForward_Bow\` |
-| Idle · Sword | \`Idle_Sword\` |
-| Walk Forward · Sword | \`WalkForward_Sword\` |
+| Idle · Unarmed | `Idle_Unarmed` |
+| Walk Forward · Unarmed | `WalkForward_Unarmed` |
+| Idle · Bow (ranged) | `Idle_Bow` |
+| Walk Forward · Bow (ranged) | `WalkForward_Bow` |
+| Idle · Sword | `Idle_Sword` |
+| Walk Forward · Sword | `WalkForward_Sword` |
 
 Each clip has separate Body and Shadow PNGs for each direction. The filenames follow the pattern:
 
-- \`<Clip>_Body_<angle>.png\`
-- \`<Clip>_Shadow_<angle>.png\`
+- `<Clip>_Body_<angle>.png`
+- `<Clip>_Shadow_<angle>.png`
 
 Each direction PNG is expected to use the owner-provided 6 columns × 4 rows layout (24 frames). The Art Lab validates that the Body and Shadow images are both divisible into this grid and have identical total dimensions before displaying them.
 
