@@ -30,13 +30,18 @@ The owner identified the Body/Shadow naming convention and the repository folder
 | Walk Forward · Bow (ranged) | `WalkForward_Bow` | 6 × 4 | 24 |
 | Idle · Sword | `Idle_Sword` | 4 × 4 | 16 |
 | Walk Forward · Sword | `WalkForward_Sword` | 6 × 4 | 24 |
+| Attack · Bow | `Attack_Bow` | auto / manual | auto-detected |
+| Attack · Sword | `Attack_Sword` | auto / manual | auto-detected |
+| Death · Bow | `Death_Bow` | auto / manual | auto-detected |
+| Death · Sword | `Death_Sword` | auto / manual | auto-detected |
+| Death · Unarmed (Gatherer / Villager) | `Death_Unarmed` | auto / manual | auto-detected |
 
 Each clip has separate Body and Shadow PNGs for each direction. The filenames follow the pattern:
 
 - `<Clip>_Body_<angle>.png`
 - `<Clip>_Shadow_<angle>.png`
 
-The clip determines the sheet grid: every Idle clip uses 4 columns × 4 rows (16 frames), while every Walk Forward clip uses 6 columns × 4 rows (24 frames). The Art Lab validates both Body and Shadow against the selected clip's expected grid and requires identical total dimensions before displaying the pair.
+The six initial Idle and Walk Forward clips use the explicitly defined grids above. Attack and Death directories contain the same 16 direction angles and separate Body/Shadow PNGs; their exact frame grid is not assumed. The Art Lab first attempts to identify 4×4 or 6×4 from the image aspect ratio, then validates both images against the selected grid and requires identical total dimensions. If automatic identification is ambiguous, the user can choose 4×4 or 6×4 manually in the preview.
 
 The inspected asset filenames include 16 angles, in 22.5-degree steps:
 
@@ -58,8 +63,10 @@ The eight principal directions N, NE, E, SE, S, SW, W and NW are therefore avail
 The preview supports:
 
 - Choosing Idle or Walk Forward for Unarmed, Bow or Sword.
+- Choosing Attack for Bow or Sword, and Death for Bow, Sword or Unarmed (Gatherer / Villager).
 - Choosing one of 16 viewing directions.
-- Scrubbing the clip's 16 Idle frames or 24 Walk Forward frames, and playing the sequence at a selectable FPS.
+- Scrubbing 16 Idle frames, 24 Walk Forward frames, or the automatically/manual detected Attack and Death frames.
+- Playing Idle/Walk loops continuously; Attack and Death play once and stop on their last frame.
 - Toggling Body and Shadow independently.
 - Inspecting the selected Body sheet with a highlighted frame.
 - Loading a local terrain image into the separate terrain preview.
