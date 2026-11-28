@@ -22,6 +22,8 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
+The recommended ruleset and scope are recorded as a **proposal only** in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). It recommends using current AoE2: Definitive Edition as a product/UX quality reference while giving EoA its own edition-neutral `eoa-0.1` rules profile. The profile, two-resource scope and Town Center victory condition remain pending approval in Issue #1.
+
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
 - One Town Center per side (two Town Centers in the match).
