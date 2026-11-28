@@ -18,8 +18,10 @@ EoA follows a clean-room direction. Do not add proprietary executable code or ga
 
 ### Requirements
 
-- Node.js 20 or newer.
+- A currently supported Node.js LTS release. **Node.js 26 LTS is the recommended version for a new setup**; the minimum supported version has not yet been pinned in `package.json`.
 - Git.
+
+See the [official Node.js release status](https://nodejs.org/en/about/previous-releases) when choosing or updating a runtime.
 
 ### Clone and run
 
