@@ -1,0 +1,2333 @@
+{
+ "tile_size": {
+  "192": [
+   64,
+   32
+  ],
+  "96": [
+   32,
+   16
+  ]
+ },
+ "corner_bits": "NW*8+NE*4+SE*2+SW*1, 1 = terrain b",
+ "size_192": {
+  "tiles": {
+   "grass": [
+    "tiles_192/grass/grass_v0.png",
+    "tiles_192/grass/grass_v1.png",
+    "tiles_192/grass/grass_v2.png",
+    "tiles_192/grass/grass_v3.png"
+   ],
+   "grass_dry": [
+    "tiles_192/grass_dry/grass_dry_v0.png",
+    "tiles_192/grass_dry/grass_dry_v1.png",
+    "tiles_192/grass_dry/grass_dry_v2.png",
+    "tiles_192/grass_dry/grass_dry_v3.png"
+   ],
+   "dirt": [
+    "tiles_192/dirt/dirt_v0.png",
+    "tiles_192/dirt/dirt_v1.png",
+    "tiles_192/dirt/dirt_v2.png",
+    "tiles_192/dirt/dirt_v3.png"
+   ],
+   "mud": [
+    "tiles_192/mud/mud_v0.png",
+    "tiles_192/mud/mud_v1.png",
+    "tiles_192/mud/mud_v2.png",
+    "tiles_192/mud/mud_v3.png"
+   ],
+   "sand": [
+    "tiles_192/sand/sand_v0.png",
+    "tiles_192/sand/sand_v1.png",
+    "tiles_192/sand/sand_v2.png",
+    "tiles_192/sand/sand_v3.png"
+   ],
+   "snow_ground": [
+    "tiles_192/snow_ground/snow_ground_v0.png",
+    "tiles_192/snow_ground/snow_ground_v1.png",
+    "tiles_192/snow_ground/snow_ground_v2.png",
+    "tiles_192/snow_ground/snow_ground_v3.png"
+   ],
+   "cobble": [
+    "tiles_192/cobble/cobble_v0.png"
+   ],
+   "flagstone": [
+    "tiles_192/flagstone/flagstone_v0.png"
+   ],
+   "gravel": [
+    "tiles_192/gravel/gravel_v0.png"
+   ],
+   "water": [
+    "tiles_192/water/water_v0.png"
+   ],
+   "farmland": [
+    "tiles_192/farmland/farmland_v0.png"
+   ],
+   "floor_planks": [
+    "tiles_192/floor_planks/floor_planks_v0.png"
+   ]
+  },
+  "transitions": {
+   "grass__dirt": [
+    "transitions_192/grass__dirt/grass__dirt_00.png",
+    "transitions_192/grass__dirt/grass__dirt_01.png",
+    "transitions_192/grass__dirt/grass__dirt_02.png",
+    "transitions_192/grass__dirt/grass__dirt_03.png",
+    "transitions_192/grass__dirt/grass__dirt_04.png",
+    "transitions_192/grass__dirt/grass__dirt_05.png",
+    "transitions_192/grass__dirt/grass__dirt_06.png",
+    "transitions_192/grass__dirt/grass__dirt_07.png",
+    "transitions_192/grass__dirt/grass__dirt_08.png",
+    "transitions_192/grass__dirt/grass__dirt_09.png",
+    "transitions_192/grass__dirt/grass__dirt_10.png",
+    "transitions_192/grass__dirt/grass__dirt_11.png",
+    "transitions_192/grass__dirt/grass__dirt_12.png",
+    "transitions_192/grass__dirt/grass__dirt_13.png",
+    "transitions_192/grass__dirt/grass__dirt_14.png",
+    "transitions_192/grass__dirt/grass__dirt_15.png"
+   ],
+   "grass__cobble": [
+    "transitions_192/grass__cobble/grass__cobble_00.png",
+    "transitions_192/grass__cobble/grass__cobble_01.png",
+    "transitions_192/grass__cobble/grass__cobble_02.png",
+    "transitions_192/grass__cobble/grass__cobble_03.png",
+    "transitions_192/grass__cobble/grass__cobble_04.png",
+    "transitions_192/grass__cobble/grass__cobble_05.png",
+    "transitions_192/grass__cobble/grass__cobble_06.png",
+    "transitions_192/grass__cobble/grass__cobble_07.png",
+    "transitions_192/grass__cobble/grass__cobble_08.png",
+    "transitions_192/grass__cobble/grass__cobble_09.png",
+    "transitions_192/grass__cobble/grass__cobble_10.png",
+    "transitions_192/grass__cobble/grass__cobble_11.png",
+    "transitions_192/grass__cobble/grass__cobble_12.png",
+    "transitions_192/grass__cobble/grass__cobble_13.png",
+    "transitions_192/grass__cobble/grass__cobble_14.png",
+    "transitions_192/grass__cobble/grass__cobble_15.png"
+   ],
+   "grass__sand": [
+    "transitions_192/grass__sand/grass__sand_00.png",
+    "transitions_192/grass__sand/grass__sand_01.png",
+    "transitions_192/grass__sand/grass__sand_02.png",
+    "transitions_192/grass__sand/grass__sand_03.png",
+    "transitions_192/grass__sand/grass__sand_04.png",
+    "transitions_192/grass__sand/grass__sand_05.png",
+    "transitions_192/grass__sand/grass__sand_06.png",
+    "transitions_192/grass__sand/grass__sand_07.png",
+    "transitions_192/grass__sand/grass__sand_08.png",
+    "transitions_192/grass__sand/grass__sand_09.png",
+    "transitions_192/grass__sand/grass__sand_10.png",
+    "transitions_192/grass__sand/grass__sand_11.png",
+    "transitions_192/grass__sand/grass__sand_12.png",
+    "transitions_192/grass__sand/grass__sand_13.png",
+    "transitions_192/grass__sand/grass__sand_14.png",
+    "transitions_192/grass__sand/grass__sand_15.png"
+   ],
+   "grass__gravel": [
+    "transitions_192/grass__gravel/grass__gravel_00.png",
+    "transitions_192/grass__gravel/grass__gravel_01.png",
+    "transitions_192/grass__gravel/grass__gravel_02.png",
+    "transitions_192/grass__gravel/grass__gravel_03.png",
+    "transitions_192/grass__gravel/grass__gravel_04.png",
+    "transitions_192/grass__gravel/grass__gravel_05.png",
+    "transitions_192/grass__gravel/grass__gravel_06.png",
+    "transitions_192/grass__gravel/grass__gravel_07.png",
+    "transitions_192/grass__gravel/grass__gravel_08.png",
+    "transitions_192/grass__gravel/grass__gravel_09.png",
+    "transitions_192/grass__gravel/grass__gravel_10.png",
+    "transitions_192/grass__gravel/grass__gravel_11.png",
+    "transitions_192/grass__gravel/grass__gravel_12.png",
+    "transitions_192/grass__gravel/grass__gravel_13.png",
+    "transitions_192/grass__gravel/grass__gravel_14.png",
+    "transitions_192/grass__gravel/grass__gravel_15.png"
+   ],
+   "grass__flagstone": [
+    "transitions_192/grass__flagstone/grass__flagstone_00.png",
+    "transitions_192/grass__flagstone/grass__flagstone_01.png",
+    "transitions_192/grass__flagstone/grass__flagstone_02.png",
+    "transitions_192/grass__flagstone/grass__flagstone_03.png",
+    "transitions_192/grass__flagstone/grass__flagstone_04.png",
+    "transitions_192/grass__flagstone/grass__flagstone_05.png",
+    "transitions_192/grass__flagstone/grass__flagstone_06.png",
+    "transitions_192/grass__flagstone/grass__flagstone_07.png",
+    "transitions_192/grass__flagstone/grass__flagstone_08.png",
+    "transitions_192/grass__flagstone/grass__flagstone_09.png",
+    "transitions_192/grass__flagstone/grass__flagstone_10.png",
+    "transitions_192/grass__flagstone/grass__flagstone_11.png",
+    "transitions_192/grass__flagstone/grass__flagstone_12.png",
+    "transitions_192/grass__flagstone/grass__flagstone_13.png",
+    "transitions_192/grass__flagstone/grass__flagstone_14.png",
+    "transitions_192/grass__flagstone/grass__flagstone_15.png"
+   ],
+   "grass__farmland": [
+    "transitions_192/grass__farmland/grass__farmland_00.png",
+    "transitions_192/grass__farmland/grass__farmland_01.png",
+    "transitions_192/grass__farmland/grass__farmland_02.png",
+    "transitions_192/grass__farmland/grass__farmland_03.png",
+    "transitions_192/grass__farmland/grass__farmland_04.png",
+    "transitions_192/grass__farmland/grass__farmland_05.png",
+    "transitions_192/grass__farmland/grass__farmland_06.png",
+    "transitions_192/grass__farmland/grass__farmland_07.png",
+    "transitions_192/grass__farmland/grass__farmland_08.png",
+    "transitions_192/grass__farmland/grass__farmland_09.png",
+    "transitions_192/grass__farmland/grass__farmland_10.png",
+    "transitions_192/grass__farmland/grass__farmland_11.png",
+    "transitions_192/grass__farmland/grass__farmland_12.png",
+    "transitions_192/grass__farmland/grass__farmland_13.png",
+    "transitions_192/grass__farmland/grass__farmland_14.png",
+    "transitions_192/grass__farmland/grass__farmland_15.png"
+   ],
+   "grass__mud": [
+    "transitions_192/grass__mud/grass__mud_00.png",
+    "transitions_192/grass__mud/grass__mud_01.png",
+    "transitions_192/grass__mud/grass__mud_02.png",
+    "transitions_192/grass__mud/grass__mud_03.png",
+    "transitions_192/grass__mud/grass__mud_04.png",
+    "transitions_192/grass__mud/grass__mud_05.png",
+    "transitions_192/grass__mud/grass__mud_06.png",
+    "transitions_192/grass__mud/grass__mud_07.png",
+    "transitions_192/grass__mud/grass__mud_08.png",
+    "transitions_192/grass__mud/grass__mud_09.png",
+    "transitions_192/grass__mud/grass__mud_10.png",
+    "transitions_192/grass__mud/grass__mud_11.png",
+    "transitions_192/grass__mud/grass__mud_12.png",
+    "transitions_192/grass__mud/grass__mud_13.png",
+    "transitions_192/grass__mud/grass__mud_14.png",
+    "transitions_192/grass__mud/grass__mud_15.png"
+   ],
+   "grass__water": [
+    "transitions_192/grass__water/grass__water_00.png",
+    "transitions_192/grass__water/grass__water_01.png",
+    "transitions_192/grass__water/grass__water_02.png",
+    "transitions_192/grass__water/grass__water_03.png",
+    "transitions_192/grass__water/grass__water_04.png",
+    "transitions_192/grass__water/grass__water_05.png",
+    "transitions_192/grass__water/grass__water_06.png",
+    "transitions_192/grass__water/grass__water_07.png",
+    "transitions_192/grass__water/grass__water_08.png",
+    "transitions_192/grass__water/grass__water_09.png",
+    "transitions_192/grass__water/grass__water_10.png",
+    "transitions_192/grass__water/grass__water_11.png",
+    "transitions_192/grass__water/grass__water_12.png",
+    "transitions_192/grass__water/grass__water_13.png",
+    "transitions_192/grass__water/grass__water_14.png",
+    "transitions_192/grass__water/grass__water_15.png"
+   ],
+   "sand__water": [
+    "transitions_192/sand__water/sand__water_00.png",
+    "transitions_192/sand__water/sand__water_01.png",
+    "transitions_192/sand__water/sand__water_02.png",
+    "transitions_192/sand__water/sand__water_03.png",
+    "transitions_192/sand__water/sand__water_04.png",
+    "transitions_192/sand__water/sand__water_05.png",
+    "transitions_192/sand__water/sand__water_06.png",
+    "transitions_192/sand__water/sand__water_07.png",
+    "transitions_192/sand__water/sand__water_08.png",
+    "transitions_192/sand__water/sand__water_09.png",
+    "transitions_192/sand__water/sand__water_10.png",
+    "transitions_192/sand__water/sand__water_11.png",
+    "transitions_192/sand__water/sand__water_12.png",
+    "transitions_192/sand__water/sand__water_13.png",
+    "transitions_192/sand__water/sand__water_14.png",
+    "transitions_192/sand__water/sand__water_15.png"
+   ],
+   "dirt__cobble": [
+    "transitions_192/dirt__cobble/dirt__cobble_00.png",
+    "transitions_192/dirt__cobble/dirt__cobble_01.png",
+    "transitions_192/dirt__cobble/dirt__cobble_02.png",
+    "transitions_192/dirt__cobble/dirt__cobble_03.png",
+    "transitions_192/dirt__cobble/dirt__cobble_04.png",
+    "transitions_192/dirt__cobble/dirt__cobble_05.png",
+    "transitions_192/dirt__cobble/dirt__cobble_06.png",
+    "transitions_192/dirt__cobble/dirt__cobble_07.png",
+    "transitions_192/dirt__cobble/dirt__cobble_08.png",
+    "transitions_192/dirt__cobble/dirt__cobble_09.png",
+    "transitions_192/dirt__cobble/dirt__cobble_10.png",
+    "transitions_192/dirt__cobble/dirt__cobble_11.png",
+    "transitions_192/dirt__cobble/dirt__cobble_12.png",
+    "transitions_192/dirt__cobble/dirt__cobble_13.png",
+    "transitions_192/dirt__cobble/dirt__cobble_14.png",
+    "transitions_192/dirt__cobble/dirt__cobble_15.png"
+   ],
+   "grass_dry__dirt": [
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_00.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_01.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_02.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_03.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_04.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_05.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_06.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_07.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_08.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_09.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_10.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_11.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_12.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_13.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_14.png",
+    "transitions_192/grass_dry__dirt/grass_dry__dirt_15.png"
+   ],
+   "snow_ground__dirt": [
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_00.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_01.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_02.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_03.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_04.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_05.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_06.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_07.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_08.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_09.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_10.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_11.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_12.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_13.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_14.png",
+    "transitions_192/snow_ground__dirt/snow_ground__dirt_15.png"
+   ],
+   "snow_ground__cobble": [
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_00.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_01.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_02.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_03.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_04.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_05.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_06.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_07.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_08.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_09.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_10.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_11.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_12.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_13.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_14.png",
+    "transitions_192/snow_ground__cobble/snow_ground__cobble_15.png"
+   ],
+   "snow_ground__water": [
+    "transitions_192/snow_ground__water/snow_ground__water_00.png",
+    "transitions_192/snow_ground__water/snow_ground__water_01.png",
+    "transitions_192/snow_ground__water/snow_ground__water_02.png",
+    "transitions_192/snow_ground__water/snow_ground__water_03.png",
+    "transitions_192/snow_ground__water/snow_ground__water_04.png",
+    "transitions_192/snow_ground__water/snow_ground__water_05.png",
+    "transitions_192/snow_ground__water/snow_ground__water_06.png",
+    "transitions_192/snow_ground__water/snow_ground__water_07.png",
+    "transitions_192/snow_ground__water/snow_ground__water_08.png",
+    "transitions_192/snow_ground__water/snow_ground__water_09.png",
+    "transitions_192/snow_ground__water/snow_ground__water_10.png",
+    "transitions_192/snow_ground__water/snow_ground__water_11.png",
+    "transitions_192/snow_ground__water/snow_ground__water_12.png",
+    "transitions_192/snow_ground__water/snow_ground__water_13.png",
+    "transitions_192/snow_ground__water/snow_ground__water_14.png",
+    "transitions_192/snow_ground__water/snow_ground__water_15.png"
+   ]
+  },
+  "nature": {
+   "summer": {
+    "rock_small_r0": {
+     "file": "nature_192/summer/rock_small_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_192/summer/rock_small_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_192/summer/rock_small_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_192/summer/rock_small_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_192/summer/rock_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_192/summer/rock_large_r1.png",
+     "foot": {
+      "x": 14,
+      "y": 18
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_192/summer/rock_large_r2.png",
+     "foot": {
+      "x": 13,
+      "y": 18
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_192/summer/rock_large_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_192/summer/boulders_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_192/summer/boulders_r1.png",
+     "foot": {
+      "x": 27,
+      "y": 13
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_192/summer/boulders_r2.png",
+     "foot": {
+      "x": 18,
+      "y": 13
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_192/summer/boulders_r3.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_192/summer/pebbles_r0.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_192/summer/pebbles_r1.png",
+     "foot": {
+      "x": 13,
+      "y": 14
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_192/summer/pebbles_r2.png",
+     "foot": {
+      "x": 19,
+      "y": 9
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_192/summer/pebbles_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 13
+     }
+    },
+    "bush_r0": {
+     "file": "nature_192/summer/bush_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "bush_r1": {
+     "file": "nature_192/summer/bush_r1.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_r2": {
+     "file": "nature_192/summer/bush_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 16
+     }
+    },
+    "bush_r3": {
+     "file": "nature_192/summer/bush_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_192/summer/bush_large_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 27
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_192/summer/bush_large_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 25
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_192/summer/bush_large_r2.png",
+     "foot": {
+      "x": 16,
+      "y": 26
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_192/summer/bush_large_r3.png",
+     "foot": {
+      "x": 16,
+      "y": 25
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_192/summer/grass_tuft_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_192/summer/grass_tuft_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 13
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_192/summer/grass_tuft_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_192/summer/grass_tuft_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 13
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_192/summer/flowers_r0.png",
+     "foot": {
+      "x": 15,
+      "y": 14
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_192/summer/flowers_r1.png",
+     "foot": {
+      "x": 15,
+      "y": 11
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_192/summer/flowers_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 13
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_192/summer/flowers_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 14
+     }
+    },
+    "log_r0": {
+     "file": "nature_192/summer/log_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r1": {
+     "file": "nature_192/summer/log_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r2": {
+     "file": "nature_192/summer/log_r2.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r3": {
+     "file": "nature_192/summer/log_r3.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "stump_r0": {
+     "file": "nature_192/summer/stump_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r1": {
+     "file": "nature_192/summer/stump_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r2": {
+     "file": "nature_192/summer/stump_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r3": {
+     "file": "nature_192/summer/stump_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    }
+   },
+   "autumn": {
+    "rock_small_r0": {
+     "file": "nature_192/autumn/rock_small_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_192/autumn/rock_small_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_192/autumn/rock_small_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_192/autumn/rock_small_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_192/autumn/rock_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_192/autumn/rock_large_r1.png",
+     "foot": {
+      "x": 14,
+      "y": 18
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_192/autumn/rock_large_r2.png",
+     "foot": {
+      "x": 13,
+      "y": 18
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_192/autumn/rock_large_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_192/autumn/boulders_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_192/autumn/boulders_r1.png",
+     "foot": {
+      "x": 27,
+      "y": 13
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_192/autumn/boulders_r2.png",
+     "foot": {
+      "x": 18,
+      "y": 13
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_192/autumn/boulders_r3.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_192/autumn/pebbles_r0.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_192/autumn/pebbles_r1.png",
+     "foot": {
+      "x": 13,
+      "y": 14
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_192/autumn/pebbles_r2.png",
+     "foot": {
+      "x": 19,
+      "y": 9
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_192/autumn/pebbles_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 13
+     }
+    },
+    "bush_r0": {
+     "file": "nature_192/autumn/bush_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "bush_r1": {
+     "file": "nature_192/autumn/bush_r1.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_r2": {
+     "file": "nature_192/autumn/bush_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 16
+     }
+    },
+    "bush_r3": {
+     "file": "nature_192/autumn/bush_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_192/autumn/bush_large_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 27
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_192/autumn/bush_large_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 25
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_192/autumn/bush_large_r2.png",
+     "foot": {
+      "x": 16,
+      "y": 26
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_192/autumn/bush_large_r3.png",
+     "foot": {
+      "x": 16,
+      "y": 25
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_192/autumn/grass_tuft_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_192/autumn/grass_tuft_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 13
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_192/autumn/grass_tuft_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_192/autumn/grass_tuft_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 13
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_192/autumn/flowers_r0.png",
+     "foot": {
+      "x": 15,
+      "y": 14
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_192/autumn/flowers_r1.png",
+     "foot": {
+      "x": 15,
+      "y": 11
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_192/autumn/flowers_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 13
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_192/autumn/flowers_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 14
+     }
+    },
+    "log_r0": {
+     "file": "nature_192/autumn/log_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r1": {
+     "file": "nature_192/autumn/log_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r2": {
+     "file": "nature_192/autumn/log_r2.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r3": {
+     "file": "nature_192/autumn/log_r3.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "stump_r0": {
+     "file": "nature_192/autumn/stump_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r1": {
+     "file": "nature_192/autumn/stump_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r2": {
+     "file": "nature_192/autumn/stump_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r3": {
+     "file": "nature_192/autumn/stump_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    }
+   },
+   "winter": {
+    "rock_small_r0": {
+     "file": "nature_192/winter/rock_small_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_192/winter/rock_small_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_192/winter/rock_small_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_192/winter/rock_small_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_192/winter/rock_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_192/winter/rock_large_r1.png",
+     "foot": {
+      "x": 14,
+      "y": 18
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_192/winter/rock_large_r2.png",
+     "foot": {
+      "x": 13,
+      "y": 18
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_192/winter/rock_large_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 18
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_192/winter/boulders_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_192/winter/boulders_r1.png",
+     "foot": {
+      "x": 27,
+      "y": 13
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_192/winter/boulders_r2.png",
+     "foot": {
+      "x": 18,
+      "y": 13
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_192/winter/boulders_r3.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_192/winter/pebbles_r0.png",
+     "foot": {
+      "x": 19,
+      "y": 10
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_192/winter/pebbles_r1.png",
+     "foot": {
+      "x": 13,
+      "y": 14
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_192/winter/pebbles_r2.png",
+     "foot": {
+      "x": 19,
+      "y": 9
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_192/winter/pebbles_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 13
+     }
+    },
+    "bush_r0": {
+     "file": "nature_192/winter/bush_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 18
+     }
+    },
+    "bush_r1": {
+     "file": "nature_192/winter/bush_r1.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_r2": {
+     "file": "nature_192/winter/bush_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 16
+     }
+    },
+    "bush_r3": {
+     "file": "nature_192/winter/bush_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 17
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_192/winter/bush_large_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 27
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_192/winter/bush_large_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 25
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_192/winter/bush_large_r2.png",
+     "foot": {
+      "x": 16,
+      "y": 26
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_192/winter/bush_large_r3.png",
+     "foot": {
+      "x": 16,
+      "y": 25
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_192/winter/grass_tuft_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_192/winter/grass_tuft_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 13
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_192/winter/grass_tuft_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_192/winter/grass_tuft_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 13
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_192/winter/flowers_r0.png",
+     "foot": {
+      "x": 15,
+      "y": 14
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_192/winter/flowers_r1.png",
+     "foot": {
+      "x": 15,
+      "y": 11
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_192/winter/flowers_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 13
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_192/winter/flowers_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 14
+     }
+    },
+    "log_r0": {
+     "file": "nature_192/winter/log_r0.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r1": {
+     "file": "nature_192/winter/log_r1.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r2": {
+     "file": "nature_192/winter/log_r2.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "log_r3": {
+     "file": "nature_192/winter/log_r3.png",
+     "foot": {
+      "x": 17,
+      "y": 15
+     }
+    },
+    "stump_r0": {
+     "file": "nature_192/winter/stump_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r1": {
+     "file": "nature_192/winter/stump_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r2": {
+     "file": "nature_192/winter/stump_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    },
+    "stump_r3": {
+     "file": "nature_192/winter/stump_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 12
+     }
+    }
+   }
+  }
+ },
+ "size_96": {
+  "tiles": {
+   "grass": [
+    "tiles_96/grass/grass_v0.png",
+    "tiles_96/grass/grass_v1.png",
+    "tiles_96/grass/grass_v2.png",
+    "tiles_96/grass/grass_v3.png"
+   ],
+   "grass_dry": [
+    "tiles_96/grass_dry/grass_dry_v0.png",
+    "tiles_96/grass_dry/grass_dry_v1.png",
+    "tiles_96/grass_dry/grass_dry_v2.png",
+    "tiles_96/grass_dry/grass_dry_v3.png"
+   ],
+   "dirt": [
+    "tiles_96/dirt/dirt_v0.png",
+    "tiles_96/dirt/dirt_v1.png",
+    "tiles_96/dirt/dirt_v2.png",
+    "tiles_96/dirt/dirt_v3.png"
+   ],
+   "mud": [
+    "tiles_96/mud/mud_v0.png",
+    "tiles_96/mud/mud_v1.png",
+    "tiles_96/mud/mud_v2.png",
+    "tiles_96/mud/mud_v3.png"
+   ],
+   "sand": [
+    "tiles_96/sand/sand_v0.png",
+    "tiles_96/sand/sand_v1.png",
+    "tiles_96/sand/sand_v2.png",
+    "tiles_96/sand/sand_v3.png"
+   ],
+   "snow_ground": [
+    "tiles_96/snow_ground/snow_ground_v0.png",
+    "tiles_96/snow_ground/snow_ground_v1.png",
+    "tiles_96/snow_ground/snow_ground_v2.png",
+    "tiles_96/snow_ground/snow_ground_v3.png"
+   ],
+   "cobble": [
+    "tiles_96/cobble/cobble_v0.png"
+   ],
+   "flagstone": [
+    "tiles_96/flagstone/flagstone_v0.png"
+   ],
+   "gravel": [
+    "tiles_96/gravel/gravel_v0.png"
+   ],
+   "water": [
+    "tiles_96/water/water_v0.png"
+   ],
+   "farmland": [
+    "tiles_96/farmland/farmland_v0.png"
+   ],
+   "floor_planks": [
+    "tiles_96/floor_planks/floor_planks_v0.png"
+   ]
+  },
+  "transitions": {
+   "grass__dirt": [
+    "transitions_96/grass__dirt/grass__dirt_00.png",
+    "transitions_96/grass__dirt/grass__dirt_01.png",
+    "transitions_96/grass__dirt/grass__dirt_02.png",
+    "transitions_96/grass__dirt/grass__dirt_03.png",
+    "transitions_96/grass__dirt/grass__dirt_04.png",
+    "transitions_96/grass__dirt/grass__dirt_05.png",
+    "transitions_96/grass__dirt/grass__dirt_06.png",
+    "transitions_96/grass__dirt/grass__dirt_07.png",
+    "transitions_96/grass__dirt/grass__dirt_08.png",
+    "transitions_96/grass__dirt/grass__dirt_09.png",
+    "transitions_96/grass__dirt/grass__dirt_10.png",
+    "transitions_96/grass__dirt/grass__dirt_11.png",
+    "transitions_96/grass__dirt/grass__dirt_12.png",
+    "transitions_96/grass__dirt/grass__dirt_13.png",
+    "transitions_96/grass__dirt/grass__dirt_14.png",
+    "transitions_96/grass__dirt/grass__dirt_15.png"
+   ],
+   "grass__cobble": [
+    "transitions_96/grass__cobble/grass__cobble_00.png",
+    "transitions_96/grass__cobble/grass__cobble_01.png",
+    "transitions_96/grass__cobble/grass__cobble_02.png",
+    "transitions_96/grass__cobble/grass__cobble_03.png",
+    "transitions_96/grass__cobble/grass__cobble_04.png",
+    "transitions_96/grass__cobble/grass__cobble_05.png",
+    "transitions_96/grass__cobble/grass__cobble_06.png",
+    "transitions_96/grass__cobble/grass__cobble_07.png",
+    "transitions_96/grass__cobble/grass__cobble_08.png",
+    "transitions_96/grass__cobble/grass__cobble_09.png",
+    "transitions_96/grass__cobble/grass__cobble_10.png",
+    "transitions_96/grass__cobble/grass__cobble_11.png",
+    "transitions_96/grass__cobble/grass__cobble_12.png",
+    "transitions_96/grass__cobble/grass__cobble_13.png",
+    "transitions_96/grass__cobble/grass__cobble_14.png",
+    "transitions_96/grass__cobble/grass__cobble_15.png"
+   ],
+   "grass__sand": [
+    "transitions_96/grass__sand/grass__sand_00.png",
+    "transitions_96/grass__sand/grass__sand_01.png",
+    "transitions_96/grass__sand/grass__sand_02.png",
+    "transitions_96/grass__sand/grass__sand_03.png",
+    "transitions_96/grass__sand/grass__sand_04.png",
+    "transitions_96/grass__sand/grass__sand_05.png",
+    "transitions_96/grass__sand/grass__sand_06.png",
+    "transitions_96/grass__sand/grass__sand_07.png",
+    "transitions_96/grass__sand/grass__sand_08.png",
+    "transitions_96/grass__sand/grass__sand_09.png",
+    "transitions_96/grass__sand/grass__sand_10.png",
+    "transitions_96/grass__sand/grass__sand_11.png",
+    "transitions_96/grass__sand/grass__sand_12.png",
+    "transitions_96/grass__sand/grass__sand_13.png",
+    "transitions_96/grass__sand/grass__sand_14.png",
+    "transitions_96/grass__sand/grass__sand_15.png"
+   ],
+   "grass__gravel": [
+    "transitions_96/grass__gravel/grass__gravel_00.png",
+    "transitions_96/grass__gravel/grass__gravel_01.png",
+    "transitions_96/grass__gravel/grass__gravel_02.png",
+    "transitions_96/grass__gravel/grass__gravel_03.png",
+    "transitions_96/grass__gravel/grass__gravel_04.png",
+    "transitions_96/grass__gravel/grass__gravel_05.png",
+    "transitions_96/grass__gravel/grass__gravel_06.png",
+    "transitions_96/grass__gravel/grass__gravel_07.png",
+    "transitions_96/grass__gravel/grass__gravel_08.png",
+    "transitions_96/grass__gravel/grass__gravel_09.png",
+    "transitions_96/grass__gravel/grass__gravel_10.png",
+    "transitions_96/grass__gravel/grass__gravel_11.png",
+    "transitions_96/grass__gravel/grass__gravel_12.png",
+    "transitions_96/grass__gravel/grass__gravel_13.png",
+    "transitions_96/grass__gravel/grass__gravel_14.png",
+    "transitions_96/grass__gravel/grass__gravel_15.png"
+   ],
+   "grass__flagstone": [
+    "transitions_96/grass__flagstone/grass__flagstone_00.png",
+    "transitions_96/grass__flagstone/grass__flagstone_01.png",
+    "transitions_96/grass__flagstone/grass__flagstone_02.png",
+    "transitions_96/grass__flagstone/grass__flagstone_03.png",
+    "transitions_96/grass__flagstone/grass__flagstone_04.png",
+    "transitions_96/grass__flagstone/grass__flagstone_05.png",
+    "transitions_96/grass__flagstone/grass__flagstone_06.png",
+    "transitions_96/grass__flagstone/grass__flagstone_07.png",
+    "transitions_96/grass__flagstone/grass__flagstone_08.png",
+    "transitions_96/grass__flagstone/grass__flagstone_09.png",
+    "transitions_96/grass__flagstone/grass__flagstone_10.png",
+    "transitions_96/grass__flagstone/grass__flagstone_11.png",
+    "transitions_96/grass__flagstone/grass__flagstone_12.png",
+    "transitions_96/grass__flagstone/grass__flagstone_13.png",
+    "transitions_96/grass__flagstone/grass__flagstone_14.png",
+    "transitions_96/grass__flagstone/grass__flagstone_15.png"
+   ],
+   "grass__farmland": [
+    "transitions_96/grass__farmland/grass__farmland_00.png",
+    "transitions_96/grass__farmland/grass__farmland_01.png",
+    "transitions_96/grass__farmland/grass__farmland_02.png",
+    "transitions_96/grass__farmland/grass__farmland_03.png",
+    "transitions_96/grass__farmland/grass__farmland_04.png",
+    "transitions_96/grass__farmland/grass__farmland_05.png",
+    "transitions_96/grass__farmland/grass__farmland_06.png",
+    "transitions_96/grass__farmland/grass__farmland_07.png",
+    "transitions_96/grass__farmland/grass__farmland_08.png",
+    "transitions_96/grass__farmland/grass__farmland_09.png",
+    "transitions_96/grass__farmland/grass__farmland_10.png",
+    "transitions_96/grass__farmland/grass__farmland_11.png",
+    "transitions_96/grass__farmland/grass__farmland_12.png",
+    "transitions_96/grass__farmland/grass__farmland_13.png",
+    "transitions_96/grass__farmland/grass__farmland_14.png",
+    "transitions_96/grass__farmland/grass__farmland_15.png"
+   ],
+   "grass__mud": [
+    "transitions_96/grass__mud/grass__mud_00.png",
+    "transitions_96/grass__mud/grass__mud_01.png",
+    "transitions_96/grass__mud/grass__mud_02.png",
+    "transitions_96/grass__mud/grass__mud_03.png",
+    "transitions_96/grass__mud/grass__mud_04.png",
+    "transitions_96/grass__mud/grass__mud_05.png",
+    "transitions_96/grass__mud/grass__mud_06.png",
+    "transitions_96/grass__mud/grass__mud_07.png",
+    "transitions_96/grass__mud/grass__mud_08.png",
+    "transitions_96/grass__mud/grass__mud_09.png",
+    "transitions_96/grass__mud/grass__mud_10.png",
+    "transitions_96/grass__mud/grass__mud_11.png",
+    "transitions_96/grass__mud/grass__mud_12.png",
+    "transitions_96/grass__mud/grass__mud_13.png",
+    "transitions_96/grass__mud/grass__mud_14.png",
+    "transitions_96/grass__mud/grass__mud_15.png"
+   ],
+   "grass__water": [
+    "transitions_96/grass__water/grass__water_00.png",
+    "transitions_96/grass__water/grass__water_01.png",
+    "transitions_96/grass__water/grass__water_02.png",
+    "transitions_96/grass__water/grass__water_03.png",
+    "transitions_96/grass__water/grass__water_04.png",
+    "transitions_96/grass__water/grass__water_05.png",
+    "transitions_96/grass__water/grass__water_06.png",
+    "transitions_96/grass__water/grass__water_07.png",
+    "transitions_96/grass__water/grass__water_08.png",
+    "transitions_96/grass__water/grass__water_09.png",
+    "transitions_96/grass__water/grass__water_10.png",
+    "transitions_96/grass__water/grass__water_11.png",
+    "transitions_96/grass__water/grass__water_12.png",
+    "transitions_96/grass__water/grass__water_13.png",
+    "transitions_96/grass__water/grass__water_14.png",
+    "transitions_96/grass__water/grass__water_15.png"
+   ],
+   "sand__water": [
+    "transitions_96/sand__water/sand__water_00.png",
+    "transitions_96/sand__water/sand__water_01.png",
+    "transitions_96/sand__water/sand__water_02.png",
+    "transitions_96/sand__water/sand__water_03.png",
+    "transitions_96/sand__water/sand__water_04.png",
+    "transitions_96/sand__water/sand__water_05.png",
+    "transitions_96/sand__water/sand__water_06.png",
+    "transitions_96/sand__water/sand__water_07.png",
+    "transitions_96/sand__water/sand__water_08.png",
+    "transitions_96/sand__water/sand__water_09.png",
+    "transitions_96/sand__water/sand__water_10.png",
+    "transitions_96/sand__water/sand__water_11.png",
+    "transitions_96/sand__water/sand__water_12.png",
+    "transitions_96/sand__water/sand__water_13.png",
+    "transitions_96/sand__water/sand__water_14.png",
+    "transitions_96/sand__water/sand__water_15.png"
+   ],
+   "dirt__cobble": [
+    "transitions_96/dirt__cobble/dirt__cobble_00.png",
+    "transitions_96/dirt__cobble/dirt__cobble_01.png",
+    "transitions_96/dirt__cobble/dirt__cobble_02.png",
+    "transitions_96/dirt__cobble/dirt__cobble_03.png",
+    "transitions_96/dirt__cobble/dirt__cobble_04.png",
+    "transitions_96/dirt__cobble/dirt__cobble_05.png",
+    "transitions_96/dirt__cobble/dirt__cobble_06.png",
+    "transitions_96/dirt__cobble/dirt__cobble_07.png",
+    "transitions_96/dirt__cobble/dirt__cobble_08.png",
+    "transitions_96/dirt__cobble/dirt__cobble_09.png",
+    "transitions_96/dirt__cobble/dirt__cobble_10.png",
+    "transitions_96/dirt__cobble/dirt__cobble_11.png",
+    "transitions_96/dirt__cobble/dirt__cobble_12.png",
+    "transitions_96/dirt__cobble/dirt__cobble_13.png",
+    "transitions_96/dirt__cobble/dirt__cobble_14.png",
+    "transitions_96/dirt__cobble/dirt__cobble_15.png"
+   ],
+   "grass_dry__dirt": [
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_00.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_01.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_02.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_03.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_04.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_05.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_06.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_07.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_08.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_09.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_10.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_11.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_12.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_13.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_14.png",
+    "transitions_96/grass_dry__dirt/grass_dry__dirt_15.png"
+   ],
+   "snow_ground__dirt": [
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_00.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_01.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_02.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_03.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_04.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_05.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_06.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_07.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_08.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_09.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_10.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_11.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_12.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_13.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_14.png",
+    "transitions_96/snow_ground__dirt/snow_ground__dirt_15.png"
+   ],
+   "snow_ground__cobble": [
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_00.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_01.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_02.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_03.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_04.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_05.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_06.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_07.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_08.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_09.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_10.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_11.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_12.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_13.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_14.png",
+    "transitions_96/snow_ground__cobble/snow_ground__cobble_15.png"
+   ],
+   "snow_ground__water": [
+    "transitions_96/snow_ground__water/snow_ground__water_00.png",
+    "transitions_96/snow_ground__water/snow_ground__water_01.png",
+    "transitions_96/snow_ground__water/snow_ground__water_02.png",
+    "transitions_96/snow_ground__water/snow_ground__water_03.png",
+    "transitions_96/snow_ground__water/snow_ground__water_04.png",
+    "transitions_96/snow_ground__water/snow_ground__water_05.png",
+    "transitions_96/snow_ground__water/snow_ground__water_06.png",
+    "transitions_96/snow_ground__water/snow_ground__water_07.png",
+    "transitions_96/snow_ground__water/snow_ground__water_08.png",
+    "transitions_96/snow_ground__water/snow_ground__water_09.png",
+    "transitions_96/snow_ground__water/snow_ground__water_10.png",
+    "transitions_96/snow_ground__water/snow_ground__water_11.png",
+    "transitions_96/snow_ground__water/snow_ground__water_12.png",
+    "transitions_96/snow_ground__water/snow_ground__water_13.png",
+    "transitions_96/snow_ground__water/snow_ground__water_14.png",
+    "transitions_96/snow_ground__water/snow_ground__water_15.png"
+   ]
+  },
+  "nature": {
+   "summer": {
+    "rock_small_r0": {
+     "file": "nature_96/summer/rock_small_r0.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_96/summer/rock_small_r1.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_96/summer/rock_small_r2.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_96/summer/rock_small_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_96/summer/rock_large_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_96/summer/rock_large_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_96/summer/rock_large_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_96/summer/rock_large_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_96/summer/boulders_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_96/summer/boulders_r1.png",
+     "foot": {
+      "x": 16,
+      "y": 9
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_96/summer/boulders_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 9
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_96/summer/boulders_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_96/summer/pebbles_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_96/summer/pebbles_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 9
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_96/summer/pebbles_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_96/summer/pebbles_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "bush_r0": {
+     "file": "nature_96/summer/bush_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r1": {
+     "file": "nature_96/summer/bush_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r2": {
+     "file": "nature_96/summer/bush_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "bush_r3": {
+     "file": "nature_96/summer/bush_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_96/summer/bush_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 16
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_96/summer/bush_large_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 15
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_96/summer/bush_large_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_96/summer/bush_large_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_96/summer/grass_tuft_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_96/summer/grass_tuft_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_96/summer/grass_tuft_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_96/summer/grass_tuft_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 9
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_96/summer/flowers_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 9
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_96/summer/flowers_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 8
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_96/summer/flowers_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_96/summer/flowers_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "log_r0": {
+     "file": "nature_96/summer/log_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r1": {
+     "file": "nature_96/summer/log_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r2": {
+     "file": "nature_96/summer/log_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r3": {
+     "file": "nature_96/summer/log_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "stump_r0": {
+     "file": "nature_96/summer/stump_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r1": {
+     "file": "nature_96/summer/stump_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r2": {
+     "file": "nature_96/summer/stump_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r3": {
+     "file": "nature_96/summer/stump_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    }
+   },
+   "autumn": {
+    "rock_small_r0": {
+     "file": "nature_96/autumn/rock_small_r0.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_96/autumn/rock_small_r1.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_96/autumn/rock_small_r2.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_96/autumn/rock_small_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_96/autumn/rock_large_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_96/autumn/rock_large_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_96/autumn/rock_large_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_96/autumn/rock_large_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_96/autumn/boulders_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_96/autumn/boulders_r1.png",
+     "foot": {
+      "x": 16,
+      "y": 9
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_96/autumn/boulders_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 9
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_96/autumn/boulders_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_96/autumn/pebbles_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_96/autumn/pebbles_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 9
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_96/autumn/pebbles_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_96/autumn/pebbles_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "bush_r0": {
+     "file": "nature_96/autumn/bush_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r1": {
+     "file": "nature_96/autumn/bush_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r2": {
+     "file": "nature_96/autumn/bush_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "bush_r3": {
+     "file": "nature_96/autumn/bush_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_96/autumn/bush_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 16
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_96/autumn/bush_large_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 15
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_96/autumn/bush_large_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_96/autumn/bush_large_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_96/autumn/grass_tuft_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_96/autumn/grass_tuft_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_96/autumn/grass_tuft_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_96/autumn/grass_tuft_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 9
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_96/autumn/flowers_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 9
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_96/autumn/flowers_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 8
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_96/autumn/flowers_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_96/autumn/flowers_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "log_r0": {
+     "file": "nature_96/autumn/log_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r1": {
+     "file": "nature_96/autumn/log_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r2": {
+     "file": "nature_96/autumn/log_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r3": {
+     "file": "nature_96/autumn/log_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "stump_r0": {
+     "file": "nature_96/autumn/stump_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r1": {
+     "file": "nature_96/autumn/stump_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r2": {
+     "file": "nature_96/autumn/stump_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r3": {
+     "file": "nature_96/autumn/stump_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    }
+   },
+   "winter": {
+    "rock_small_r0": {
+     "file": "nature_96/winter/rock_small_r0.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r1": {
+     "file": "nature_96/winter/rock_small_r1.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r2": {
+     "file": "nature_96/winter/rock_small_r2.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_small_r3": {
+     "file": "nature_96/winter/rock_small_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 7
+     }
+    },
+    "rock_large_r0": {
+     "file": "nature_96/winter/rock_large_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "rock_large_r1": {
+     "file": "nature_96/winter/rock_large_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r2": {
+     "file": "nature_96/winter/rock_large_r2.png",
+     "foot": {
+      "x": 9,
+      "y": 11
+     }
+    },
+    "rock_large_r3": {
+     "file": "nature_96/winter/rock_large_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r0": {
+     "file": "nature_96/winter/boulders_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "boulders_r1": {
+     "file": "nature_96/winter/boulders_r1.png",
+     "foot": {
+      "x": 16,
+      "y": 9
+     }
+    },
+    "boulders_r2": {
+     "file": "nature_96/winter/boulders_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 9
+     }
+    },
+    "boulders_r3": {
+     "file": "nature_96/winter/boulders_r3.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r0": {
+     "file": "nature_96/winter/pebbles_r0.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r1": {
+     "file": "nature_96/winter/pebbles_r1.png",
+     "foot": {
+      "x": 9,
+      "y": 9
+     }
+    },
+    "pebbles_r2": {
+     "file": "nature_96/winter/pebbles_r2.png",
+     "foot": {
+      "x": 12,
+      "y": 7
+     }
+    },
+    "pebbles_r3": {
+     "file": "nature_96/winter/pebbles_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "bush_r0": {
+     "file": "nature_96/winter/bush_r0.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r1": {
+     "file": "nature_96/winter/bush_r1.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_r2": {
+     "file": "nature_96/winter/bush_r2.png",
+     "foot": {
+      "x": 8,
+      "y": 10
+     }
+    },
+    "bush_r3": {
+     "file": "nature_96/winter/bush_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 11
+     }
+    },
+    "bush_large_r0": {
+     "file": "nature_96/winter/bush_large_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 16
+     }
+    },
+    "bush_large_r1": {
+     "file": "nature_96/winter/bush_large_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 15
+     }
+    },
+    "bush_large_r2": {
+     "file": "nature_96/winter/bush_large_r2.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "bush_large_r3": {
+     "file": "nature_96/winter/bush_large_r3.png",
+     "foot": {
+      "x": 10,
+      "y": 15
+     }
+    },
+    "grass_tuft_r0": {
+     "file": "nature_96/winter/grass_tuft_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r1": {
+     "file": "nature_96/winter/grass_tuft_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "grass_tuft_r2": {
+     "file": "nature_96/winter/grass_tuft_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "grass_tuft_r3": {
+     "file": "nature_96/winter/grass_tuft_r3.png",
+     "foot": {
+      "x": 6,
+      "y": 9
+     }
+    },
+    "flowers_r0": {
+     "file": "nature_96/winter/flowers_r0.png",
+     "foot": {
+      "x": 10,
+      "y": 9
+     }
+    },
+    "flowers_r1": {
+     "file": "nature_96/winter/flowers_r1.png",
+     "foot": {
+      "x": 10,
+      "y": 8
+     }
+    },
+    "flowers_r2": {
+     "file": "nature_96/winter/flowers_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 9
+     }
+    },
+    "flowers_r3": {
+     "file": "nature_96/winter/flowers_r3.png",
+     "foot": {
+      "x": 8,
+      "y": 9
+     }
+    },
+    "log_r0": {
+     "file": "nature_96/winter/log_r0.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r1": {
+     "file": "nature_96/winter/log_r1.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r2": {
+     "file": "nature_96/winter/log_r2.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "log_r3": {
+     "file": "nature_96/winter/log_r3.png",
+     "foot": {
+      "x": 11,
+      "y": 10
+     }
+    },
+    "stump_r0": {
+     "file": "nature_96/winter/stump_r0.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r1": {
+     "file": "nature_96/winter/stump_r1.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r2": {
+     "file": "nature_96/winter/stump_r2.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    },
+    "stump_r3": {
+     "file": "nature_96/winter/stump_r3.png",
+     "foot": {
+      "x": 7,
+      "y": 8
+     }
+    }
+   }
+  }
+ }
+}
