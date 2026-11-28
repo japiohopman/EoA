@@ -112,6 +112,14 @@ This is an **EoA 0.1 scenario rule**, not a claim about the full standard victor
 
 Some user-interface polish and accessibility are not excluded by this gameplay scope: EoA should still be readable, responsive and usable on supported desktop browser sizes.
 
+## 5. Historical unit-stat research
+
+The existing AoE2-era tables under `reverse_engineering/unit_stats/` have been reviewed for the proposed Villager/Spearman roster. The base rows for both units are identical across the Age of Kings, Age of Conquerors, Forgotten Empires and African Kingdoms CSVs. The findings and field-by-field comparison are in [the unit-stat baseline review](../research/unit-stat-baseline-review.md). This is historical research, not a current DE data export or approved EoA balance. The Spearman bonus categories differ by edition.
+
+The repository also contains Age of Empires I unit-stat files; those are explicitly out of scope for the AoE2 baseline.
+
+**Important provenance limitation:** the unit-stat material is content-equivalent to corresponding OpenAge reverse-engineering files. Do not copy these rows into the EoA runtime profile or redistribute them as independently researched EoA data until Issues #2 and #6 resolve provenance/licensing. Use the review to identify fields and independent verification needs.
+
 ## 5. Numerical values that still require validation
 
 **No current prototype value or historical table value is approved automatically.** Each value must be explicitly entered into `eoa-0.1`, given a unit, tested and tuned through repeatable scenarios.
