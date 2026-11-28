@@ -20,7 +20,7 @@ The Art Lab is deliberately isolated from the existing game and simulation. The 
 
 ## Observed unit asset layout
 
-The owner identified the Body/Shadow naming convention and the repository folders were checked for the six initial clips used by the Art Lab:
+The owner identified the Body/Shadow naming convention and the repository folders were checked for the eleven clips currently exposed in the Art Lab:
 
 | Clip | Repository folder | Grid | Frames |
 |---|---|---:|---:|
@@ -56,7 +56,7 @@ The inspected asset filenames include 16 angles, in 22.5-degree steps:
 | 135° | SE | 315° | NW |
 | 157° | SSE | 337° | NNW |
 
-The eight principal directions N, NE, E, SE, S, SW, W and NW are therefore available, as well as the eight intermediate directions. The Art Lab lets the user choose any of the 16 angles and any of the six clips above.
+The eight principal directions N, NE, E, SE, S, SW, W and NW are therefore available, as well as the eight intermediate directions. The Art Lab lets the user choose any of the 16 angles and any of the eleven clips above.
 
 ## Preview controls and limits
 
@@ -79,7 +79,7 @@ The terrain manifest defines 64×32 tiles at its 192 size and 32×16 at its 96 s
 
 ## Next technical checks
 
-1. Verify pixel dimensions and frame alignment across representative Body/Shadow pairs and all 16 directions.
+1. Verify pixel dimensions, the Attack/Death auto-detected grid and frame alignment across representative Body/Shadow pairs and all 16 directions.
 2. Determine a stable per-animation pivot/foot anchor and whether it is shared by every frame.
 3. Test terrain tile alignment and transition-mask ordering in a small map preview.
 4. Define an asset provenance record (source, creator, license, attribution, modifications and checksum) before shipping third-party examples.
