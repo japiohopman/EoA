@@ -1,12 +1,17 @@
 const ASSET_ROOT = "./public/assets/x180p_unit_hero/";
 
 const CLIPS = [
-  { id: "idle-unarmed", label: "Idle · Unarmed", folder: "Idle_Unarmed", stem: "Idle_Unarmed", columns: 4, rows: 4 },
-  { id: "walk-unarmed", label: "Walk Forward · Unarmed", folder: "WalkForward_Unarmed", stem: "WalkForward_Unarmed", columns: 6, rows: 4 },
-  { id: "idle-bow", label: "Idle · Bow (ranged)", folder: "Idle_Bow", stem: "Idle_Bow", columns: 4, rows: 4 },
-  { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow", columns: 6, rows: 4 },
-  { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword", columns: 4, rows: 4 },
-  { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword", columns: 6, rows: 4 }
+  { id: "idle-unarmed", label: "Idle · Unarmed", folder: "Idle_Unarmed", stem: "Idle_Unarmed", columns: 4, rows: 4, loop: true },
+  { id: "walk-unarmed", label: "Walk Forward · Unarmed", folder: "WalkForward_Unarmed", stem: "WalkForward_Unarmed", columns: 6, rows: 4, loop: true },
+  { id: "idle-bow", label: "Idle · Bow (ranged)", folder: "Idle_Bow", stem: "Idle_Bow", columns: 4, rows: 4, loop: true },
+  { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow", columns: 6, rows: 4, loop: true },
+  { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword", columns: 4, rows: 4, loop: true },
+  { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword", columns: 6, rows: 4, loop: true },
+  { id: "attack-bow", label: "Attack · Bow (ranged)", folder: "Attack_Bow", stem: "Attack_Bow", rows: 4, loop: false },
+  { id: "attack-sword", label: "Attack · Sword", folder: "Attack_Sword", stem: "Attack_Sword", rows: 4, loop: false },
+  { id: "death-bow", label: "Death · Bow (ranged)", folder: "Death_Bow", stem: "Death_Bow", rows: 4, loop: false },
+  { id: "death-sword", label: "Death · Sword", folder: "Death_Sword", stem: "Death_Sword", rows: 4, loop: false },
+  { id: "death-unarmed", label: "Death · Unarmed (Gatherer / Villager)", folder: "Death_Unarmed", stem: "Death_Unarmed", rows: 4, loop: false }
 ];
 
 const DIRECTIONS = [
@@ -23,6 +28,7 @@ const DIRECTIONS = [
 const elements = {
   clip: document.querySelector("#clip"),
   direction: document.querySelector("#direction"),
+  gridLayout: document.querySelector("#grid-layout"),
   terrainFile: document.querySelector("#terrain-file"),
   terrainName: document.querySelector("#terrain-name"),
   unitCanvas: document.querySelector("#unit-preview"),
@@ -49,7 +55,9 @@ const state = {
   frame: 0,
   playing: false,
   lastFrameAt: 0,
-  loadToken: 0
+  loadToken: 0,
+  currentClipId: null,
+  currentLayout: null
 };
 
 const unitContext = elements.unitCanvas.getContext("2d");
@@ -87,11 +95,42 @@ function getCurrentClip() {
 
 function getCurrentLayout() {
   const clip = getCurrentClip();
-  return {
-    columns: clip.columns,
-    rows: clip.rows,
-    frameCount: clip.columns * clip.rows
-  };
+  if (state.currentClipId === clip.id && state.currentLayout) {
+    return state.currentLayout;
+  }
+
+  const selectedGrid = elements.gridLayout.value;
+  const columns = clip.columns ??
+    (selectedGrid === "4x4" ? 4 : selectedGrid === "6x4" ? 6 : 6);
+  const rows = clip.rows;
+  return { columns, rows, frameCount: columns * rows };
+}
+
+function resolveSheetLayout(image, clip) {
+  if (clip.columns) {
+    return { columns: clip.columns, rows: clip.rows, frameCount: clip.columns * clip.rows };
+  }
+
+  const choice = elements.gridLayout.value;
+  let columns;
+  if (choice === "4x4") columns = 4;
+  else if (choice === "6x4") columns = 6;
+  else {
+    const ratio = image.naturalWidth / image.naturalHeight;
+    const candidates = [4, 6].map(value => ({
+      columns: value,
+      difference: Math.abs(ratio - value / clip.rows)
+    })).sort((a, b) => a.difference - b.difference);
+    const best = candidates[0];
+    if (!best || best.difference > 0.025) {
+      throw new Error(
+        "Raster niet automatisch herkend. Kies bij Raster handmatig 4 × 4 of 6 × 4."
+      );
+    }
+    columns = best.columns;
+  }
+
+  return { columns, rows: clip.rows, frameCount: columns * clip.rows };
 }
 
 function frameRect(image, index) {
@@ -235,9 +274,18 @@ function isSpriteSheet(image, layout) {
 async function loadSelectedSprites() {
   const token = ++state.loadToken;
   const clip = getCurrentClip();
-  const layout = getCurrentLayout();
   const direction = DIRECTIONS.find(item => item.angle === elements.direction.value);
   if (!clip || !direction) return;
+
+  if (state.currentClipId !== clip.id) {
+    elements.gridLayout.disabled = Boolean(clip.columns);
+    elements.gridLayout.value = clip.columns ? clip.columns + "x" + clip.rows : "auto";
+  }
+  state.currentClipId = clip.id;
+  state.currentLayout = clip.columns
+    ? { columns: clip.columns, rows: clip.rows, frameCount: clip.columns * clip.rows }
+    : null;
+  const layout = getCurrentLayout();
 
   state.body = null;
   state.shadow = null;
@@ -263,10 +311,11 @@ async function loadSelectedSprites() {
 
     const body = images[0];
     const shadow = images[1];
-    if (!isSpriteSheet(body, layout) || !isSpriteSheet(shadow, layout)) {
+    const resolvedLayout = resolveSheetLayout(body, clip);
+    if (!isSpriteSheet(body, resolvedLayout) || !isSpriteSheet(shadow, resolvedLayout)) {
       throw new Error(
         "De Body- en Shadow-PNG moeten deelbaar zijn door " +
-        layout.columns + " kolommen en " + layout.rows + " rijen voor " + clip.label + "."
+        resolvedLayout.columns + " kolommen en " + resolvedLayout.rows + " rijen voor " + clip.label + "."
       );
     }
     if (body.naturalWidth !== shadow.naturalWidth || body.naturalHeight !== shadow.naturalHeight) {
@@ -275,9 +324,10 @@ async function loadSelectedSprites() {
 
     state.body = body;
     state.shadow = shadow;
+    state.currentLayout = resolvedLayout;
     elements.assetState.textContent =
       "Ready · " + clip.label + " · " + direction.label + " (" + direction.angle + "°) · " +
-      layout.frameCount + " frames (" + layout.columns + " × " + layout.rows + ")";
+      resolvedLayout.frameCount + " frames (" + resolvedLayout.columns + " × " + resolvedLayout.rows + ")";
     elements.assetPath.textContent =
       "Body: " + bodyPath + " | Shadow: " + shadowPath;
     renderAll();
@@ -300,7 +350,20 @@ function animate(now) {
     const interval = 1000 / Number(elements.fps.value);
     if (now - state.lastFrameAt >= interval) {
       state.lastFrameAt = now;
-      state.frame = (state.frame + 1) % getCurrentLayout().frameCount;
+      const clip = getCurrentClip();
+      const { frameCount } = getCurrentLayout();
+      if (state.frame + 1 >= frameCount) {
+        if (clip.loop) {
+          state.frame = 0;
+        } else {
+          state.frame = frameCount - 1;
+          state.playing = false;
+          elements.play.textContent = "▶ Afspelen";
+          elements.play.classList.remove("active");
+        }
+      } else {
+        state.frame += 1;
+      }
       renderAll();
     }
   }
@@ -309,6 +372,7 @@ function animate(now) {
 
 elements.clip.addEventListener("change", loadSelectedSprites);
 elements.direction.addEventListener("change", loadSelectedSprites);
+elements.gridLayout.addEventListener("change", loadSelectedSprites);
 elements.terrainFile.addEventListener("change", event => loadLocalImage(event.target.files[0], (image, name) => {
   state.terrain = image;
   elements.terrainName.textContent = name;
@@ -317,9 +381,13 @@ elements.frame.addEventListener("input", event => setFrame(Number(event.target.v
 elements.play.addEventListener("click", () => {
   if (!state.body) return;
   state.playing = !state.playing;
+  if (state.playing && !getCurrentClip().loop && state.frame >= getCurrentLayout().frameCount - 1) {
+    state.frame = 0;
+  }
   state.lastFrameAt = 0;
   elements.play.textContent = state.playing ? "Ⅱ Pauzeren" : "▶ Afspelen";
   elements.play.classList.toggle("active", state.playing);
+  renderAll();
 });
 for (const control of [elements.showBody, elements.showShadow, elements.onion]) {
   control.addEventListener("change", renderAll);
