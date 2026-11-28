@@ -74,6 +74,8 @@ For this deliberately small first match, use **Food and Wood** as the two active
 
 Gold and Stone are deferred until 0.1 includes meaningful units, buildings or technologies that spend them. Do not show unused resources merely to imitate the four-resource HUD. Add them in a later rules-profile version with real economy sinks.
 
+**Owner-approved partial decision — 2026-11-28:** Jaap agrees that Food and Wood are the only active resources in EoA 0.1, with Gold and Stone deferred until gameplay has a real use for them. This approves the resource-selection rule only; it does not approve the rest of the 0.1 roster, match scope, victory condition or rules-profile proposal.
+
 ### Core commands and systems
 
 - Select an owned unit; support single selection and basic drag selection.
@@ -140,7 +142,8 @@ This proposal is ready for owner review. On approval, update Issue #1 and mark t
 
 - [ ] Approve the DE-inspired product/UX reference.
 - [ ] Approve the original edition-neutral `eoa-0.1` rules profile.
-- [ ] Approve the unit/building/resource scope and exclusions.
+- [ ] Approve the unit/building scope and the remaining exclusions.
+- [x] Confirm Food and Wood as the only active 0.1 resources; defer Gold and Stone until they have meaningful gameplay uses (Jaap approved this partial decision on 2026-11-28).
 - [ ] Approve the one-human-versus-one-AI fixed-scenario format.
 - [ ] Approve the EoA-specific Town Center victory condition.
 - [ ] Agree that all numeric values remain explicitly unvalidated until a separate profile/balance pass.
