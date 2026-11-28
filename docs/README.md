@@ -6,7 +6,7 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 - [Project roadmap and proposed 0.1 scope](ROADMAP.md) — milestones, current prototype assessment, architecture direction and dependencies.
 - [Development guide](DEVELOPMENT.md) — setup, commands that currently exist and tooling that is not yet configured.
-- [Art pipeline and Art Lab](ART-PIPELINE.md) — initial 6×4 sprite preview contract and local visual experiment.
+- [Art pipeline and Art Lab](ART-PIPELINE.md) — 16-direction Body/Shadow preview for Unarmed, Bow and Sword, plus local terrain preview.
 - [Contribution workflow](../CONTRIBUTING.md) — issues, branches, pull requests, verification and source provenance.
 
 ## Decision and evidence records
@@ -21,8 +21,6 @@ The following decisions are still open. Do not treat proposals in the roadmap as
 - [Issue #12 — isometric renderer and browser build pipeline](https://github.com/japiohopman/EoA/issues/12)
 - [Issue #19 — first controllable Villager slice](https://github.com/japiohopman/EoA/issues/19)
 - [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
-
-As these decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here. Those folders are intentionally not populated with speculative documents yet.
 
 ## Documentation rules
 
