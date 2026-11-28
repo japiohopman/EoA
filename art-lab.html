@@ -18,7 +18,7 @@
         <div>
           <p class="eyebrow">SPRITE WORKBENCH</p>
           <h2>Bekijk animaties vanuit iedere richting</h2>
-          <p>Kies een beweging, uitrusting en kijkrichting. De Art Lab laadt de bestaande Body- en Shadow-sheets rechtstreeks uit de EoA-assets. Idle gebruikt 4 × 4 (16 frames); Walk Forward gebruikt 6 × 4 (24 frames).</p>
+          <p>Kies een beweging, uitrusting en kijkrichting. De Art Lab laadt Body en Shadow automatisch. Idle gebruikt 4 × 4 (16 frames), Walk Forward 6 × 4 (24 frames). Voor Attack en Death herkent de Art Lab het raster automatisch; indien nodig kun je 4 × 4 of 6 × 4 handmatig instellen.</p>
         </div>
       </section>
       <section class="workspace">
@@ -57,6 +57,13 @@
                   <option value="292">WNW · 292°</option>
                   <option value="315">NW · 315°</option>
                   <option value="337">NNW · 337°</option>
+                </select>
+              </label>
+              <label class="control-field"><span>Raster (Attack / Death)</span>
+                <select id="grid-layout">
+                  <option value="auto" selected>Automatisch herkennen</option>
+                  <option value="4x4">4 × 4 · 16 frames</option>
+                  <option value="6x4">6 × 4 · 24 frames</option>
                 </select>
               </label>
             </div>
