@@ -39,6 +39,8 @@ The official Age of Empires site lists [DE Update 188329](https://www.ageofempir
 - One human player against one AI opponent.
 - Offline, single-player only; no accounts, matchmaking, lobby or network protocol.
 - One authored, fixed isometric scenario. It is not a random-map generator.
+
+**Owner-approved partial decision — 2026-11-28:** Jaap confirms 0.1 is offline single-player: one human player versus one AI on one fixed authored scenario. Multiplayer is explicitly out of scope for 0.1 and may be designed only as a later phase.
 - Two sides, each with one Town Center and equivalent starting conditions.
 - The scenario must be deliberately fair: mirrored/equivalent starts, balanced resource access and no hidden resource advantage for the AI.
 - The AI uses the same resource costs, population rules, movement, construction, production, visibility and combat rules as the human.
@@ -105,7 +107,7 @@ This is an **EoA 0.1 scenario rule**, not a claim about the full standard victor
 - Gold/Stone economy and trade.
 - Formations, control groups, patrol, stance systems and advanced command queues.
 - Campaigns, scripted mission editor and random-map generation.
-- Multiplayer, ranked play, matchmaking, lobbies and AoC protocol compatibility.
+- Multiplayer, ranked play, matchmaking, lobbies and AoC protocol compatibility. Multiplayer is explicitly post-0.1, not a feature to implement during the first release.
 - Large-scale mod/content editor support.
 
 Some user-interface polish and accessibility are not excluded by this gameplay scope: EoA should still be readable, responsive and usable on supported desktop browser sizes.
@@ -138,13 +140,13 @@ The first balance pass should be deliberately simple. The goal is a coherent, te
 
 ## 7. Approval checklist
 
-This proposal is ready for owner review. On approval, update Issue #1 and mark the corresponding acceptance criteria complete. Until then:
+This proposal is awaiting owner review. Checked items below are partial decisions already approved by Jaap; unchecked items remain open:
 
 - [ ] Approve the DE-inspired product/UX reference.
 - [ ] Approve the original edition-neutral `eoa-0.1` rules profile.
 - [ ] Approve the unit/building scope and the remaining exclusions.
 - [x] Confirm Food and Wood as the only active 0.1 resources; defer Gold and Stone until they have meaningful gameplay uses (Jaap approved this partial decision on 2026-11-28).
-- [ ] Approve the one-human-versus-one-AI fixed-scenario format.
+- [x] Confirm offline single-player only: one human versus one AI on one fixed authored scenario; multiplayer is out of scope for 0.1 and deferred to a later phase (Jaap approved this partial decision on 2026-11-28).
 - [ ] Approve the EoA-specific Town Center victory condition.
 - [ ] Agree that all numeric values remain explicitly unvalidated until a separate profile/balance pass.
 
