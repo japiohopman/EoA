@@ -1,15 +1,12 @@
-const COLUMNS = 6;
-const ROWS = 4;
-const FRAME_COUNT = COLUMNS * ROWS;
 const ASSET_ROOT = "./public/assets/x180p_unit_hero/";
 
 const CLIPS = [
-  { id: "idle-unarmed", label: "Idle · Unarmed", folder: "Idle_Unarmed", stem: "Idle_Unarmed" },
-  { id: "walk-unarmed", label: "Walk Forward · Unarmed", folder: "WalkForward_Unarmed", stem: "WalkForward_Unarmed" },
-  { id: "idle-bow", label: "Idle · Bow (ranged)", folder: "Idle_Bow", stem: "Idle_Bow" },
-  { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow" },
-  { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword" },
-  { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword" }
+  { id: "idle-unarmed", label: "Idle · Unarmed", folder: "Idle_Unarmed", stem: "Idle_Unarmed", columns: 4, rows: 4 },
+  { id: "walk-unarmed", label: "Walk Forward · Unarmed", folder: "WalkForward_Unarmed", stem: "WalkForward_Unarmed", columns: 6, rows: 4 },
+  { id: "idle-bow", label: "Idle · Bow (ranged)", folder: "Idle_Bow", stem: "Idle_Bow", columns: 4, rows: 4 },
+  { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow", columns: 6, rows: 4 },
+  { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword", columns: 4, rows: 4 },
+  { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword", columns: 6, rows: 4 }
 ];
 
 const DIRECTIONS = [
@@ -84,12 +81,26 @@ function loadLocalImage(file, onLoad) {
   image.src = url;
 }
 
-function frameRect(image, index) {
-  const width = image.naturalWidth / COLUMNS;
-  const height = image.naturalHeight / ROWS;
+function getCurrentClip() {
+  return CLIPS.find(item => item.id === elements.clip.value) ?? CLIPS[0];
+}
+
+function getCurrentLayout() {
+  const clip = getCurrentClip();
   return {
-    sx: (index % COLUMNS) * width,
-    sy: Math.floor(index / COLUMNS) * height,
+    columns: clip.columns,
+    rows: clip.rows,
+    frameCount: clip.columns * clip.rows
+  };
+}
+
+function frameRect(image, index) {
+  const { columns, rows } = getCurrentLayout();
+  const width = image.naturalWidth / columns;
+  const height = image.naturalHeight / rows;
+  return {
+    sx: (index % columns) * width,
+    sy: Math.floor(index / columns) * height,
     sw: width,
     sh: height
   };
@@ -166,8 +177,9 @@ function drawSheet() {
   sheetContext.fillRect(0, 0, width, height);
   if (!state.body) return;
 
-  const cellW = state.body.naturalWidth / COLUMNS;
-  const cellH = state.body.naturalHeight / ROWS;
+  const { columns, rows, frameCount } = getCurrentLayout();
+  const cellW = state.body.naturalWidth / columns;
+  const cellH = state.body.naturalHeight / rows;
   const scale = Math.min((width - 20) / state.body.naturalWidth, (height - 20) / state.body.naturalHeight);
   const drawW = state.body.naturalWidth * scale;
   const drawH = state.body.naturalHeight * scale;
@@ -175,9 +187,9 @@ function drawSheet() {
   const offsetY = (height - drawH) / 2;
   sheetContext.drawImage(state.body, offsetX, offsetY, drawW, drawH);
 
-  for (let index = 0; index < FRAME_COUNT; index += 1) {
-    const x = offsetX + (index % COLUMNS) * cellW * scale;
-    const y = offsetY + Math.floor(index / COLUMNS) * cellH * scale;
+  for (let index = 0; index < frameCount; index += 1) {
+    const x = offsetX + (index % columns) * cellW * scale;
+    const y = offsetY + Math.floor(index / columns) * cellH * scale;
     sheetContext.strokeStyle = index === state.frame ? "#f2c56b" : "rgba(255,255,255,.55)";
     sheetContext.lineWidth = index === state.frame ? 3 : 1;
     sheetContext.strokeRect(x, y, cellW * scale, cellH * scale);
@@ -185,7 +197,8 @@ function drawSheet() {
 
   elements.sheetInfo.textContent =
     state.body.naturalWidth + " × " + state.body.naturalHeight + "px · frame " +
-    (state.frame + 1) + " of 24 · cell " + cellW + " × " + cellH + "px";
+    (state.frame + 1) + " of " + frameCount + " · grid " + columns + " × " + rows +
+    " · cell " + cellW + " × " + cellH + "px";
 }
 
 function drawTerrain() {
@@ -203,23 +216,26 @@ function drawTerrain() {
 }
 
 function renderAll() {
+  const layout = getCurrentLayout();
   drawUnit();
   drawSheet();
   drawTerrain();
+  elements.frame.max = String(layout.frameCount - 1);
   elements.frame.value = String(state.frame);
-  elements.frameValue.textContent = (state.frame + 1) + " / " + FRAME_COUNT;
-  elements.frameCount.textContent = state.body
-    ? state.body.naturalWidth + " × " + state.body.naturalHeight + "px"
-    : FRAME_COUNT + " frames";
+  elements.frameValue.textContent = (state.frame + 1) + " / " + layout.frameCount;
+  elements.frameCount.textContent =
+    layout.frameCount + " frames · " + layout.columns + " × " + layout.rows;
 }
 
-function isSpriteSheet(image) {
-  return image.naturalWidth % COLUMNS === 0 && image.naturalHeight % ROWS === 0;
+function isSpriteSheet(image, layout) {
+  return image.naturalWidth % layout.columns === 0 &&
+    image.naturalHeight % layout.rows === 0;
 }
 
 async function loadSelectedSprites() {
   const token = ++state.loadToken;
-  const clip = CLIPS.find(item => item.id === elements.clip.value);
+  const clip = getCurrentClip();
+  const layout = getCurrentLayout();
   const direction = DIRECTIONS.find(item => item.angle === elements.direction.value);
   if (!clip || !direction) return;
 
@@ -247,8 +263,11 @@ async function loadSelectedSprites() {
 
     const body = images[0];
     const shadow = images[1];
-    if (!isSpriteSheet(body) || !isSpriteSheet(shadow)) {
-      throw new Error("De Body- en Shadow-PNG moeten deelbaar zijn door 6 kolommen en 4 rijen.");
+    if (!isSpriteSheet(body, layout) || !isSpriteSheet(shadow, layout)) {
+      throw new Error(
+        "De Body- en Shadow-PNG moeten deelbaar zijn door " +
+        layout.columns + " kolommen en " + layout.rows + " rijen voor " + clip.label + "."
+      );
     }
     if (body.naturalWidth !== shadow.naturalWidth || body.naturalHeight !== shadow.naturalHeight) {
       throw new Error("Body en Shadow hebben niet dezelfde totale afmetingen voor " + direction.angle + "°.");
@@ -256,7 +275,9 @@ async function loadSelectedSprites() {
 
     state.body = body;
     state.shadow = shadow;
-    elements.assetState.textContent = "Ready · " + clip.label + " · " + direction.label + " (" + direction.angle + "°)";
+    elements.assetState.textContent =
+      "Ready · " + clip.label + " · " + direction.label + " (" + direction.angle + "°) · " +
+      layout.frameCount + " frames (" + layout.columns + " × " + layout.rows + ")";
     elements.assetPath.textContent =
       "Body: " + bodyPath + " | Shadow: " + shadowPath;
     renderAll();
@@ -269,7 +290,8 @@ async function loadSelectedSprites() {
 }
 
 function setFrame(next) {
-  state.frame = (next + FRAME_COUNT) % FRAME_COUNT;
+  const { frameCount } = getCurrentLayout();
+  state.frame = (next + frameCount) % frameCount;
   renderAll();
 }
 
@@ -278,7 +300,7 @@ function animate(now) {
     const interval = 1000 / Number(elements.fps.value);
     if (now - state.lastFrameAt >= interval) {
       state.lastFrameAt = now;
-      state.frame = (state.frame + 1) % FRAME_COUNT;
+      state.frame = (state.frame + 1) % getCurrentLayout().frameCount;
       renderAll();
     }
   }
