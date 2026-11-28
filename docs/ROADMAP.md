@@ -349,7 +349,7 @@ The connected GitHub actions used for this planning run can create issues and ap
 - 26 project issues created and verified open.
 - No implementation code changed.
 - No feature branch for gameplay work created.
-- No pull requests existed before planning; a documentation-only roadmap pull request is proposed separately.
+- Draft documentation-only roadmap PR #27 is open; it adds this roadmap and no gameplay implementation.
 - DRS/DAT research remains explicitly exploratory.
 - M0 gates remain open; the first gameplay implementation sprint is not yet authorized by this roadmap.
 
