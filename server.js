@@ -26,5 +26,5 @@ createServer((request, response) => {
   response.writeHead(200, { "Content-Type": mimeTypes[extname(filePath)] ?? "application/octet-stream" });
   createReadStream(filePath).pipe(response);
 }).listen(port, "127.0.0.1", () => {
-  console.log(`AoE2Modern: http://127.0.0.1:${port}`);
+  console.log(`EoA: http://127.0.0.1:${port}`);
 });
