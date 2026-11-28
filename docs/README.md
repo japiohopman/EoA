@@ -6,7 +6,7 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 - [Project roadmap and proposed 0.1 scope](ROADMAP.md) — milestones, current prototype assessment, architecture direction and dependencies.
 - [Development guide](DEVELOPMENT.md) — setup, commands that currently exist and tooling that is not yet configured.
-- [Art pipeline and Art Lab](ART-PIPELINE.md) — 16-direction Body/Shadow preview for Unarmed, Bow and Sword, plus local terrain preview.
+- [Art pipeline and Art Lab](ART-PIPELINE.md) — 16-direction Body/Shadow preview for Unarmed, Bow and Sword, with 4×4 Idle and 6×4 Walk Forward sheets, plus local terrain preview.
 - [Contribution workflow](../CONTRIBUTING.md) — issues, branches, pull requests, verification and source provenance.
 
 ## Decision and evidence records
