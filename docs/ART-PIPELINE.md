@@ -41,7 +41,7 @@ Each clip has separate Body and Shadow PNGs for each direction. The filenames fo
 - `<Clip>_Body_<angle>.png`
 - `<Clip>_Shadow_<angle>.png`
 
-The Attack directories use 6×4 sheets (1080×720 pixels, 24 frames). The three Death directories use 6×5 sheets (1080×900 pixels, 30 frames). These dimensions were checked on the matching Body and Shadow PNGs; the Art Lab uses the explicit grid for each clip and validates that both layers have matching dimensions and are divisible by the grid.
+The Attack directories use 6×4 sheets (1080×720 pixels, 24 frames). The three Death directories use 6×5 sheets (1080×900 pixels, 30 frames). The 000° Body/Shadow pairs were checked for both Attack variants and all three Death variants. The Art Lab uses the explicit grid for each clip and validates that both layers have matching dimensions and are divisible by the grid.
 
 The inspected asset filenames include 16 angles, in 22.5-degree steps:
 
@@ -66,7 +66,7 @@ The preview supports:
 - Choosing Attack for Bow or Sword, and Death for Bow, Sword or Unarmed (Gatherer / Villager).
 - Choosing one of 16 viewing directions.
 - Scrubbing 16 Idle frames, 24 Walk/Attack frames, or 30 Death frames.
-- Playing Idle, Walk and Attack loops continuously; Death plays once and holds on its last frame.
+- Playing Idle, Walk and Attack loops continuously; Attack keeps looping while the game reports the unit as Attacking. Death plays once and holds on its last frame. Attack timing and damage remain simulation-owned, never animation-frame-owned.
 - Toggling Body and Shadow independently.
 - Inspecting the selected Body sheet with a highlighted frame.
 - Loading a local terrain image into the separate terrain preview.
@@ -79,7 +79,7 @@ The terrain manifest defines 64×32 tiles at its 192 size and 32×16 at its 96 s
 
 ## Next technical checks
 
-1. Verify pixel dimensions, the Attack/Death auto-detected grid and frame alignment across representative Body/Shadow pairs and all 16 directions.
+1. Verify frame alignment across Body/Shadow pairs and all 16 directions in the browser.
 2. Determine a stable per-animation pivot/foot anchor and whether it is shared by every frame.
 3. Test terrain tile alignment and transition-mask ordering in a small map preview.
 4. Define an asset provenance record (source, creator, license, attribution, modifications and checksum) before shipping third-party examples.
