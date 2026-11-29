@@ -18,7 +18,7 @@
         <div>
           <p class="eyebrow">SPRITE WORKBENCH</p>
           <h2>Bekijk animaties vanuit iedere richting</h2>
-          <p>Kies een beweging, uitrusting en kijkrichting. De Art Lab laadt Body en Shadow automatisch. Idle gebruikt 4 × 4 (16 frames), Walk Forward 6 × 4 (24 frames). Voor Attack en Death herkent de Art Lab het raster automatisch; indien nodig kun je 4 × 4 of 6 × 4 handmatig instellen.</p>
+          <p>Kies een beweging, uitrusting en kijkrichting. De Art Lab laadt Body en Shadow automatisch. Idle gebruikt 4 × 4 (16 frames), Walk Forward 6 × 4 (24 frames). Attack gebruikt 6 × 4 (24 frames) en loopt door; Death gebruikt 6 × 5 (30 frames) en speelt één keer tot het laatste frame.</p>
         </div>
       </section>
       <section class="workspace">
@@ -70,11 +70,12 @@
                   <option value="337">NNW · 337°</option>
                 </select>
               </label>
-              <label class="control-field"><span>Raster (Attack / Death)</span>
+              <label class="control-field"><span>Sprite-sheet raster</span>
                 <select id="grid-layout">
                   <option value="auto" selected>Automatisch herkennen</option>
                   <option value="4x4">4 × 4 · 16 frames</option>
                   <option value="6x4">6 × 4 · 24 frames</option>
+                  <option value="6x5">6 × 5 · 30 frames</option>
                 </select>
               </label>
             </div>
@@ -101,7 +102,8 @@
             <p id="asset-state" class="asset-state" role="status">Assets laden…</p>
             <div class="spec-list">
               <div><span>Idle layout / frames</span><strong>4 × 4 / 16</strong></div>
-              <div><span>Walk layout / frames</span><strong>6 × 4 / 24</strong></div>
+              <div><span>Walk / Attack</span><strong>6 × 4 / 24</strong></div>
+              <div><span>Death</span><strong>6 × 5 / 30</strong></div>
               <div><span>Available directions</span><strong>16</strong></div>
               <div><span>Layers</span><strong>Body + Shadow</strong></div>
             </div>
