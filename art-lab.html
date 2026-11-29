@@ -31,12 +31,23 @@
             <div class="clip-controls">
               <label class="control-field"><span>Animatie / uitrusting</span>
                 <select id="clip">
-                  <option value="idle-unarmed">Idle · Unarmed</option>
-                  <option value="walk-unarmed">Walk Forward · Unarmed</option>
-                  <option value="idle-bow">Idle · Bow (ranged)</option>
-                  <option value="walk-bow">Walk Forward · Bow (ranged)</option>
-                  <option value="idle-sword">Idle · Sword</option>
-                  <option value="walk-sword">Walk Forward · Sword</option>
+                  <optgroup label="Idle / Movement">
+                    <option value="idle-unarmed">Idle · Unarmed</option>
+                    <option value="walk-unarmed">Walk Forward · Unarmed</option>
+                    <option value="idle-bow">Idle · Bow (ranged)</option>
+                    <option value="walk-bow">Walk Forward · Bow (ranged)</option>
+                    <option value="idle-sword">Idle · Sword</option>
+                    <option value="walk-sword">Walk Forward · Sword</option>
+                  </optgroup>
+                  <optgroup label="Attack">
+                    <option value="attack-bow">Attack · Bow (ranged)</option>
+                    <option value="attack-sword">Attack · Sword</option>
+                  </optgroup>
+                  <optgroup label="Death">
+                    <option value="death-bow">Death · Bow (ranged)</option>
+                    <option value="death-sword">Death · Sword</option>
+                    <option value="death-unarmed">Death · Unarmed (Gatherer / Villager)</option>
+                  </optgroup>
                 </select>
               </label>
               <label class="control-field"><span>Kijkrichting</span>
