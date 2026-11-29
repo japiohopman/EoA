@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171a16" />
+    <title>EoA Art Lab</title>
+    <link rel="stylesheet" href="./src/art-lab.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="./" class="back-link">← EoA</a>
+      <div><p class="eyebrow">VISUAL DEVELOPMENT</p><h1>Art Lab</h1></div>
+      <span class="local-tag">LOCAL PREVIEW · NO UPLOAD</span>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">SPRITE WORKBENCH</p>
+          <h2>Bekijk animaties vanuit iedere richting</h2>
+          <p>Kies een beweging, uitrusting en kijkrichting. De Art Lab laadt Body en Shadow automatisch. Idle gebruikt 4 × 4 (16 frames), Walk Forward 6 × 4 (24 frames). Attack gebruikt 6 × 4 (24 frames) en loopt door; Death gebruikt 6 × 5 (30 frames) en speelt één keer tot het laatste frame.</p>
+        </div>
+      </section>
+      <section class="workspace">
+        <div class="preview-column">
+          <div class="preview-card">
+            <div class="section-heading">
+              <div><p class="eyebrow">LIVE PREVIEW</p><h2>Unit animation</h2></div>
+              <span id="frame-count" class="count">24 frames</span>
+            </div>
+            <div class="clip-controls">
+              <label class="control-field"><span>Animatie / uitrusting</span>
+                <select id="clip">
+                  <optgroup label="Idle / Movement">
+                    <option value="idle-unarmed">Idle · Unarmed</option>
+                    <option value="walk-unarmed">Walk Forward · Unarmed</option>
+                    <option value="idle-bow">Idle · Bow (ranged)</option>
+                    <option value="walk-bow">Walk Forward · Bow (ranged)</option>
+                    <option value="idle-sword">Idle · Sword</option>
+                    <option value="walk-sword">Walk Forward · Sword</option>
+                  </optgroup>
+                  <optgroup label="Attack">
+                    <option value="attack-bow">Attack · Bow (ranged)</option>
+                    <option value="attack-sword">Attack · Sword</option>
+                  </optgroup>
+                  <optgroup label="Death">
+                    <option value="death-bow">Death · Bow (ranged)</option>
+                    <option value="death-sword">Death · Sword</option>
+                    <option value="death-unarmed">Death · Unarmed (Gatherer / Villager)</option>
+                  </optgroup>
+                </select>
+              </label>
+              <label class="control-field"><span>Kijkrichting</span>
+                <select id="direction">
+                  <option value="000">N · 000°</option>
+                  <option value="022">NNE · 022°</option>
+                  <option value="045">NE · 045°</option>
+                  <option value="067">ENE · 067°</option>
+                  <option value="090">E · 090°</option>
+                  <option value="112">ESE · 112°</option>
+                  <option value="135">SE · 135°</option>
+                  <option value="157">SSE · 157°</option>
+                  <option value="180">S · 180°</option>
+                  <option value="202">SSW · 202°</option>
+                  <option value="225">SW · 225°</option>
+                  <option value="247">WSW · 247°</option>
+                  <option value="270">W · 270°</option>
+                  <option value="292">WNW · 292°</option>
+                  <option value="315">NW · 315°</option>
+                  <option value="337">NNW · 337°</option>
+                </select>
+              </label>
+              <label class="control-field"><span>Sprite-sheet raster</span>
+                <select id="grid-layout">
+                  <option value="auto" selected>Automatisch herkennen</option>
+                  <option value="4x4">4 × 4 · 16 frames</option>
+                  <option value="6x4">6 × 4 · 24 frames</option>
+                  <option value="6x5">6 × 5 · 30 frames</option>
+                </select>
+              </label>
+            </div>
+            <div class="stage-wrap"><canvas id="unit-preview" width="640" height="420" aria-label="Geanimeerde unit preview"></canvas></div>
+            <div class="transport">
+              <button id="play" type="button" class="primary">▶ Afspelen</button>
+              <label class="frame-control">Frame <input id="frame" type="range" min="0" max="23" value="0" /><output id="frame-value">1 / 24</output></label>
+              <label class="speed-control">FPS <select id="fps"><option>6</option><option>8</option><option selected>12</option><option>16</option><option>24</option></select></label>
+            </div>
+            <div class="checks">
+              <label><input id="show-body" type="checkbox" checked /> Body</label>
+              <label><input id="show-shadow" type="checkbox" checked /> Shadow</label>
+              <label><input id="onion" type="checkbox" /> Center / pivot guide</label>
+            </div>
+          </div>
+          <div class="preview-card">
+            <div class="section-heading"><div><p class="eyebrow">TERRAIN REFERENCE</p><h2>Tile preview</h2></div><span class="count">64 × 32 / 32 × 16</span></div>
+            <div class="terrain-stage"><canvas id="terrain-preview" width="640" height="220" aria-label="Terrain tile preview"></canvas><p id="terrain-empty">Laad hieronder een terrain-PNG om deze hier te bekijken.</p></div>
+          </div>
+        </div>
+        <aside class="asset-column">
+          <div class="preview-card asset-card">
+            <p class="eyebrow">01 / UNIT ASSET SET</p><h2>Loaded source</h2>
+            <p id="asset-state" class="asset-state" role="status">Assets laden…</p>
+            <div class="spec-list">
+              <div><span>Idle layout / frames</span><strong>4 × 4 / 16</strong></div>
+              <div><span>Walk / Attack</span><strong>6 × 4 / 24</strong></div>
+              <div><span>Death</span><strong>6 × 5 / 30</strong></div>
+              <div><span>Available directions</span><strong>16</strong></div>
+              <div><span>Layers</span><strong>Body + Shadow</strong></div>
+            </div>
+            <p id="asset-path" class="helper asset-path">public/assets/x180p_unit_hero/…</p>
+            <label class="file-field"><span>Terrain tile / sheet <b>Optional</b></span><input id="terrain-file" type="file" accept="image/png,image/webp,image/jpeg" /><small id="terrain-name">Geen bestand geladen</small></label>
+          </div>
+          <div class="preview-card">
+            <p class="eyebrow">02 / FRAME INSPECTOR</p><h2>Body sprite sheet</h2>
+            <canvas id="sheet-preview" width="600" height="400" aria-label="Sprite sheet met 24 frames"></canvas>
+            <p id="sheet-info" class="helper">De geselecteerde richting wordt hier als 6 × 4-sheet getoond.</p>
+          </div>
+          <p class="notice">Dit is een geïsoleerde asset-proef. De bestaande game en simulatie worden niet aangepast. De Art Lab uploadt of kopieert geen assetbestanden.</p>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./src/art-lab.js"></script>
+  </body>
+</html>
