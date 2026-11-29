@@ -7,11 +7,11 @@ const CLIPS = [
   { id: "walk-bow", label: "Walk Forward · Bow (ranged)", folder: "WalkForward_Bow", stem: "WalkForward_Bow", columns: 6, rows: 4, loop: true },
   { id: "idle-sword", label: "Idle · Sword", folder: "Idle_Sword", stem: "Idle_Sword", columns: 4, rows: 4, loop: true },
   { id: "walk-sword", label: "Walk Forward · Sword", folder: "WalkForward_Sword", stem: "WalkForward_Sword", columns: 6, rows: 4, loop: true },
-  { id: "attack-bow", label: "Attack · Bow (ranged)", folder: "Attack_Bow", stem: "Attack_Bow", rows: 4, loop: false },
-  { id: "attack-sword", label: "Attack · Sword", folder: "Attack_Sword", stem: "Attack_Sword", rows: 4, loop: false },
-  { id: "death-bow", label: "Death · Bow (ranged)", folder: "Death_Bow", stem: "Death_Bow", rows: 4, loop: false },
-  { id: "death-sword", label: "Death · Sword", folder: "Death_Sword", stem: "Death_Sword", rows: 4, loop: false },
-  { id: "death-unarmed", label: "Death · Unarmed (Gatherer / Villager)", folder: "Death_Unarmed", stem: "Death_Unarmed", rows: 4, loop: false }
+  { id: "attack-bow", label: "Attack · Bow (ranged)", folder: "Attack_Bow", stem: "Attack_Bow", columns: 6, rows: 4, loop: true },
+  { id: "attack-sword", label: "Attack · Sword", folder: "Attack_Sword", stem: "Attack_Sword", columns: 6, rows: 4, loop: true },
+  { id: "death-bow", label: "Death · Bow (ranged)", folder: "Death_Bow", stem: "Death_Bow", columns: 6, rows: 5, loop: false },
+  { id: "death-sword", label: "Death · Sword", folder: "Death_Sword", stem: "Death_Sword", columns: 6, rows: 5, loop: false },
+  { id: "death-unarmed", label: "Death · Unarmed (Gatherer / Villager)", folder: "Death_Unarmed", stem: "Death_Unarmed", columns: 6, rows: 5, loop: false }
 ];
 
 const DIRECTIONS = [
