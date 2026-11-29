@@ -373,10 +373,24 @@ function animate(now) {
 elements.clip.addEventListener("change", loadSelectedSprites);
 elements.direction.addEventListener("change", loadSelectedSprites);
 elements.gridLayout.addEventListener("change", loadSelectedSprites);
-elements.terrainFile.addEventListener("change", event => loadLocalImage(event.target.files[0], (image, name) => {
-  state.terrain = image;
-  elements.terrainName.textContent = name;
-}));
+let terrainRequestId = 0;
+elements.terrainFile.addEventListener("change", event => {
+  const requestId = ++terrainRequestId;
+  const file = event.target.files[0];
+
+  if (!file) {
+    state.terrain = null;
+    elements.terrainName.textContent = "Geen bestand geladen";
+    renderAll();
+    return;
+  }
+
+  loadLocalImage(file, (image, name) => {
+    if (requestId !== terrainRequestId) return;
+    state.terrain = image;
+    elements.terrainName.textContent = name;
+  });
+});
 elements.frame.addEventListener("input", event => setFrame(Number(event.target.value)));
 elements.play.addEventListener("click", () => {
   if (!state.body) return;
