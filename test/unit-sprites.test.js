@@ -6,6 +6,7 @@ import {
   getFacingSuffix,
   getIsometricFacingSuffix,
   getPrototypeVisualFamily,
+  getSpriteAnimationFps,
   getSpriteFrameIndex,
   getSpriteSheetLayout,
   getSpriteSourceRect,
@@ -49,6 +50,16 @@ test("intermediate facing is quantised to one of the 16 available sheet directio
   assert.equal(getFacingSuffix(1,1),"135");
   assert.equal(getFacingSuffix(-1,1),"225");
   assert.equal(getFacingSuffix(-1,-1),"315");
+});
+
+test("Walk animations play at 16 FPS while other clips stay at 12 FPS", () => {
+  assert.equal(getSpriteAnimationFps("WalkForward_Unarmed"), 16);
+  assert.equal(getSpriteAnimationFps("WalkForward_Bow"), 16);
+  assert.equal(getSpriteAnimationFps("WalkForward_Sword"), 16);
+  assert.equal(getSpriteAnimationFps("Idle_Sword"), 12);
+  assert.equal(getSpriteAnimationFps("Attack_Bow"), 12);
+  assert.equal(getSpriteAnimationFps("Death_Sword"), 12);
+  assert.equal(getSpriteAnimationFps(null), null);
 });
 
 test("sprite animation wraps at the declared sheet frame count", () => {
