@@ -36,12 +36,23 @@ export function getSpriteSheetLayout(clip) {
 
 export function getFacingSuffix(dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
-    throw new TypeError("Facing direction requires finite world-space deltas.");
+    throw new TypeError("Facing direction requires finite screen-space deltas.");
   }
   if (Math.hypot(dx, dy) < 1e-8) return "000";
   const angle = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
   const directionIndex = Math.round(angle / 22.5) % DIRECTIONS.length;
   return DIRECTIONS[directionIndex];
+}
+
+// Convert logical map movement into the screen-space vector produced by the
+// 2:1 isometric projection before selecting one of the 16 directional sheets.
+export function getIsometricFacingSuffix(worldDx, worldDy) {
+  if (!Number.isFinite(worldDx) || !Number.isFinite(worldDy)) {
+    throw new TypeError("Isometric facing requires finite world-space deltas.");
+  }
+  const screenDx = worldDx - worldDy;
+  const screenDy = (worldDx + worldDy) * 0.5;
+  return getFacingSuffix(screenDx, screenDy);
 }
 
 export function getSpriteFrameIndex(elapsedMs, fps, columns, rows, looping = true) {
