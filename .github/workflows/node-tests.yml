@@ -20,5 +20,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/main.js
+          node --check src/terrain.js
       - name: Run test suite
         run: npm test
