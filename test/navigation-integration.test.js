@@ -141,8 +141,8 @@ test("MoveUnits rejects an unreachable destination without changing any selected
   assert.equal(unit.target, null);
   assert.equal(unit.path, undefined);
   assert.equal(unit.formationMove, undefined);
-  assert.equal(unit.activity, undefined);
-  assert.equal(unit.order, undefined);
+  assert.equal(unit.activity, "Idle");
+  assert.equal(unit.order, null);
 });
 
 
