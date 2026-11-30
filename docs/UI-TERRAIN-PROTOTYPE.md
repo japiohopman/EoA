@@ -38,7 +38,7 @@ Run `npm test`. The terrain tests check all 16 corner masks, supported transitio
 
 ### Resource/status strip
 
-The top-left E / EOA wordmark is removed. The header uses five equal resource/status slots in this order: **Wood → Food → Gold → Stone → Units**. Each slot is built from two layers taken from the owner's `public/assets/UI/resorce-ui.webp` atlas:
+The top-left E / EOA wordmark is removed. The header uses five equal resource/status slots in this order: **Wood → Food → Gold → Stone → Units**. Each slot is built from two layers taken from the owner's `public/assets/ui/resorce-ui.webp` atlas:
 1. The corresponding resource/status cell as the base layer.
 2. The same sixth UI-window/frame cell placed over it as the decorative brown/gold overlay.
 
@@ -51,7 +51,7 @@ The icon/art stays aligned left with the quantity on the right. Do not add a sep
 
 Use a readable classic serif UI-number style for the quantities (initial CSS stack: Palatino Linotype / Book Antiqua / Georgia) with tabular numerals so changing counts do not shift their alignment. Verify the final type size, weight, frame crop and cell aspect ratio against the actual WebP before calling the visual design final.
 
-**Asset sync status:** `public/assets/UI/resorce-ui.webp` was not present in the GitHub PR branch when checked on 2026-11-30. The CSS is wired to that exact path; until the file is committed/pushed, the frame art itself cannot be visually verified in the branch preview. Do not invent crop bounds or alter the filename.
+**Asset path verified:** the file exists in the PR branch at the case-sensitive path `public/assets/ui/resorce-ui.webp` (34,818 bytes). Use the lowercase `ui` directory in runtime URLs. The separate navigation SVGs live under `public/assets/UI/nav/`. The Node test suite checks that the exact resource atlas path exists.
 
 ### Unit selection and camera controls — first playable slice, not deferred
 
@@ -75,4 +75,4 @@ This selection rectangle and keyboard zoom are part of the initial player-contro
 - Centre the current age display in the navigation. The starting age is **DARK AGE**.
 - Put five matching SVG navigation icons on the right. From the right edge moving left: Menu, Diplomacy, Chat, Technology Tree, Objectives. Their SVG source files live in `public/assets/UI/nav/`.
 - The navigation icons in this slice are visual menu anchors; their full panel behavior is tracked separately and is not implied complete by adding the icon artwork.
-- The actual WebP atlas is still absent from the checked PR branch; the runtime loader derives cell width/height from the real image once it is synced. Until then the UI shows an explicitly styled fallback rather than a distorted atlas.
+- The actual WebP atlas is present in the branch at `public/assets/ui/resorce-ui.webp`; the runtime loader must use this exact case-sensitive path and derive cell width/height from the image.
