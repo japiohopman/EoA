@@ -143,13 +143,21 @@ export class SimGame {
     const node = this.resourceNodes.find((candidate) => candidate.id === nodeId);
     if (!unit || !node || unit.type !== "villager") return false;
     unit.resource = node.type;
+    unit.path = null;
+    unit.pathIndex = 0;
+    unit.formationMove = null;
     unit.target = { x: node.x, y: node.y };
     return true;
   }
 
   setMoveTarget(entityId, x, y) {
     const unit = this.units.find((candidate) => candidate.id === entityId);
-    if (unit) unit.target = { x, y };
+    if (unit) {
+      unit.path = null;
+      unit.pathIndex = 0;
+      unit.formationMove = null;
+      unit.target = { x, y };
+    }
   }
 
   update(dt) {
