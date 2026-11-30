@@ -60,3 +60,16 @@ test("victory occurs after the enemy town center is destroyed", () => {
   game.checkVictory();
   assert.equal(game.status, "victory");
 });
+
+test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
+  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+  const enemyUnits=game.units.filter(unit=>unit.team==="enemy");
+  const enemyHouse=game.buildings.find(building=>building.team==="enemy"&&building.type==="house");
+  const playerTownCenter=game.buildings.find(building=>building.team==="player"&&building.type==="town-center");
+  const startingEnemyCount=enemyUnits.length;
+  for(let i=0;i<400;i++) game.update(0.05);
+  assert.equal(game.units.filter(unit=>unit.team==="enemy").length,startingEnemyCount);
+  assert.equal(enemyHouse.hp,180);
+  assert.equal(playerTownCenter.hp,400);
+  assert.equal(game.status,"playing");
+});
