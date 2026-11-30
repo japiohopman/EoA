@@ -206,7 +206,7 @@ test("a mixed selection creates a military line formation while Villagers move i
  const bow=game.units.find(unit=>unit.id===6);
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const result=simulation.enqueuePlayerCommand("MoveUnits",{
-  unitIds:[villager.id,sword.id,bow.id],destination:{x:18,y:18}
+  unitIds:[villager.id,sword.id,bow.id],destination:{x:14,y:14}
  });
  assert.equal(result.accepted,true);
  simulation.step();
@@ -224,7 +224,7 @@ test("formed units assemble first, then travel as one rigid line and arrive on t
  const bow=game.units.find(unit=>unit.id===6);
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.equal(simulation.enqueuePlayerCommand("MoveUnits",{
-  unitIds:[sword.id,bow.id],destination:{x:18,y:18}
+  unitIds:[sword.id,bow.id],destination:{x:16,y:16}
  }).accepted,true);
  const initialX=sword.x, initialY=sword.y;
  simulation.step();
