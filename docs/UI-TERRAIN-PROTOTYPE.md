@@ -88,3 +88,14 @@ Render each slot in one clipped canvas at device-pixel ratio:
 3. Render the quantity as live HTML text above the canvas, right-aligned in the blank part of the panel.
 
 The canvas uses exact source rectangles and preserves image proportions. Keep this explicit order: resource → transparent frame → quantity.
+
+
+## Resource atlas rendering fallback — 2026-11-30
+
+The resource atlas is rendered using two native HTML image elements per resource slot rather than Canvas 2D:
+- The source image element is positioned at the negative atlas-cell offset for the selected resource cell.
+- The second source image element is positioned at cell 6 and layered above it as the decorative frame.
+- The outer slot clips both full-atlas images to one compact, proportionally-scaled cell.
+- Quantities remain normal HTML text above both layers.
+- Runtime tries both case-sensitive paths `public/assets/UI/resorce-ui.webp` and `public/assets/ui/resorce-ui.webp` because Windows file lookup may hide case mismatches that Linux/Render exposes.
+- On successful load the resource strip receives `data-atlas-status="loaded"`; on failure it receives `data-atlas-status="error"` and logs both attempted URLs.
