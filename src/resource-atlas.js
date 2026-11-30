@@ -52,14 +52,16 @@ export function getResourceAtlasCropPositions(col, row, metrics, scale = 1) {
     throw new RangeError("Resource atlas scale must be greater than zero and at most one.");
   }
 
+  const offset = (index, cellSize) => index === 0 ? 0 : -index * cellSize * scale;
+
   return Object.freeze({
     source: Object.freeze({
-      left: -col * metrics.cellWidth * scale,
-      top: -row * metrics.cellHeight * scale
+      left: offset(col, metrics.cellWidth),
+      top: offset(row, metrics.cellHeight)
     }),
     frame: Object.freeze({
-      left: -metrics.overlayCol * metrics.cellWidth * scale,
-      top: -metrics.overlayRow * metrics.cellHeight * scale
+      left: offset(metrics.overlayCol, metrics.cellWidth),
+      top: offset(metrics.overlayRow, metrics.cellHeight)
     })
   });
 }
