@@ -44,4 +44,5 @@ As additional decisions are approved, record their final form in dedicated docum
 ## Gameplay implementation notes
 
 - [Prototype formation movement](FORMATIONS-PROTOTYPE.md) — source-grounded notes on Line/Marching formation behavior, independent Villager movement, temporary practice metadata and implementation gaps.
+- [Navigation prototype](NAVIGATION-PROTOTYPE.md) — deterministic A* path planning, terrain/occupancy assumptions, formation clearance and known collision/re-pathing limitations.
 - [UI and terrain prototype](UI-TERRAIN-PROTOTYPE.md) — browser controls, passive combat practice mode and formation-aware movement preview.
