@@ -57,7 +57,7 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 
 - This is a presentation/input slice, not a finished RTS simulation or approved 0.1 ruleset.
 - The existing `SimGame` remains a temporary compatibility simulation behind the fixed-tick adapter. The browser uses explicit passive practice-mode options; this does not approve a final AI profile, unit roster, combat rules or victory logic.
-- Selection IDs are presentation state. The authoritative simulation/command queue and deterministic movement requirements remain tracked in issues #5, #9 and #19.
+- Selection IDs are presentation state. Movement/formation orders remain authoritative commands in the fixed-tick simulation; selection itself remains client state.
 - The current 64×64 terrain map is a larger renderer/exploration smoke-test fixture, not the final scenario or approved 0.1 map size.
 - Fog of War is not implemented by this slice.  Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
 - The Sword/Bow practice entities are explicitly test fixtures. They do not approve Spearman/Bow/Sword gameplay roles or the final 0.1 roster.
@@ -91,3 +91,18 @@ Controls:
 5. Use **Verplaatsen** or **Stop** to replace/cancel the attack order.
 
 This is a manual combat-animation and command-flow test harness, not the finished combat system.
+
+
+## Group movement and formation preview — PR #34
+
+The reverse-engineering basis is `reverse_engineering/game_mechanics/formations.md`; implementation caveats are recorded in `docs/FORMATIONS-PROTOTYPE.md`.
+
+- A multi-unit right-click no longer assigns the clicked coordinate to every selected unit.
+- Eligible Sword/Bow practice units temporarily use Line Formation: Sword (subformation 2, melee test classification) is in front of Bow (subformation 3, ranged test classification).
+- A move farther than 10 tiles switches to a narrow marching column.
+- Military members assemble, then travel as one group along a shared straight-line path and arrive on the same tick.
+- Villagers stay out of military formations and move independently to separate approach points.
+- Multiple units attacking one target receive separate approach positions.
+- Training searches a free spawn position instead of stacking new units at the Town Center.
+
+The source uses verified `GroupID`/`LineID`, unit dimensions and a row-count algorithm. The current Bow/Sword metadata and 0.9-tile spacing are practice-only placeholders, one row per subformation is used, and obstacle-aware group pathfinding is not implemented. Do not treat this as full AoE2 formation parity or the approved 0.1 formation rules.
