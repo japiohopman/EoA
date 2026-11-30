@@ -28,7 +28,8 @@ function loadResourceAtlas() {
 
     const strip = document.querySelector(".resource-strip");
     const nav = document.querySelector("#top-hud");
-    const maxHeight = Math.max(1, nav.clientHeight - 12);
+    // AoE2's resource counters are a compact strip, not full-height cards.
+    const maxHeight = Math.min(28, Math.max(1, nav.clientHeight - 12));
     const layout = getResourceAtlasLayout(metrics, strip.clientWidth, maxHeight, 5);
 
     document.documentElement.style.setProperty("--resource-cell-width", `${layout.cellWidth}px`);
