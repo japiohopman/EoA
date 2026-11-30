@@ -18,7 +18,7 @@ function makeGame() {
     ],
     buildings:[{id:10,type:"town-center",x:2,y:3,hp:400,maxHp:400,team:"player"}],
     resourceNodes:[{id:30,type:"berries",x:1,y:1,amount:100}],
-    nextId:20,time:0,status:"playing",aiTimer:0,aiPhase:0,
+    nextId:20,time:0,status:"playing",aiTimer:0,aiPhase:0,populationLimit:5,
     setMoveTarget(id,x,y){const unit=this.units.find(item=>item.id===id);if(unit)unit.target={x,y};},
     update(dt){this.time+=dt;}
   };
