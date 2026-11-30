@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SimGame } from "../src/game.js";
+import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
 import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
@@ -30,7 +30,7 @@ function makeGame() {
         const distance=Math.hypot(dx,dy);
         if(distance<0.08) unit.target=null;
         else {
-          const step=Math.min(2.2*dt,distance);
+          const step=Math.min(UNIT_MOVE_SPEED*dt,distance);
           unit.x+=dx/distance*step;
           unit.y+=dy/distance*step;
         }
