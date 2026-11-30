@@ -86,6 +86,15 @@ export class DeterministicCommandQueue {
     return Object.freeze(due);
   }
 
+  getSnapshot() {
+    return freezeDeep({
+      pending: [...this.pending].sort(compareCommands),
+      lastSequenceByPlayer: [...this.lastSequenceByPlayer.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([playerId, sequence]) => [playerId, sequence])
+    });
+  }
+
   get size() {
     return this.pending.length;
   }
