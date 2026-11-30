@@ -27,6 +27,7 @@ jobs:
           node --check src/selection.js
           node --check src/controls.js
           node --check src/unit-sprites.js
+          node --check src/formation.js
           node --check src/legacy-simulation.js
           node --check src/client/fixed-tick-accumulator.js
           node --check src/core/simulation/state-hash.js
