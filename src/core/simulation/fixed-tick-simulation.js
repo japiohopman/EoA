@@ -1,5 +1,28 @@
 import { DeterministicCommandQueue } from "../commands/command-queue.js";
 
+function cloneSnapshotValue(value, path = "snapshot") {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError(`${path} contains a non-finite number.`);
+    return Object.is(value, -0) ? 0 : value;
+  }
+  if (Array.isArray(value)) return value.map((item, index) => cloneSnapshotValue(item, `${path}[${index}]`));
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.keys(value).sort().map((key) =>
+      [key, cloneSnapshotValue(value[key], `${path}.${key}`)]
+    ));
+  }
+  throw new TypeError(`${path} must contain only plain JSON-compatible data.`);
+}
+
+function freezeSnapshot(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) freezeSnapshot(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function freezeResult(result) {
   return Object.freeze({
     accepted: result?.accepted !== false,
@@ -65,7 +88,7 @@ export function createFixedTickSimulation({
       return commandQueue.size;
     },
     getSnapshot() {
-      return snapshot(state);
+      return freezeSnapshot(cloneSnapshotValue(snapshot(state)));
     }
   });
 }
