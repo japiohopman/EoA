@@ -63,7 +63,7 @@ test("formation clearance offsets route every member around the same obstacle", 
   }
 });
 
-test("corner terrain map marks water-dominant tiles as impassable", () => {
+test("corner terrain map blocks tiles with at least two water corners", () => {
   const corners = Array.from({ length: 4 }, () => Array(4).fill("grass"));
   corners[1][1] = "water";
   corners[1][2] = "water";
@@ -85,5 +85,22 @@ test("world path preserves the exact clicked destination after grid routing", ()
 
 test("grid constructors reject malformed dimensions and terrain rows", () => {
   assert.throws(() => createNavigationGrid({ width: 0, height: 4 }), /positive integers/);
-  assert.throws(() => createNavigationGridFromCornerMap([["grass"], ["grass", "grass"]]), /equal lengths/);
+  assert.throws(() => createNavigationGridFromCornerMap([["grass", "grass"], ["grass"]]), /equal lengths/);
+});
+
+
+test("world path rejects a formation when the exact destination offset is occupied", () => {
+  const grid = createNavigationGrid({
+    width: 6,
+    height: 6,
+    blockedCells: [{ x: 3, y: 2 }]
+  });
+  const result = planWorldPath(
+    grid,
+    { x: 1, y: 2 },
+    { x: 2.49, y: 2 },
+    { clearanceOffsets: [{ x: 0, y: 0 }, { x: 0.6, y: 0 }] }
+  );
+  assert.equal(result.found, false);
+  assert.equal(result.reason, "blocked-goal");
 });
