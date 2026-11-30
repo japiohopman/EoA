@@ -47,7 +47,11 @@ test("MoveUnits routes a Villager around a blocking building footprint cell", ()
 
   for (let tick = 0; tick < 400 && (unit.target || unit.path); tick += 1) {
     simulation.step();
-    assert.deepEqual(unit.order.destination, { x: 9, y: 5 });
+    if (unit.target || unit.path) {
+      assert.deepEqual(unit.order.destination, { x: 9, y: 5 });
+    } else {
+      assert.equal(unit.order, null);
+    }
     assert.notDeepEqual(
       { x: Math.round(unit.x), y: Math.round(unit.y) },
       { x: 7, y: 5 },
