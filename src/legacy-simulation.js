@@ -53,6 +53,125 @@ function validateOwnedUnits(game, playerId, unitIds) {
   return { accepted: true, units };
 }
 
+function getPrototypeAttackProfile(unit) {
+  const family = getPrototypeVisualFamily(unit);
+  if (family === "Sword") {
+    return Object.freeze({ family, range: 1.25, damage: 12, cooldownTicks: 40, impactDelayTicks: 18 });
+  }
+  if (family === "Bow") {
+    return Object.freeze({ family, range: 4.5, damage: 8, cooldownTicks: 40, impactDelayTicks: 20 });
+  }
+  return null;
+}
+
+function applyAttackCommand(game, envelope) {
+  const { unitIds, targetId } = envelope.command;
+  const selection = validateOwnedUnits(game, envelope.playerId, unitIds);
+  if (!selection.accepted) return selection;
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+    return { accepted: false, reason: "Attack target ID must be a positive integer." };
+  }
+
+  const target = game.units.find((unit) =>
+    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && unit.lifeState !== "Dying"
+  );
+  if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
+
+  const profiles = selection.units.map((unit) => getPrototypeAttackProfile(unit));
+  if (profiles.some((profile) => profile === null)) {
+    return { accepted: false, reason: "The complete selection must contain only prototype combat units." };
+  }
+
+  for (const unit of selection.units) {
+    unit.resource = null;
+    unit.target = null;
+    unit.attackTargetId = target.id;
+    unit.attackStartedTick = null;
+    unit.attackImpactTick = null;
+    unit.attackNextTick = 0;
+    unit.attackImpactApplied = false;
+    unit.order = { type: "Attack", targetId: target.id };
+    unit.activity = "Moving";
+    unit.lifeState = "Alive";
+  }
+  return { accepted: true };
+}
+
+export function processPrototypeAttacks(game, tick) {
+  if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("Combat tick must be a non-negative integer.");
+
+  const units = [...game.units].sort((a, b) => a.id - b.id);
+  for (const unit of units) {
+    if (unit.lifeState === "Dying") {
+      if (tick - (unit.deathStartedTick ?? tick) >= 50) unit.lifeState = "Dead";
+      continue;
+    }
+    if (unit.team !== "player" || !unit.attackTargetId || unit.hp <= 0) continue;
+
+    const target = game.units.find((candidate) =>
+      candidate.id === unit.attackTargetId && candidate.team !== unit.team
+      && candidate.hp > 0 && candidate.lifeState !== "Dying"
+    );
+    const profile = getPrototypeAttackProfile(unit);
+    if (!target || !profile) {
+      unit.attackTargetId = null;
+      unit.attackStartedTick = null;
+      unit.attackImpactTick = null;
+      unit.order = null;
+      unit.activity = "Idle";
+      unit.target = null;
+      continue;
+    }
+
+    const dx = target.x - unit.x;
+    const dy = target.y - unit.y;
+    const distance = Math.hypot(dx, dy);
+    unit.facing = distance > 1e-8
+      ? { x: dx / distance, y: dy / distance }
+      : (unit.facing ?? { x: 0, y: -1 });
+
+    if (distance > profile.range) {
+      const stopDistance = profile.range * 0.82;
+      unit.target = {
+        x: target.x - (dx / distance) * stopDistance,
+        y: target.y - (dy / distance) * stopDistance
+      };
+      unit.activity = "Moving";
+      unit.attackStartedTick = null;
+      unit.attackImpactTick = null;
+      unit.attackImpactApplied = false;
+      continue;
+    }
+
+    unit.target = null;
+    if (unit.attackStartedTick === null || tick >= unit.attackNextTick) {
+      unit.activity = "Attacking";
+      unit.attackStartedTick = tick;
+      unit.attackImpactTick = tick + profile.impactDelayTicks;
+      unit.attackNextTick = tick + profile.cooldownTicks;
+      unit.attackImpactApplied = false;
+    } else {
+      unit.activity = "Attacking";
+    }
+
+    if (!unit.attackImpactApplied && tick >= unit.attackImpactTick) {
+      target.hp = Math.max(0, target.hp - profile.damage);
+      unit.attackImpactApplied = true;
+      if (target.hp <= 0) {
+        target.lifeState = "Dying";
+        target.deathStartedTick = tick;
+        target.activity = "Idle";
+        target.order = null;
+        target.target = null;
+        target.resource = null;
+        target.attackTargetId = null;
+      }
+    }
+  }
+
+  game.units = game.units.filter((unit) => unit.lifeState !== "Dead");
+}
+
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) {
   const command = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
