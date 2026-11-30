@@ -387,10 +387,14 @@ The connected GitHub actions used for this planning run can create issues and ap
 
 ## 11. Current planning status
 
-- 26 project issues created and verified open.
-- No implementation code changed.
-- No feature branch for gameplay work created.
-- Draft documentation-only roadmap PR #27 is open; it adds this roadmap and no gameplay implementation.
-- DRS/DAT research remains explicitly exploratory.
-- M0 gates remain open; the first gameplay implementation sprint is not yet authorized by this roadmap.
+- The project backlog and M0–M5 roadmap are established; GitHub Issues remain the implementation source of truth.
+- PR #27 (roadmap/contributor documentation) is merged.
+- PR #28 (proposed 0.1 ruleset) remains Draft. Issue #1 is only partially approved: Food/Wood and the offline one-human-versus-one-AI fixed-scenario format are decided; the edition-neutral rules profile, final roster/exclusions, victory rule and numerical balance still need approval.
+- PR #29 (isolated Art Lab) is merged. The Art Lab now previews 11 Idle/Walk/Attack/Death clip variants, 16 directions, matching Body/Shadow layers and verified clip grids. The user confirmed the corrected Attack and Death previews in the local browser.
+- PR #30 (unit gameplay-state and animation-presentation boundary) is merged. It settles the unit activity/life-state versus animation-presentation direction only.
+- Issue #5 is **open** again: its broader simulation, command, determinism and module-boundary acceptance criteria remain incomplete. This matches the documentation index and prevents the narrow unit-state decision from being mistaken for approval of the entire runtime architecture.
+- M0 issues #1, #2, #5 and #6 remain open. No gameplay-runtime refactor should start until these gates have reviewed outcomes.
+- M1 issues #7–#12 remain open. Issue #19 (first controllable Villager) remains open and depends on #9, #10, #11 and #12; the Art Lab prerequisite is complete, but the select/move gameplay slice is not implemented.
+- PR #29 changed only the isolated preview/dev-server/docs path; it did not implement the production renderer, simulation, movement, combat or the State Machine runtime.
+- No CI status checks were reported for PR #29. Issue #7 remains the tracked work item for automated test/typecheck/build gates.
 
