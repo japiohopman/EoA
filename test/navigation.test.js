@@ -63,16 +63,19 @@ test("formation clearance offsets route every member around the same obstacle", 
   }
 });
 
-test("corner terrain map blocks tiles with at least two water corners", () => {
+test("corner terrain blocking uses the exact two-water-corner threshold", () => {
   const corners = Array.from({ length: 4 }, () => Array(4).fill("grass"));
+  // Tile (1, 1) has exactly two water corners and must be blocked.
   corners[1][1] = "water";
   corners[1][2] = "water";
-  corners[2][2] = "water";
-  corners[2][1] = "water";
+  // Tile (0, 2) has exactly one water corner and must remain walkable.
+  corners[2][0] = "water";
+
   const grid = createNavigationGridFromCornerMap(corners);
   assert.equal(grid.width, 3);
   assert.equal(grid.height, 3);
   assert.equal(grid.blocked[1 * 3 + 1], 1);
+  assert.equal(grid.blocked[2 * 3 + 0], 0);
 });
 
 test("world path preserves the exact clicked destination after grid routing", () => {
@@ -103,4 +106,21 @@ test("world path rejects a formation when the exact destination offset is occupi
   );
   assert.equal(result.found, false);
   assert.equal(result.reason, "blocked-goal");
+});
+
+
+test("world path accepts valid destinations and start positions near east and south map edges", () => {
+  const grid = createNavigationGrid({ width: 64, height: 64 });
+
+  const eastEdge = planWorldPath(grid, { x: 61.5, y: 5 }, { x: 63.8, y: 5.25 });
+  assert.equal(eastEdge.found, true);
+  assert.deepEqual(eastEdge.waypoints.at(-1), { x: 63.8, y: 5.25 });
+
+  const southEdge = planWorldPath(grid, { x: 5, y: 61.5 }, { x: 5.25, y: 63.8 });
+  assert.equal(southEdge.found, true);
+  assert.deepEqual(southEdge.waypoints.at(-1), { x: 5.25, y: 63.8 });
+
+  const edgeStart = planWorldPath(grid, { x: 63.8, y: 5 }, { x: 62.5, y: 5 });
+  assert.equal(edgeStart.found, true);
+  assert.deepEqual(edgeStart.waypoints.at(-1), { x: 62.5, y: 5 });
 });
