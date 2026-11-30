@@ -49,12 +49,33 @@ The exact map dimensions and starting quantities remain tuning values to be set 
 
 ### Units
 
-| Unit | 0.1 role | Available actions |
-|---|---|---|
-| Villager | Economy and construction | Move, gather Food/Wood, return and deposit resources, construct House/Barracks |
-| Spearman | Basic military unit | Move, receive attack order, attack valid enemy targets |
+**The final 0.1 unit roster is still open. Do not treat the historical Villager/Spearman stat comparison as a roster decision.** The current art inventory informs what can be shown, but art availability alone does not determine the gameplay roster.
 
-There are no civilization-specific variants or upgrades in 0.1. Spearman availability and balance are part of the original EoA profile, not a claim that the chosen scenario reproduces one exact AoE2 age/technology state.
+#### Available unit art
+
+The repository's current `public/assets/x180p_unit_hero/` set contains these visual families, with separate Body and Shadow sheets and 16 direction angles:
+
+| Visual family | Available clips | Observed grid |
+|---|---|---|
+| Unarmed / Villager | Idle, Walk Forward, Death | Idle 4×4; Walk 6×4; Death 6×5 |
+| Bow-equipped unit | Idle, Walk Forward, Attack, Death | Idle 4×4; Walk/Attack 6×4; Death 6×5 |
+| Sword-equipped unit | Idle, Walk Forward, Attack, Death | Idle 4×4; Walk/Attack 6×4; Death 6×5 |
+
+**Owner clarification — 2026-11-30:** use Unarmed Idle and Walk Forward for the Villager baseline. Bow and Sword each have their own movement/idle and Attack presentation sets. The current reviewed set does not establish a Spearman-specific visual family, so Spearman must not be assumed as the 0.1 combat unit.
+
+#### Missing work-action and resource-world art
+
+The following visual work is not currently available and must be planned as original EoA art or explicitly deferred:
+
+| Activity | Missing unit animation | Missing world/resource sprites |
+|---|---|---|
+| Woodcutting | Dedicated chopping action | Tree/resource visuals for the chopping/felling interaction |
+| Mining | Dedicated mining action | Mineable stone/ore resource visuals |
+| Hunting | Dedicated hunting action | Huntable animal/resource visuals |
+
+Idle/Walk clips can represent standing and movement; they do not replace the missing work-action animation or resource-world sprites. The 0.1 ruleset must either include an art-production task for any selected work activity, define an acceptable temporary placeholder, or defer that activity. The choice remains open.
+
+The presence of Bow and Sword attack clips makes those visual families candidates for the initial combat roster, but does not by itself approve their gameplay roles, names, costs or balance. The roster must be confirmed in Issue #1 before unit definitions and production requirements are frozen.
 
 ### Buildings
 
@@ -71,12 +92,32 @@ Building placement must validate the full footprint and legal terrain. Buildings
 For this deliberately small first match, use **Food and Wood** as the two active resources:
 
 - Food supports Villager production and the unit economy.
-- Wood supports Houses, Barracks and Spearmen.
+- Wood supports building/unit-production costs as defined by the approved EoA profile; its exact spending allocation is still open.
 - Gathering uses a complete worker loop: receive order, travel, gather into carried inventory, return to a valid drop-off and deposit.
 
 Gold and Stone are deferred until 0.1 includes meaningful units, buildings or technologies that spend them. Do not show unused resources merely to imitate the four-resource HUD. Add them in a later rules-profile version with real economy sinks.
 
 **Owner-approved partial decision — 2026-11-28:** Jaap agrees that Food and Wood are the only active resources in EoA 0.1, with Gold and Stone deferred until gameplay has a real use for them. This approves the resource-selection rule only; it does not approve the rest of the 0.1 roster, match scope, victory condition or rules-profile proposal.
+
+#### Resource UI art — owner-reported, pending repository sync
+
+Jaap described a new sprite sheet at `public/assets/UI/resorce-ui.webp` (filename spelling as supplied). It is arranged as **2 columns × 3 rows**:
+
+| Cell | Visual |
+|---|---|
+| Row 1, column 1 | Wood |
+| Row 1, column 2 | Stone ore |
+| Row 2, column 1 | Meat / Food |
+| Row 2, column 2 | Units |
+| Row 3, column 1 | Gold |
+| Row 3, column 2 | UI window/panel overlay that can be placed over the other five cells |
+
+The resource icons are aligned to the left of their cells, leaving space on the right for quantities. The "Units" cell is a UI counter/presentation slot, not a resource type. The panel/window cell is an overlay element, not a sixth resource.
+
+**Repository verification note — 2026-11-30:** this asset path was not found on GitHub `main` or the current ruleset PR branch when checked. Treat the layout above as owner-provided design information until the file is committed/pushed and its dimensions/slicing are verified.
+
+This UI layout does **not** change the already-approved 0.1 resource decision: Food and Wood remain the only approved active 0.1 resources. Stone and Gold cells may be reserved for a later profile or kept hidden/disabled in 0.1; their presence in the sheet is not approval to add them to the economy. The meat/food icon also does not by itself decide whether Food comes from hunting, farming, foraging or another system.
+
 
 ### Core commands and systems
 
@@ -114,7 +155,7 @@ Some user-interface polish and accessibility are not excluded by this gameplay s
 
 ## 5. Historical unit-stat research
 
-The existing AoE2-era tables under `reverse_engineering/unit_stats/` have been reviewed for the proposed Villager/Spearman roster. The base rows for both units are identical across the Age of Kings, Age of Conquerors, Forgotten Empires and African Kingdoms CSVs. The findings and field-by-field comparison are in [the unit-stat baseline review](../research/unit-stat-baseline-review.md). This is historical research, not a current DE data export or approved EoA balance. The Spearman bonus categories differ by edition.
+The existing AoE2-era tables under `reverse_engineering/unit_stats/` have been reviewed for Villager and Spearman as historical comparison candidates only. This does not select Spearman, or any other combat unit, for the EoA 0.1 roster. The base rows for both units are identical across the Age of Kings, Age of Conquerors, Forgotten Empires and African Kingdoms CSVs. The findings and field-by-field comparison are in [the unit-stat baseline review](../research/unit-stat-baseline-review.md). This is historical research, not a current DE data export or approved EoA balance. The Spearman bonus categories differ by edition.
 
 The repository also contains Age of Empires I unit-stat files; those are explicitly out of scope for the AoE2 baseline.
 
