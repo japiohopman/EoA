@@ -54,3 +54,42 @@ test("the WebP atlas declares alpha transparency for the decorative frame overla
  assert.equal(bytes.toString("ascii",12,16),"VP8X");
  assert.notEqual(bytes[20]&0x10,0,"VP8X alpha feature flag must be set");
 });
+
+test("static server serves the checked-in resource atlas as image/webp", async () => {
+  const { spawn } = await import("node:child_process");
+  const { createServer } = await import("node:net");
+  const probe = createServer();
+  await new Promise((resolve, reject) => {
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = probe.address();
+  await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
+
+  const server = spawn(process.execPath, ["server.js"], {
+    cwd: new URL("..", import.meta.url),
+    env: { ...process.env, PORT: String(port) },
+    stdio: "ignore"
+  });
+
+  try {
+    let response;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      try {
+        response = await fetch(`http://127.0.0.1:${port}/public/assets/ui/resorce-ui.webp`);
+        break;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
+
+    assert.ok(response, "static server should start and accept HTTP requests");
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /image\/webp/);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+  } finally {
+    server.kill();
+  }
+});
