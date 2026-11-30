@@ -60,8 +60,8 @@ function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()
     ...(game.units ?? []).filter((unit) => unit.hp > 0 && !ignoredUnitIds.has(unit.id))
   ];
   const blockedCells = occupiedEntities.map((entity) => ({
-    x: Math.round(entity.x),
-    y: Math.round(entity.y)
+    x: Math.min(mapSize - 1, Math.max(0, Math.round(entity.x))),
+    y: Math.min(mapSize - 1, Math.max(0, Math.round(entity.y)))
   }));
   return createNavigationGridFromCornerMap(createDemoCornerMap(mapSize), { blockedCells });
 }
