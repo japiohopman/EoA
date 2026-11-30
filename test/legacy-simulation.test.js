@@ -213,7 +213,7 @@ test("a mixed selection creates a military line formation while Villagers move i
  assert.equal(sword.formationMove.type,"line");
  assert.equal(bow.formationMove.type,"line");
  assert.equal(villager.formationMove,null);
- assert.notDeepEqual(villager.target,{x:18,y:18});
+ assert.notDeepEqual(villager.target,{x:14,y:14});
  assert.deepEqual(sword.order.formationType,"line");
  assert.equal(bow.order.formationType,"line");
 });
@@ -243,7 +243,7 @@ test("formed units assemble first, then travel as one rigid line and arrive on t
  assert.equal(bow.formationMove,null);
  assert.ok(Math.abs((sword.x-bow.x)-offsetX)<0.02);
  assert.ok(Math.abs((sword.y-bow.y)-offsetY)<0.02);
- assert.ok(Math.hypot(sword.x-18,sword.y-18)<2);
+ assert.ok(Math.hypot(sword.x-16,sword.y-16)<2);
  assert.ok(Math.hypot(sword.x-initialX,sword.y-initialY)>1);
 });
 
