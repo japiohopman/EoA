@@ -15,6 +15,8 @@ test("prototype entities use existing Unarmed, Sword and Bow visuals only", () =
   assert.equal(getPrototypeVisualFamily({type:"villager",team:"player"}),"Unarmed");
   assert.equal(getPrototypeVisualFamily({type:"spearman",team:"player"}),"Sword");
   assert.equal(getPrototypeVisualFamily({type:"spearman",team:"enemy"}),"Bow");
+  assert.equal(getPrototypeVisualFamily({type:"spearman",team:"player",prototypeVisualFamily:"Bow"}),"Bow");
+  assert.equal(getPrototypeVisualFamily({type:"spearman",team:"enemy",prototypeVisualFamily:"Sword"}),"Sword");
   assert.equal(getPrototypeVisualFamily({type:"unknown",team:"player"}),null);
 });
 
@@ -115,4 +117,25 @@ test("Attack and Death clips stop on their final frame instead of looping",()=>{
  assert.equal(getSpriteFrameIndex(1000/12,12,6,4,false),1);
  assert.equal(getSpriteFrameIndex(5000,12,6,4,false),23);
  assert.equal(getSpriteFrameIndex(8000,12,6,5,false),29);
+});
+
+const combatClipAssets=[{"folder":"Attack_Bow","clip":"Attack_Bow","cols":6,"rows":4},{"folder":"Attack_Sword","clip":"Attack_Sword","cols":6,"rows":4},{"folder":"Death_Bow","clip":"Death_Bow","cols":6,"rows":5},{"folder":"Death_Sword","clip":"Death_Sword","cols":6,"rows":5},{"folder":"Death_Unarmed","clip":"Death_Unarmed","cols":6,"rows":5}];
+test("Attack and Death Body/Shadow assets exist in all 16 directions",async()=>{
+ for(const clip of combatClipAssets){
+  for(const angle of directionSuffixes){
+   for(const layer of ["Body","Shadow"]){
+    await access(new URL(`${clip.folder}/${clip.clip}_${layer}_${angle}.png`,unitAssetRoot));
+   }
+  }
+ }
+});
+test("Attack and Death source sheets match their exact animation grids",async()=>{
+ for(const clip of combatClipAssets){
+  const expected={width:clip.cols*180,height:clip.rows*180};
+  for(const layer of ["Body","Shadow"]){
+   const bytes=await readFile(new URL(`${clip.folder}/${clip.clip}_${layer}_000.png`,unitAssetRoot));
+   assert.deepEqual({width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)},expected,
+     `${clip.clip} ${layer} dimensions`);
+  }
+ }
 });
