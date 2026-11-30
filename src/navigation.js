@@ -244,6 +244,21 @@ export function planWorldPath(grid, start, goal, options = {}) {
   const result = findGridPath(grid, startCell, goalCell, options);
   if (!result.found) return { ...result, waypoints: [], distance: null };
 
+  const clearanceOffsets = options.clearanceOffsets ?? [{ x: 0, y: 0 }];
+  const dynamicBlocked = normalizeBlockedCells(options.blockedCells ?? [], grid.width, grid.height);
+  const startIndex = cellIndex(startCell.x, startCell.y, grid.width);
+  for (const offset of clearanceOffsets) {
+    const x = Math.round(goal.x + offset.x);
+    const y = Math.round(goal.y + offset.y);
+    if (!isInside(grid, x, y)) {
+      return { found: false, reason: "blocked-goal", path: [], cost: null, waypoints: [], distance: null };
+    }
+    const index = cellIndex(x, y, grid.width);
+    if (index !== startIndex && (grid.blocked[index] || dynamicBlocked[index])) {
+      return { found: false, reason: "blocked-goal", path: [], cost: null, waypoints: [], distance: null };
+    }
+  }
+
   const route = [{ x: start.x, y: start.y }];
   for (const cell of result.path.slice(1)) route.push({ x: cell.x, y: cell.y });
   const last = route.at(-1);
