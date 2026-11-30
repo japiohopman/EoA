@@ -13,8 +13,8 @@
   --text: #f0ead8;
   --muted: #aaa58f;
   --green: #8eaa59;
-  --resource-cell-width: 104px;
-  --resource-cell-height: 48px;
+  --resource-cell-width: 80px;
+  --resource-cell-height: 40px;
 }
 
 * { box-sizing: border-box; }
@@ -32,7 +32,7 @@ body { min-width: 760px; min-height: 520px; }
 
 #game-shell {
   display: grid;
-  grid-template-rows: max-content minmax(180px, 1fr) 184px;
+  grid-template-rows: 64px minmax(180px, 1fr) 184px;
   width: 100%;
   height: 100%;
   background: var(--bg);
@@ -40,12 +40,11 @@ body { min-width: 760px; min-height: 520px; }
 
 #top-hud {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: calc(var(--resource-cell-height) + 16px);
-  padding: 8px 14px;
+  display: block;
+  width: 100%;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 14px;
   background: linear-gradient(180deg, #343326, #26271f);
   border-bottom: 1px solid #827149;
   box-shadow: 0 2px 12px #0008;
@@ -113,8 +112,9 @@ body { min-width: 760px; min-height: 520px; }
 }
 
 #age-display {
-  grid-column: 2;
-  justify-self: center;
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -125,6 +125,7 @@ body { min-width: 760px; min-height: 520px; }
   text-align: center;
   white-space: nowrap;
   text-shadow: 0 1px 2px #130f08;
+  transform: translate(-50%, -50%);
 }
 .age-kicker {
   color: #a99a78;
@@ -142,13 +143,15 @@ body { min-width: 760px; min-height: 520px; }
 }
 
 #game-nav {
-  grid-column: 3;
-  justify-self: end;
+  position: absolute;
+  right: 14px;
+  top: 50%;
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
   gap: 5px;
   width: max-content;
+  transform: translateY(-50%);
 }
 .nav-tool {
   display: grid;
@@ -378,9 +381,9 @@ body { min-width: 760px; min-height: 520px; }
 .legend-camera { border: 1px solid #f6e2a8; background: transparent; }
 
 @media (max-width: 1050px) {
-  #top-hud { gap: 8px; padding: 6px 8px; }
-  .resource-item strong { font-size: 13px; }
-  #game-nav { gap: 3px; }
+  #top-hud { padding: 0 8px; }
+  .resource-strip { left: 8px; right: calc(50% + 72px); }
+  #game-nav { right: 8px; gap: 3px; }
   .nav-tool { flex-basis: 38px; width: 38px; height: 38px; }
   .nav-tool img { width: 32px; height: 32px; }
   #age-display { min-width: 100px; }
@@ -389,7 +392,11 @@ body { min-width: 760px; min-height: 520px; }
   .panel-heading-meta { display: none; }
 }
 @media (max-height: 620px) {
-  #game-shell { grid-template-rows: max-content minmax(150px, 1fr) 164px; }
+  #game-shell { grid-template-rows: 56px minmax(150px, 1fr) 164px; }
+  #top-hud { height: 56px; min-height: 56px; }
+  .resource-strip { right: calc(50% + 72px); }
+  .nav-tool { flex-basis: 34px; width: 34px; height: 34px; }
+  .nav-tool img { width: 29px; height: 29px; }
   #bottom-hud { padding: 6px; gap: 6px; }
   .panel-heading { height: 29px; flex-basis: 29px; }
   #selection-info { min-height: 42px; padding: 6px 10px 3px; }
