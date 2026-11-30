@@ -80,15 +80,37 @@ body { min-width: 760px; min-height: 520px; }
   padding: 0 12px 0 42%;
   border: 0;
   border-radius: 0;
-  background: #3a3021;
-  background-repeat: no-repeat, no-repeat;
+  background: transparent;
   box-shadow: none;
   white-space: nowrap;
+  isolation: isolate;
+  overflow: hidden;
 }
+
+.resource-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.resource-atlas-layer {
+  position: absolute;
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.resource-atlas-source { z-index: 0; }
+.resource-atlas-frame { z-index: 1; }
 
 .resource-item strong {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   color: #f7e8bd;
   font-family: var(--hud-font);
   font-size: clamp(14px, 1.05vw, 18px);
