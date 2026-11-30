@@ -28,7 +28,9 @@ PR #31 improves the presentation/input slice but does **not** convert the legacy
 
 The accepted [unit state and animation architecture](unit-state-and-animation.md) remains authoritative: orders, activity and life-cycle state are distinct; fixed-tick simulation owns gameplay transitions; animation reads snapshots only.
 
-## 3. Dependency direction
+## 3. Dependency and data flow direction
+
+Arrows show data flow from producer to consumer. They do not represent import direction. Rule 1 below defines the import boundary.
 
 ```mermaid
 flowchart TB
