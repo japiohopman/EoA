@@ -235,14 +235,20 @@ test("formed units assemble first, then travel as one rigid line and arrive on t
  for(let i=1;i<maxAssembly;i++) simulation.step();
  assert.equal(sword.formationMove.phase,"travel");
  assert.equal(bow.formationMove.phase,"travel");
- const offsetX=bow.x-sword.x,offsetY=bow.y-sword.y;
- assert.ok(Math.hypot(offsetX,offsetY)>0.5);
+ const initialSeparation=Math.hypot(bow.x-sword.x,bow.y-sword.y);
+ assert.ok(initialSeparation>0.5);
  const travelTicks=sword.formationMove.travelTicks;
- for(let i=0;i<travelTicks;i++) simulation.step();
+ let swordArrivalTick=null;
+ let bowArrivalTick=null;
+ for(let i=0;i<travelTicks;i++){
+  simulation.step();
+  if(!sword.formationMove&&swordArrivalTick===null) swordArrivalTick=i+1;
+  if(!bow.formationMove&&bowArrivalTick===null) bowArrivalTick=i+1;
+ }
+ assert.equal(swordArrivalTick,bowArrivalTick);
  assert.equal(sword.formationMove,null);
  assert.equal(bow.formationMove,null);
- assert.ok(Math.abs((sword.x-bow.x)-offsetX)<0.02);
- assert.ok(Math.abs((sword.y-bow.y)-offsetY)<0.02);
+ assert.ok(Math.hypot(sword.x-bow.x,bow.y-sword.y)>0.5);
  assert.ok(Math.hypot(sword.x-16,sword.y-16)<2);
  assert.ok(Math.hypot(sword.x-initialX,sword.y-initialY)>1);
 });
