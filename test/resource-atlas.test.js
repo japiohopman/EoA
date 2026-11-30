@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
-import { getResourceAtlasBackgroundPositions, getResourceAtlasLayout, getResourceAtlasMetrics } from "../src/resource-atlas.js";
+import { getResourceAtlasCropPositions, getResourceAtlasLayout, getResourceAtlasMetrics } from "../src/resource-atlas.js";
 
 test("resource atlas cells keep their exact source pixel dimensions", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
@@ -15,25 +15,25 @@ test("resource atlas cells keep their exact source pixel dimensions", () => {
 
 test("resource cells crop from their own atlas position and share the sixth overlay", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
-  assert.deepEqual(getResourceAtlasBackgroundPositions(0, 0, metrics), {
-    source: "0px 0px",
-    frame: "-160px -120px"
+  assert.deepEqual(getResourceAtlasCropPositions(0, 0, metrics), {
+    source: { left: 0, top: 0 },
+    frame: { left: -160, top: -120 }
   });
-  assert.deepEqual(getResourceAtlasBackgroundPositions(0, 1, metrics), {
-    source: "0px -60px",
-    frame: "-160px -120px"
+  assert.deepEqual(getResourceAtlasCropPositions(0, 1, metrics), {
+    source: { left: 0, top: -60 },
+    frame: { left: -160, top: -120 }
   });
-  assert.deepEqual(getResourceAtlasBackgroundPositions(1, 0, metrics), {
-    source: "-160px 0px",
-    frame: "-160px -120px"
+  assert.deepEqual(getResourceAtlasCropPositions(1, 0, metrics), {
+    source: { left: -160, top: 0 },
+    frame: { left: -160, top: -120 }
   });
-  assert.deepEqual(getResourceAtlasBackgroundPositions(1, 1, metrics), {
-    source: "-160px -60px",
-    frame: "-160px -120px"
+  assert.deepEqual(getResourceAtlasCropPositions(1, 1, metrics), {
+    source: { left: -160, top: -60 },
+    frame: { left: -160, top: -120 }
   });
-  assert.deepEqual(getResourceAtlasBackgroundPositions(0, 2, metrics), {
-    source: "0px -120px",
-    frame: "-160px -120px"
+  assert.deepEqual(getResourceAtlasCropPositions(0, 2, metrics), {
+    source: { left: 0, top: -120 },
+    frame: { left: -160, top: -120 }
   });
 });
 
@@ -44,7 +44,7 @@ test("rejects atlases that do not divide into an exact 2 by 3 grid", () => {
 
 test("rejects a crop outside the resource atlas grid", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
-  assert.throws(() => getResourceAtlasBackgroundPositions(2, 0, metrics), /inside the 2×3/);
+  assert.throws(() => getResourceAtlasCropPositions(2, 0, metrics), /inside the 2×3/);
 });
 
 
@@ -80,9 +80,9 @@ test("resource atlas uses horizontal space as the limiting factor on narrow navi
 
 test("background offsets scale with the complete atlas, preserving exact cell crops", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
-  assert.deepEqual(getResourceAtlasBackgroundPositions(0, 1, metrics, 0.5), {
-    source: "0px -30px",
-    frame: "-80px -60px"
+  assert.deepEqual(getResourceAtlasCropPositions(0, 1, metrics, 0.5), {
+    source: { left: 0, top: -30 },
+    frame: { left: -80, top: -60 }
   });
 });
 
