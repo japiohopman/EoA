@@ -38,8 +38,20 @@ test("unit movement uses the slower walk-animation speed", () => {
   const startX = unit.x;
   unit.target = { x: startX + 4, y: unit.y };
   game.update(1);
-  assert.equal(UNIT_MOVE_SPEED, 0.85);
+  assert.equal(UNIT_MOVE_SPEED, 0.40);
   assert.ok(Math.abs((unit.x - startX) - UNIT_MOVE_SPEED) < 1e-10);
+});
+
+test("unit facing follows its actual movement after a direction change", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const unit = game.units[0];
+  unit.facing = { x: 0, y: -1 };
+  unit.target = { x: unit.x, y: unit.y + 2 };
+  const start = { x: unit.x, y: unit.y };
+  game.update(0.05);
+  assert.ok(unit.y > start.y);
+  assert.ok(Math.abs(unit.facing.x) < 1e-10);
+  assert.ok(unit.facing.y > 0);
 });
 
 test("a house increases population capacity", () => {
