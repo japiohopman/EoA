@@ -26,5 +26,6 @@ jobs:
           node --check src/terrain.js
           node --check src/selection.js
           node --check src/controls.js
+          node --check src/resource-atlas.js
       - name: Run test suite
         run: npm test
