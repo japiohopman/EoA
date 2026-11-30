@@ -7,6 +7,9 @@ const DIRECTIONS = Object.freeze([
 // not define the 0.1 roster or change any gameplay type/rules.
 export function getPrototypeVisualFamily(unit) {
   if (!unit || typeof unit.type !== "string") return null;
+  if (["Unarmed", "Bow", "Sword"].includes(unit.prototypeVisualFamily)) {
+    return unit.prototypeVisualFamily;
+  }
   if (unit.type === "villager") return "Unarmed";
   if (unit.type === "spearman") return unit.team === "player" ? "Sword" : "Bow";
   return null;
