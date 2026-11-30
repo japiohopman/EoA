@@ -149,7 +149,12 @@ export function createLegacySimulationSnapshot(game, tick) {
       maxHp: entity.maxHp,
       ...(Object.hasOwn(entity, "target") ? { target: entity.target ? { x: entity.target.x, y: entity.target.y } : null } : {}),
       ...(Object.hasOwn(entity, "resource") ? { resource: entity.resource } : {}),
-      ...(Object.hasOwn(entity, "order") ? { order: entity.order } : {}),
+      ...(Object.hasOwn(entity, "order") ? {
+        order: entity.order ? {
+          ...entity.order,
+          ...(entity.order.destination ? { destination: { ...entity.order.destination } } : {})
+        } : null
+      } : {}),
       ...(Object.hasOwn(entity, "activity") ? { activity: entity.activity } : {}),
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {})
     }));
