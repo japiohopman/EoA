@@ -63,3 +63,16 @@ Use a readable classic serif UI-number style for the quantities (initial CSS sta
 - The interaction panel's command area and notification event log must remain scrollable/reachable at 1024×768 and shorter supported viewports.
 
 This selection rectangle and keyboard zoom are part of the initial player-control foundation. They are not deferred to the later expanded RTS-controls milestone.
+
+
+## Native-size top navigation and age indicator — owner clarification, 2026-11-30
+
+- Resource atlas cells must render at their intrinsic pixel dimensions. Never stretch the 2×3 WebP atlas to fill a responsive resource card.
+- On atlas load, validate that the source dimensions divide exactly into two columns and three rows. Use `naturalWidth / 2` and `naturalHeight / 3` as the CSS pixel dimensions of every cell.
+- Crop each resource by exact negative pixel offsets from the original atlas dimensions; overlay cell (column 1, row 2) on every resource cell. Do not recolour, resize or warp the artwork.
+- Resource order is Wood, Food, Gold, Stone ore, Units. The first source cells are (0,0), (0,1), (0,2), (1,0), (1,1) respectively; overlay is (1,2). Quantities sit right-aligned in the blank right side of each cell.
+- The resource strip is left-aligned and content-sized, not stretched across the entire navigation width. Remove the E/EOA wordmark.
+- Centre the current age display in the navigation. The starting age is **DARK AGE**.
+- Put five matching SVG navigation icons on the right. From the right edge moving left: Menu, Diplomacy, Chat, Technology Tree, Objectives. Their SVG source files live in `public/assets/UI/nav/`.
+- The navigation icons in this slice are visual menu anchors; their full panel behavior is tracked separately and is not implied complete by adding the icon artwork.
+- The actual WebP atlas is still absent from the checked PR branch; the runtime loader derives cell width/height from the real image once it is synced. Until then the UI shows an explicitly styled fallback rather than a distorted atlas.
