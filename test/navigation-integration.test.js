@@ -145,3 +145,28 @@ test("MoveUnits rejects an unreachable destination without changing any selected
   assert.equal(unit.activity, "Idle");
   assert.equal(unit.order, null);
 });
+
+
+test("new direct gather and move orders clear a previously stored route", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  const unit = game.units[0];
+  game.resourceNodes = [{ id: 30, type: "berries", x: 8, y: 8, amount: 100 }];
+
+  unit.path = [{ x: 6, y: 6 }, { x: 7, y: 7 }];
+  unit.pathIndex = 1;
+  unit.formationMove = { id: "old", route: [] };
+  assert.equal(game.assignResource(1, 30), true);
+  assert.equal(unit.path, null);
+  assert.equal(unit.pathIndex, 0);
+  assert.equal(unit.formationMove, null);
+  assert.deepEqual(unit.target, { x: 8, y: 8 });
+
+  unit.path = [{ x: 7, y: 7 }];
+  unit.pathIndex = 1;
+  unit.formationMove = { id: "old", route: [] };
+  game.setMoveTarget(1, 10, 10);
+  assert.equal(unit.path, null);
+  assert.equal(unit.pathIndex, 0);
+  assert.equal(unit.formationMove, null);
+  assert.deepEqual(unit.target, { x: 10, y: 10 });
+});
