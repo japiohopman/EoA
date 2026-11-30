@@ -59,3 +59,11 @@ test("state checksum is independent of object key insertion order",()=>{
  assert.equal(hashAuthoritativeState({tick:1,value:2}),hashAuthoritativeState({value:2,tick:1}));
  assert.notEqual(hashAuthoritativeState({tick:1,value:2}),hashAuthoritativeState({tick:2,value:2}));
 });
+
+test("snapshot data is detached and immutable",()=>{
+ const {simulation}=createCounterSimulation();
+ const snapshot=simulation.getSnapshot();
+ assert.equal(Object.isFrozen(snapshot),true);
+ assert.throws(()=>{snapshot.value=99;},TypeError);
+ assert.equal(simulation.getSnapshot().value,0);
+});
