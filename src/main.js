@@ -21,8 +21,43 @@ const game = new SimGame();
 const RESOURCE_ATLAS_PATH = new URL("../public/assets/UI/resorce-ui.webp", import.meta.url);
 function loadResourceAtlas() {
   const atlas = new Image();
+  let metrics = null;
+
+  const applyAtlasLayout = () => {
+    if (!metrics) return;
+
+    const strip = document.querySelector(".resource-strip");
+    const nav = document.querySelector("#top-hud");
+    const maxHeight = Math.max(1, nav.clientHeight - 12);
+    const layout = getResourceAtlasLayout(metrics, strip.clientWidth, maxHeight, 5);
+
+    document.documentElement.style.setProperty("--resource-cell-width", `${layout.cellWidth}px`);
+    document.documentElement.style.setProperty("--resource-cell-height", `${layout.cellHeight}px`);
+
+    for (const cell of strip.querySelectorAll(".resource-item")) {
+      const col = Number(cell.dataset.atlasCol);
+      const row = Number(cell.dataset.atlasRow);
+      if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col > 1 || row < 0 || row > 2) {
+        cell.hidden = true;
+        continue;
+      }
+
+      cell.style.width = `${layout.cellWidth}px`;
+      cell.style.height = `${layout.cellHeight}px`;
+      // The shared brown/gold window is drawn above the resource artwork.
+      cell.style.backgroundImage = `url("${atlas.src}"), url("${atlas.src}")`;
+      cell.style.backgroundSize =
+        `${layout.atlasWidth}px ${layout.atlasHeight}px, ${layout.atlasWidth}px ${layout.atlasHeight}px`;
+      const positions = getResourceAtlasBackgroundPositions(col, row, metrics, layout.scale);
+      cell.style.backgroundPosition = `${positions.frame}, ${positions.source}`;
+      cell.style.backgroundRepeat = "no-repeat, no-repeat";
+      cell.style.paddingLeft = `${layout.cellWidth * 0.42}px`;
+      cell.style.paddingRight = `${layout.cellWidth * 0.09}px`;
+      cell.querySelector("strong").style.fontSize = `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
+    }
+  };
+
   atlas.addEventListener("load", () => {
-    let metrics;
     try {
       metrics = getResourceAtlasMetrics(atlas.naturalWidth, atlas.naturalHeight);
     } catch (error) {
@@ -31,29 +66,15 @@ function loadResourceAtlas() {
       return;
     }
 
-    const { cellWidth, cellHeight } = metrics;
-    document.documentElement.style.setProperty("--resource-cell-width", `${cellWidth}px`);
-    document.documentElement.style.setProperty("--resource-cell-height", `${cellHeight}px`);
-
-    for (const cell of document.querySelectorAll(".resource-item")) {
-      const col = Number(cell.dataset.atlasCol);
-      const row = Number(cell.dataset.atlasRow);
-      if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col > 1 || row < 0 || row > 2) {
-        cell.hidden = true;
-        continue;
-      }
-
-      cell.style.width = `${cellWidth}px`;
-      cell.style.height = `${cellHeight}px`;
-      // CSS paints the first background layer on top: frame first, resource art second.
-      cell.style.backgroundImage = `url("${atlas.src}"), url("${atlas.src}")`;
-      cell.style.backgroundSize = `${atlas.naturalWidth}px ${atlas.naturalHeight}px, ${atlas.naturalWidth}px ${atlas.naturalHeight}px`;
-      const positions = getResourceAtlasBackgroundPositions(col, row, metrics);
-      cell.style.backgroundPosition = `${positions.frame}, ${positions.source}`;
-      cell.style.backgroundRepeat = "no-repeat, no-repeat";
-    }
-
+    applyAtlasLayout();
     document.body.classList.remove("resource-atlas-fallback");
+
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(applyAtlasLayout);
+      observer.observe(document.querySelector("#top-hud"));
+    } else {
+      window.addEventListener("resize", applyAtlasLayout);
+    }
   });
 
   atlas.addEventListener("error", () => {
@@ -62,7 +83,7 @@ function loadResourceAtlas() {
   });
 
   atlas.src = RESOURCE_ATLAS_PATH.href;
-};
+}
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
 const UNIT_ROOT = "./public/assets/x180p_unit_hero/";
