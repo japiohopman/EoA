@@ -549,7 +549,10 @@ function renderInteractionPanel() {
 
   const entity = selected[0];
   const isUnit = game.units.some((unit) => unit.id === entity.id);
-  const title = entity.type === "town-center" ? "Town Center"
+  const visualFamily = getPrototypeVisualFamily(entity);
+  const title = visualFamily === "Sword" ? "Sword test unit"
+    : visualFamily === "Bow" ? "Bow test unit"
+    : entity.type === "town-center" ? "Town Center"
     : entity.type === "villager" ? "Villager"
     : entity.type.charAt(0).toUpperCase() + entity.type.slice(1);
   info.innerHTML = `<strong>${title}</strong><span data-selection-status>${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}</span>`;
@@ -882,7 +885,7 @@ function frame(now) {
 }
 
 document.querySelector("#scenario-status").textContent = "OEFENSTAND · vijand passief";
-addEvent("Oefenstand gestart. Vijandelijke AI en automatische combat staan uit. Selecteer een Sword-unit, kies Aanvallen en klik op een vijand.");
+addEvent("Oefenstand: AI en automatisch vechten staan uit. Sword en Bow zijn beschikbaar aan beide kanten; selecteer een unit, kies Aanvallen en klik op een oefendoel.");
 resize();
 loadTerrain();
 requestAnimationFrame(frame);
