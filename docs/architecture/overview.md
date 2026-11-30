@@ -1,6 +1,6 @@
 # EoA architecture overview
 
-**Status: proposal for review under [issue #5](https://github.com/japiohopman/EoA/issues/5).**
+**Status: accepted architectural direction, with incremental runtime migration in progress.**
 This describes target boundaries; it does not authorize a runtime rewrite, decide the final roster, or approve prototype balance values.
 
 ## 1. Current prototype boundaries
@@ -154,7 +154,7 @@ Keep JavaScript modules for the first boundary slice if that makes migration sma
 7. Move economy, construction, production and combat only alongside their reviewed issues and tests.
 8. Keep `SimGame` behind a temporary adapter until parity tests pass and all callers are migrated; then remove it.
 
-**Temporary bridge to contain:** PR #31 still uses `SimGame` for gameplay. Some input handlers assign `target` directly or call legacy mutators such as `assignResource`/training/build methods. This is prototype debt, not the target architecture. New systems must not expand it.
+**Temporary bridge to contain:** PR #31's presentation slice initially used `SimGame` directly. The first fixed-tick bridge now routes player Move/Stop commands through a deterministic queue and fixed 20 Hz ticks; legacy economy, AI, gather/build/training and combat still use `SimGame` directly until their own migration steps. This is deliberately contained prototype debt, not the target architecture. New systems must not expand it.
 
 ## 10. Required tests and architecture gates
 
@@ -190,7 +190,7 @@ Keep JavaScript modules for the first boundary slice if that makes migration sma
 
 ## Review checklist
 
-- [ ] Jaap approves the separation of authoritative state, commands, simulation and presentation.
-- [ ] Jaap approves the command ordering/validation direction or requests changes.
-- [ ] Tick rate and coordinate representation remain explicit open decisions until separately approved.
-- [ ] Migration sequence is accepted before implementation refactors start.
+- [x] Jaap approved the separation of authoritative state, commands, simulation and presentation (PR #32 merged 2026-11-30).
+- [x] Jaap approved the command ordering/validation direction (PR #32 merged 2026-11-30).
+- [x] Tick rate and coordinate representation remain explicit open decisions until separately approved; 20 Hz is the current initial implementation target from issue #9.
+- [x] Incremental migration sequence accepted before runtime refactoring started.
