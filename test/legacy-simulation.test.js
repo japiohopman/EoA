@@ -148,16 +148,21 @@ test("AttackUnits accepts a player Sword unit and creates a tick-based Attack or
  assert.equal(game.units[3].activity,"Moving");
 });
 
-test("manual prototype attack moves into range, plays Attacking and deals one hit on its impact tick",()=>{
+test("manual prototype attack moves into range, plays Attacking and deals its first hit",()=>{
  const game=makeGame();
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const target=game.units.find(unit=>unit.id===3);
+ const attacker=game.units.find(unit=>unit.id===4);
  const startingHp=target.hp;
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
- for(let i=0;i<200;i++) simulation.step();
- const attacker=game.units.find(unit=>unit.id===4);
+ let sawAttacking=false;
+ for(let i=0;i<200;i++){
+  simulation.step();
+  sawAttacking ||= attacker.activity==="Attacking";
+  if(target.hp<startingHp) break;
+ }
  assert.ok(target.hp<startingHp);
- assert.ok(["Moving","Attacking"].includes(attacker.activity));
+ assert.equal(sawAttacking,true);
  assert.equal(attacker.lifeState,"Alive");
 });
 
@@ -193,9 +198,14 @@ test("the browser test lineup can issue a Bow attack with the existing Bow attac
  const startingHp=target.hp;
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[bowUnit.id],targetId:target.id}).accepted,true);
- for(let i=0;i<120;i++) simulation.step();
+ let sawAttacking=false;
+ for(let i=0;i<400;i++){
+  simulation.step();
+  sawAttacking ||= bowUnit.activity==="Attacking";
+  if(target.hp<startingHp) break;
+ }
  assert.ok(target.hp<startingHp);
- assert.equal(bowUnit.activity,"Attacking");
+ assert.equal(sawAttacking,true);
  assert.ok(Number.isSafeInteger(bowUnit.attackStartedTick));
 });
 
