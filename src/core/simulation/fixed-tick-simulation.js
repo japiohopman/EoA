@@ -88,7 +88,14 @@ export function createFixedTickSimulation({
       return commandQueue.size;
     },
     getSnapshot() {
-      return freezeSnapshot(cloneSnapshotValue(snapshot(state)));
+      const stateSnapshot = cloneSnapshotValue(snapshot(state));
+      if (!stateSnapshot || typeof stateSnapshot !== "object" || Array.isArray(stateSnapshot)) {
+        throw new TypeError("Simulation snapshot callback must return an object.");
+      }
+      return freezeSnapshot({
+        ...stateSnapshot,
+        commandQueue: cloneSnapshotValue(commandQueue.getSnapshot())
+      });
     }
   });
 }
