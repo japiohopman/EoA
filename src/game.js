@@ -191,7 +191,7 @@ export class SimGame {
             const dy = waypoint.y - movement.center.y;
             const distance = Math.hypot(dx, dy);
             const step = UNIT_MOVE_SPEED * dt;
-            if (distance <= step || distance < 1e-8) {
+            if (distance <= step + 1e-10 || distance < 1e-8) {
               movement.center = { x: waypoint.x, y: waypoint.y };
               movement.routeIndex = (movement.routeIndex ?? 0) + 1;
             } else {
