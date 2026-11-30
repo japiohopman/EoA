@@ -453,7 +453,7 @@ function renderInteractionPanel() {
   }
 
   if (selected.length > 1) {
-    info.innerHTML = `<strong>${selected.length} eenheden geselecteerd</strong><span>Rechtsklik op de kaart om de groep te verplaatsen.</span>`;
+    info.innerHTML = `<strong>${selected.length} eenheden geselecteerd</strong><span data-selection-status>Rechtsklik op de kaart om de groep te verplaatsen.</span>`;
     commandButton("Stop opdracht", () => {
       for (const id of state.selectedIds) {
         const unit = game.units.find((candidate) => candidate.id === id);
@@ -469,7 +469,7 @@ function renderInteractionPanel() {
   const title = entity.type === "town-center" ? "Town Center"
     : entity.type === "villager" ? "Villager"
     : entity.type.charAt(0).toUpperCase() + entity.type.slice(1);
-  info.innerHTML = `<strong>${title}</strong><span>${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}</span>`;
+  info.innerHTML = `<strong>${title}</strong><span data-selection-status>${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}</span>`;
 
   if (isUnit) {
     commandButton("Verplaatsen", () => {
@@ -521,6 +521,20 @@ function renderInteractionPanel() {
   }
 }
 
+function updateSelectionStatus() {
+  const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
+  const status = document.querySelector("#selection-info [data-selection-status]");
+  if (!status || !selected.length) return;
+
+  if (selected.length === 1) {
+    const entity = selected[0];
+    const isUnit = game.units.some((unit) => unit.id === entity.id);
+    status.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}`;
+  } else {
+    status.textContent = "Rechtsklik op de kaart om de groep te verplaatsen.";
+  }
+}
+
 function updateHud() {
   state.selectedIds = state.selectedIds.filter((id) => game.getEntity(id));
   for (const resource of ["wood", "food", "gold", "stone"]) {
@@ -536,6 +550,7 @@ function updateHud() {
     state.lastSelectionKey = key;
     renderInteractionPanel();
   }
+  updateSelectionStatus();
   if (game.status !== "playing") {
     document.querySelector("#scenario-status").textContent = game.status === "victory" ? "Scenario voltooid" : "Scenario verloren";
   }
@@ -562,6 +577,7 @@ function handleWorldClick(event) {
     }
     if (state.selectedIds.length) addEvent("Verplaatsingsopdracht gegeven.");
     state.gatherMode = null;
+    state.buildMode = null;
     setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
     return;
   }
@@ -661,7 +677,7 @@ function handleWorldPointerUp(event) {
     ) >= 5;
     state.pointerDown = null;
 
-    if (moved) {
+    if (moved && !state.buildMode && !state.gatherMode) {
       const selectionRect = createSelectionRect(drag.start, drag.current);
       state.selectedIds = selectOwnedUnitsInRect(
         game.units,
