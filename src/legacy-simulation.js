@@ -93,7 +93,6 @@ function applyAttackCommand(game, envelope) {
     return { accepted: false, reason: "The complete selection must contain only prototype combat units." };
   }
 
-  const profiles = selection.units.map((unit) => getPrototypeAttackProfile(unit));
   const averageAngle = Math.atan2(
     selection.units.reduce((sum, unit) => sum + unit.y - target.y, 0),
     selection.units.reduce((sum, unit) => sum + unit.x - target.x, 0)
