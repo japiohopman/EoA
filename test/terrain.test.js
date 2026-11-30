@@ -35,7 +35,10 @@ test("corner mask uses NW, NE, SE, SW bit weights", () => {
   );
 });
 
-test("resolves all 16 masks to the matching manifest file", () => {
+test("checks all 16 transition files and resolves mixed-corner masks", () => {
+  const transitionFiles = manifest.size_192.transitions["grass__dirt"];
+  assert.equal(transitionFiles.length, 16);
+
   for (let mask = 0; mask < 16; mask += 1) {
     const corners = [8, 4, 2, 1].map((bit) => (mask & bit) ? "dirt" : "grass");
     const cell = [
@@ -43,11 +46,22 @@ test("resolves all 16 masks to the matching manifest file", () => {
       [corners[3], corners[2]]
     ];
     const result = resolveTerrainTile(manifest, cell, 0, 0);
-    assert.equal(result.mask, mask);
-    assert.equal(result.file, `grass-dirt-${String(mask).padStart(2, "0")}.png`);
+    assert.equal(maskForCorners(corners, "grass", "dirt"), mask);
+    assert.equal(transitionFiles[mask], `grass-dirt-${String(mask).padStart(2, "0")}.png`);
+
+    if (mask === 0) {
+      assert.equal(result.kind, "base");
+      assert.equal(result.terrain, "grass");
+    } else if (mask === 15) {
+      assert.equal(result.kind, "base");
+      assert.equal(result.terrain, "dirt");
+    } else {
+      assert.equal(result.kind, "transition");
+      assert.equal(result.mask, mask);
+      assert.equal(result.file, transitionFiles[mask]);
+    }
   }
 });
-
 test("demo map uses only supported two-terrain transitions", () => {
   const size = 28;
   const corners = createDemoCornerMap(size);
