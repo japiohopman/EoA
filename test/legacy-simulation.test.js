@@ -183,3 +183,18 @@ test("sandbox constructor options do not change the default legacy AI/combat set
  assert.equal(sandbox.aiEnabled,false);
  assert.equal(sandbox.ambientCombatEnabled,false);
 });
+
+test("the browser test lineup can issue a Bow attack with the existing Bow attack sheet",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const bowUnit=game.units.find(unit=>unit.team==="player"&&unit.prototypeVisualFamily==="Bow");
+ const target=game.units.find(unit=>unit.team==="enemy"&&unit.prototypeVisualFamily==="Bow");
+ assert.ok(bowUnit);
+ assert.ok(target);
+ const startingHp=target.hp;
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[bowUnit.id],targetId:target.id}).accepted,true);
+ for(let i=0;i<120;i++) simulation.step();
+ assert.ok(target.hp<startingHp);
+ assert.equal(bowUnit.activity,"Attacking");
+ assert.ok(Number.isSafeInteger(bowUnit.attackStartedTick));
+});
