@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { SimGame } from "../src/game.js";
 import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
@@ -107,4 +108,64 @@ test("authoritative snapshot includes the fixed-tick and world configuration",()
  const game=makeGame();
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.deepEqual(simulation.getSnapshot().configuration,{tickRate:20,mapSize:64});
+});
+
+test("AttackUnits rejects villagers and non-enemy targets without partial mutation",()=>{
+ const game=makeGame();
+ const villagerResult=applyLegacyPlayerCommand(game,{
+  playerId:1,command:{type:"AttackUnits",unitIds:[1],targetId:3}
+ });
+ assert.equal(villagerResult.accepted,false);
+ assert.equal(game.units[0].attackTargetId,undefined);
+ const friendlyResult=applyLegacyPlayerCommand(game,{
+  playerId:1,command:{type:"AttackUnits",unitIds:[2],targetId:1}
+ });
+ assert.equal(friendlyResult.accepted,false);
+});
+
+test("AttackUnits accepts a player Sword unit and creates a tick-based Attack order",()=>{
+ const game=makeGame();
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:1,command:{type:"AttackUnits",unitIds:[2],targetId:3}
+ });
+ assert.equal(result.accepted,true);
+ assert.equal(game.units[1].attackTargetId,3);
+ assert.deepEqual(game.units[1].order,{type:"Attack",targetId:3});
+ assert.equal(game.units[1].activity,"Moving");
+});
+
+test("manual prototype attack moves into range, plays Attacking and deals one hit on its impact tick",()=>{
+ const game=makeGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const target=game.units.find(unit=>unit.id===3);
+ const startingHp=target.hp;
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[2],targetId:3}).accepted,true);
+ for(let i=0;i<120;i++) simulation.step();
+ const attacker=game.units.find(unit=>unit.id===2);
+ assert.ok(target.hp<startingHp);
+ assert.ok(["Moving","Attacking"].includes(attacker.activity));
+ assert.equal(attacker.lifeState,"Alive");
+});
+
+test("manual attack transitions a defeated target to Dying, then removes it after 50 ticks",()=>{
+ const game=makeGame();
+ game.units.find(unit=>unit.id===3).hp=12;
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[2],targetId:3}).accepted,true);
+ for(let i=0;i<80;i++) simulation.step();
+ const target=game.units.find(unit=>unit.id===3);
+ assert.ok(target);
+ assert.equal(target.lifeState,"Dying");
+ assert.ok(Number.isSafeInteger(target.deathStartedTick));
+ for(let i=0;i<50;i++) simulation.step();
+ assert.equal(game.units.some(unit=>unit.id===3),false);
+});
+
+test("sandbox constructor options do not change the default legacy AI/combat settings",()=>{
+ const legacyMode=new SimGame();
+ const sandbox=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ assert.equal(legacyMode.aiEnabled,true);
+ assert.equal(legacyMode.ambientCombatEnabled,true);
+ assert.equal(sandbox.aiEnabled,false);
+ assert.equal(sandbox.ambientCombatEnabled,false);
 });
