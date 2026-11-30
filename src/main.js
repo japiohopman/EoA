@@ -567,22 +567,26 @@ function renderInteractionPanel() {
       });
     }
     commandButton("Verplaatsen", () => {
+      state.attackMode = false;
       state.gatherMode = null;
       state.buildMode = null;
       setMapHint("Rechtsklik op de kaart om de geselecteerde eenheid te verplaatsen.");
     });
     if (entity.type === "villager") {
       commandButton("Voedsel verzamelen", () => {
+        state.attackMode = false;
         state.gatherMode = "berries";
         state.buildMode = null;
         setMapHint("Klik op een voedselbron om de Villager daar te laten verzamelen.");
       });
       commandButton("Hout verzamelen", () => {
+        state.attackMode = false;
         state.gatherMode = "tree";
         state.buildMode = null;
         setMapHint("Klik op een houtbron om de Villager daar te laten verzamelen.");
       });
       commandButton("Huis bouwen", () => {
+        state.attackMode = false;
         state.buildMode = "house";
         state.gatherMode = null;
         setMapHint("Klik op een vrije plek op de kaart om een huis te plaatsen.");
@@ -863,6 +867,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     state.buildMode = null;
     state.gatherMode = null;
+    state.attackMode = false;
     setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
   }
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { camera.x -= step; state.manualCamera = true; }
