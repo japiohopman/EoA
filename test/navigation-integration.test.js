@@ -35,6 +35,7 @@ test("MoveUnits routes a Villager around a blocking building footprint cell", ()
   });
 
   assert.equal(result.accepted, true);
+  simulation.step();
   const unit = game.units[0];
   assert.ok(unit.path?.length > 1);
   assert.ok(unit.path.some((point) => point.y !== 5));
@@ -67,6 +68,7 @@ test("a group move keeps separate Villager destinations when routing to one clic
   });
 
   assert.equal(result.accepted, true);
+  simulation.step();
   assert.notDeepEqual(game.units[0].target, game.units[1].target);
   for (let tick = 0; tick < 400 && game.units.some((unit) => unit.target || unit.path); tick += 1) {
     simulation.step();
@@ -88,6 +90,7 @@ test("a military formation follows one shared obstacle-aware route without stack
   });
 
   assert.equal(result.accepted, true);
+  simulation.step();
   const firstMove = game.units[0].formationMove;
   const secondMove = game.units[1].formationMove;
   assert.ok(firstMove.route.length > 1);
