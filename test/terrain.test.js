@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
 import {
   buildTerrainCells,
   createDemoCornerMap,
@@ -94,4 +95,21 @@ test("minimap projection round-trips", () => {
   const world = miniMapToWorld(point.x, point.y, 28, viewport);
   assert.ok(Math.abs(world.x - 7.5) < 1e-10);
   assert.ok(Math.abs(world.y - 18.25) < 1e-10);
+});
+
+
+test("demo terrain and nature props resolve to real repository assets", async () => {
+  const manifestUrl = new URL("../public/assets/isometric-terrain-nature-tiles/manifest.json", import.meta.url);
+  const assetRoot = new URL("../public/assets/isometric-terrain-nature-tiles/", import.meta.url);
+  const realManifest = JSON.parse(await readFile(manifestUrl, "utf8"));
+  const cells = buildTerrainCells(realManifest, createDemoCornerMap(28), 28, "size_192");
+
+  assert.equal(cells.length, 28 * 28);
+  for (const cell of cells) await access(new URL(cell.file, assetRoot));
+
+  for (const entry of Object.values(realManifest.size_192.nature.summer)) {
+    await access(new URL(entry.file, assetRoot));
+    assert.ok(Number.isFinite(entry.foot.x));
+    assert.ok(Number.isFinite(entry.foot.y));
+  }
 });
