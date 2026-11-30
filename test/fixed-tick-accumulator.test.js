@@ -1,20 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFixedTickAccumulator } from "../src/client/fixed-tick-accumulator.js";
+import { createFixedTickSimulation } from "../src/core/simulation/fixed-tick-simulation.js";
+import { hashAuthoritativeState } from "../src/core/simulation/state-hash.js";
 
 function runSchedule(frameTimes) {
-  let ticks = 0;
-  const clock = createFixedTickAccumulator(() => { ticks += 1; }, {tickRate:20});
+  const simulation = createFixedTickSimulation({
+    initialState: { tick: 0, score: 0 },
+    systems: [(state, tick) => { state.score += tick; }],
+    snapshot: (state) => ({ tick: state.tick, score: state.score })
+  });
+  const clock = createFixedTickAccumulator(() => simulation.step(), {tickRate:20});
   for (const elapsed of frameTimes) clock.advance(elapsed);
-  return {ticks,alpha:clock.alpha};
+  const snapshot = simulation.getSnapshot();
+  return {ticks:snapshot.tick,hash:hashAuthoritativeState(snapshot),alpha:clock.alpha};
 }
 
-test("different render schedules advance the same number of fixed simulation ticks",()=>{
+test("different render schedules produce the same fixed-tick state and checksum",()=>{
  const tenMillisecondFrames=Array(100).fill(10);
  const fiftyMillisecondFrames=Array(20).fill(50);
- assert.equal(runSchedule(tenMillisecondFrames).ticks,20);
- assert.equal(runSchedule(fiftyMillisecondFrames).ticks,20);
- assert.equal(runSchedule(tenMillisecondFrames).ticks,runSchedule(fiftyMillisecondFrames).ticks);
+ const faster=runSchedule(tenMillisecondFrames);
+ const slower=runSchedule(fiftyMillisecondFrames);
+ assert.equal(faster.ticks,20);
+ assert.equal(slower.ticks,20);
+ assert.equal(faster.hash,slower.hash);
+ assert.equal(faster.alpha,slower.alpha);
 });
 
 test("long frame deltas are capped and catch-up work has a hard per-frame limit",()=>{
