@@ -48,3 +48,9 @@ test("the checked-in WebP atlas is exactly 1024 by 762 pixels",async()=>{
  const height=1+bytes.readUIntLE(27,3);
  assert.deepEqual({width,height},{width:1024,height:762});
 });
+
+test("the WebP atlas declares alpha transparency for the decorative frame overlay",async()=>{
+ const bytes=await readFile(new URL("../public/assets/ui/resorce-ui.webp",import.meta.url));
+ assert.equal(bytes.toString("ascii",12,16),"VP8X");
+ assert.notEqual(bytes[20]&0x10,0,"VP8X alpha feature flag must be set");
+});
