@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
+import { buildTerrainCells } from "../src/terrain.js";
 import {
   getFacingSuffix,
   getPrototypeVisualFamily,
