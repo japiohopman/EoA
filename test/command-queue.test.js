@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DeterministicCommandQueue } from "../src/core/commands/command-queue.js";
+import { createFixedTickSimulation } from "../src/core/simulation/fixed-tick-simulation.js";
 
 test("commands are drained in tick, player ID and sequence order", () => {
   const queue = new DeterministicCommandQueue();
@@ -42,4 +43,19 @@ test("a missed command tick is detected instead of silently applied late", () =>
   const queue = new DeterministicCommandQueue();
   queue.enqueue({tick:2,playerId:1,sequence:1,command:{type:"Move"}},0);
   assert.throws(()=>queue.drainForTick(3),/already passed/);
+});
+
+test("JSON command payloads preserve an own __proto__ key without changing prototypes",()=>{
+ const queue=new DeterministicCommandQueue();
+ const payload=JSON.parse('{"tick":1,"playerId":1,"sequence":1,"command":{"type":"Probe","__proto__":{"safe":true}}}');
+ const accepted=queue.enqueue(payload,0);
+ assert.equal(accepted.accepted,true);
+ assert.equal(Object.hasOwn(accepted.command.command,"__proto__"),true);
+ assert.equal(Object.getPrototypeOf(accepted.command.command),Object.prototype);
+
+ const simulation=createFixedTickSimulation({initialState:{tick:0},commandQueue:queue,snapshot:state=>({tick:state.tick})});
+ const command=simulation.getSnapshot().commandQueue.pending[0];
+ assert.equal(Object.hasOwn(command.command,"__proto__"),true);
+ assert.equal(command.command.__proto__.safe,true);
+ assert.equal(Object.getPrototypeOf(command.command),Object.prototype);
 });
