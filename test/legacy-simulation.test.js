@@ -167,17 +167,17 @@ test("manual prototype attack moves into range, plays Attacking and deals its fi
 });
 
 test("attack approach keeps facing along actual movement until the unit can attack",()=>{
- const game=makeGame();
- const attacker=game.units.find(unit=>unit.id===4);
- const target=game.units.find(unit=>unit.id===3);
- attacker.facing={x:1,y:0};
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const attacker=game.units.find(unit=>unit.id===3);
+ const target=game.units.find(unit=>unit.id===5);
+ attacker.facing={x:-1,y:0};
  attacker.attackTargetId=target.id;
- attacker.attackApproach={x:3,y:4};
- attacker.target={x:3,y:4};
+ attacker.attackApproach={x:8,y:9};
+ attacker.target={x:8,y:9};
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  simulation.step();
  assert.equal(attacker.activity,"Moving");
- assert.ok(attacker.facing.x < 0);
+ assert.ok(attacker.facing.x > 0);
  assert.ok(Math.abs(attacker.facing.y) < 1e-10);
 });
 
