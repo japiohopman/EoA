@@ -16,14 +16,15 @@ import {
   getPrototypeVisualFamily,
   getSpriteFrameIndex,
   getSpriteSourceRect,
-  getUnitSpriteClip
+  getUnitSpriteClip,
+  getSpriteSheetLayout
 } from "./unit-sprites.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
 const miniCanvas = document.querySelector("#minimap");
 const miniContext = miniCanvas.getContext("2d");
-const game = new SimGame();
+const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
 
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
@@ -48,6 +49,7 @@ const state = {
   zoom: DEFAULT_GAMEPLAY_ZOOM,
   buildMode: null,
   gatherMode: null,
+  attackMode: false,
   manualCamera: false,
   cameraInitialized: false,
   presentationTime: 0,
@@ -284,27 +286,36 @@ function drawUnit(unit) {
   const selected = unit.team === "player" && state.selectedIds.includes(unit.id);
   const family = getPrototypeVisualFamily(unit);
   const moving = unit.activity === "Moving";
-  const clip = family ? getUnitSpriteClip(family, moving) : null;
+  const lifeState = unit.lifeState ?? "Alive";
+  const activity = lifeState === "Dying" ? "Dying" : (unit.activity ?? (moving ? "Moving" : "Idle"));
+  const clip = family ? getUnitSpriteClip(family, activity) : null;
 
   if (clip) {
-    if (moving) {
-      const dx = unit.target.x - unit.x;
-      const dy = unit.target.y - unit.y;
-      state.unitFacing.set(unit.id, getFacingSuffix(dx, dy));
+    if (unit.facing && Number.isFinite(unit.facing.x) && Number.isFinite(unit.facing.y)) {
+      state.unitFacing.set(unit.id, getFacingSuffix(unit.facing.x, unit.facing.y));
+    } else if (moving && unit.target) {
+      state.unitFacing.set(unit.id, getFacingSuffix(unit.target.x - unit.x, unit.target.y - unit.y));
+    } else if (unit.attackTargetId) {
+      const target = game.units.find((candidate) => candidate.id === unit.attackTargetId);
+      if (target) state.unitFacing.set(unit.id, getFacingSuffix(target.x - unit.x, target.y - unit.y));
     }
 
     const direction = state.unitFacing.get(unit.id) ?? "000";
     const body = imageAt(`${UNIT_ROOT}${clip}/${clip}_Body_${direction}.png`);
     const shadow = imageAt(`${UNIT_ROOT}${clip}/${clip}_Shadow_${direction}.png`);
-    const isIdle = clip.startsWith("Idle_");
-    const columns = isIdle ? 4 : 6;
-    const rows = 4;
+    const layout = getSpriteSheetLayout(clip);
+    const { columns, rows, looping } = layout;
     const fps = 12;
 
     if (body.complete && body.naturalWidth && shadow.complete && shadow.naturalWidth
       && body.naturalWidth % columns === 0 && body.naturalHeight % rows === 0
       && shadow.naturalWidth === body.naturalWidth && shadow.naturalHeight === body.naturalHeight) {
-      const frameIndex = getSpriteFrameIndex(state.presentationTime, fps, columns, rows);
+      const startTick = clip.startsWith("Attack_") ? unit.attackStartedTick
+        : clip.startsWith("Death_") ? unit.deathStartedTick : null;
+      const elapsedMs = startTick === null || startTick === undefined
+        ? state.presentationTime
+        : Math.max(0, simulation.tick - startTick) * (1000 / simulation.tickRate);
+      const frameIndex = getSpriteFrameIndex(elapsedMs, fps, columns, rows, looping);
       const source = getSpriteSourceRect(body.naturalWidth, body.naturalHeight, columns, rows, frameIndex);
       const targetHeight = 1.75 * 32 * state.zoom;
       const targetScale = targetHeight / source.height;
@@ -544,6 +555,14 @@ function renderInteractionPanel() {
   info.innerHTML = `<strong>${title}</strong><span data-selection-status>${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}</span>`;
 
   if (isUnit) {
+    if (["Sword", "Bow"].includes(getPrototypeVisualFamily(entity))) {
+      commandButton("Aanvallen", () => {
+        state.attackMode = true;
+        state.gatherMode = null;
+        state.buildMode = null;
+        setMapHint("Klik op een vijandelijke eenheid om het aanvalsdoel te kiezen.");
+      });
+    }
     commandButton("Verplaatsen", () => {
       state.gatherMode = null;
       state.buildMode = null;
@@ -633,7 +652,34 @@ function handleWorldClick(event) {
     state.zoom
   );
 
+  if (state.attackMode && event.button === 0) {
+    let target = null;
+    let targetDistance = 1.8;
+    for (const candidate of game.units) {
+      if (candidate.team === "player" || candidate.hp <= 0 || candidate.lifeState === "Dying") continue;
+      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
+      if (distance < targetDistance) {
+        target = candidate;
+        targetDistance = distance;
+      }
+    }
+    const unitIds = state.selectedIds.filter((id) =>
+      game.units.some((unit) => unit.id === id && unit.team === "player")
+    );
+    state.attackMode = false;
+    if (target && unitIds.length) {
+      if (dispatchPlayerCommand("AttackUnits", { unitIds, targetId: target.id })) {
+        addEvent(`Aanval opgedragen op vijandelijke eenheid #${target.id}.`);
+      }
+    } else {
+      addEvent("Geen vijandelijke eenheid dichtbij de gekozen plek.");
+    }
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · Kies Aanvallen om een doelwit te markeren.");
+    return;
+  }
+
   if (event.button === 2) {
+    state.attackMode = false;
     const destination = { x: Math.round(world.x), y: Math.round(world.y) };
     const unitIds = state.selectedIds.filter((id) =>
       game.units.some((unit) => unit.id === id && unit.team === "player")
@@ -835,7 +881,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-addEvent("Village scenario gestart.");
+document.querySelector("#scenario-status").textContent = "OEFENSTAND · vijand passief";
+addEvent("Oefenstand gestart. Vijandelijke AI en automatische combat staan uit. Selecteer een Sword-unit, kies Aanvallen en klik op een vijand.");
 resize();
 loadTerrain();
 requestAnimationFrame(frame);
