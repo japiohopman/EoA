@@ -9,6 +9,13 @@ import {
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { getZoomKeyboardAction } from "./controls.js";
+import {
+  getFacingSuffix,
+  getPrototypeVisualFamily,
+  getSpriteFrameIndex,
+  getSpriteSourceRect,
+  getUnitSpriteClip
+} from "./unit-sprites.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
@@ -19,16 +26,21 @@ const game = new SimGame();
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
 const UNIT_ROOT = "./public/assets/x180p_unit_hero/";
-const MAP_SIZE = 28;
+const MAP_SIZE = 64;
+const DEFAULT_GAMEPLAY_ZOOM = 1.15;
+const START_CAMERA = Object.freeze({ x: 10, y: 10 });
 const cornerMap = createDemoCornerMap(MAP_SIZE);
-const camera = { x: MAP_SIZE / 2, y: MAP_SIZE / 2 };
+const camera = { ...START_CAMERA };
 const state = {
   manifest: null,
   cells: [],
-  zoom: 0.5,
+  zoom: DEFAULT_GAMEPLAY_ZOOM,
   buildMode: null,
   gatherMode: null,
   manualCamera: false,
+  cameraInitialized: false,
+  presentationTime: 0,
+  unitFacing: new Map(),
   selectedIds: [],
   pointerDown: null,
   lastTime: performance.now(),
@@ -45,7 +57,13 @@ const naturePlacements = [
   ["rock_large_r3", 22.4, 7.8], ["bush_r0", 23.2, 11.6],
   ["log_r1", 16.2, 16.4], ["stump_r2", 8.2, 20.2],
   ["pebbles_r0", 12.2, 18.5], ["grass_tuft_r3", 4.1, 21.3],
-  ["flowers_r1", 14.2, 23.2], ["bush_large_r1", 24.2, 23.4]
+  ["flowers_r1", 14.2, 23.2], ["bush_large_r1", 24.2, 23.4],
+  ["bush_large_r0", 30.2, 12.4], ["bush_large_r2", 35.1, 14.2],
+  ["boulders_r1", 29.5, 33.8], ["rock_large_r3", 38.4, 20.8],
+  ["rock_small_r2", 47.8, 11.3], ["bush_r1", 43.8, 29.2],
+  ["bush_r3", 51.6, 42.1], ["grass_tuft_r0", 26.1, 38.2],
+  ["flowers_r2", 40.2, 44.5], ["log_r1", 54.2, 23.4],
+  ["stump_r2", 35.2, 51.2], ["pebbles_r0", 14.2, 45.5]
 ];
 
 function imageAt(url) {
@@ -88,6 +106,14 @@ function resizeCanvas(canvas, context) {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
+function focusStartingArea() {
+  state.zoom = DEFAULT_GAMEPLAY_ZOOM;
+  camera.x = START_CAMERA.x;
+  camera.y = START_CAMERA.y;
+  state.manualCamera = false;
+  state.cameraInitialized = true;
+}
+
 function fitCamera() {
   const viewport = { width: gameCanvas.clientWidth, height: gameCanvas.clientHeight };
   if (!viewport.width || !viewport.height) return;
@@ -97,13 +123,14 @@ function fitCamera() {
   );
   camera.x = MAP_SIZE / 2;
   camera.y = MAP_SIZE / 2;
-  state.manualCamera = false;
+  state.manualCamera = true;
+  state.cameraInitialized = true;
 }
 
 function resize() {
   resizeCanvas(gameCanvas, gameContext);
   resizeCanvas(miniCanvas, miniContext);
-  if (!state.manualCamera) fitCamera();
+  if (!state.cameraInitialized) focusStartingArea();
 }
 
 function worldPoint(col, row) {
@@ -149,9 +176,13 @@ function drawTerrain() {
 
   for (const cell of state.cells) {
     const point = worldPoint(cell.col, cell.row);
-    const tile = imageAt(assetUrl(cell.file));
     const left = point.x - 32 * state.zoom;
     const top = point.y;
+    const right = left + 64 * state.zoom;
+    const bottom = top + 32 * state.zoom;
+    if (right < 0 || bottom < 0 || left > width || top > height) continue;
+
+    const tile = imageAt(assetUrl(cell.file));
     if (tile.complete && tile.naturalWidth > 0) {
       gameContext.drawImage(tile, left, top, 64 * state.zoom, 32 * state.zoom);
     } else {
@@ -240,22 +271,45 @@ function drawBuilding(building) {
 function drawUnit(unit) {
   const point = worldPoint(unit.x, unit.y);
   const selected = unit.team === "player" && state.selectedIds.includes(unit.id);
-  const isVillager = unit.type === "villager";
+  const family = getPrototypeVisualFamily(unit);
+  const moving = Boolean(unit.target && Math.hypot(unit.target.x - unit.x, unit.target.y - unit.y) > 0.08);
+  const clip = family ? getUnitSpriteClip(family, moving) : null;
 
-  if (isVillager) {
-    const clip = "Idle_Unarmed";
-    const body = imageAt(`${UNIT_ROOT}${clip}/${clip}_Body_000.png`);
-    const shadow = imageAt(`${UNIT_ROOT}${clip}/${clip}_Shadow_000.png`);
-    if (body.complete && body.naturalWidth && shadow.complete && shadow.naturalWidth) {
-      const frameWidth = body.naturalWidth / 4;
-      const frameHeight = body.naturalHeight / 4;
-      const targetScale = state.zoom * 0.19;
-      const drawWidth = frameWidth * targetScale;
-      const drawHeight = frameHeight * targetScale;
+  if (clip) {
+    if (moving) {
+      const dx = unit.target.x - unit.x;
+      const dy = unit.target.y - unit.y;
+      state.unitFacing.set(unit.id, getFacingSuffix(dx, dy));
+    }
+
+    const direction = state.unitFacing.get(unit.id) ?? "000";
+    const body = imageAt(`${UNIT_ROOT}${clip}/${clip}_Body_${direction}.png`);
+    const shadow = imageAt(`${UNIT_ROOT}${clip}/${clip}_Shadow_${direction}.png`);
+    const isIdle = clip.startsWith("Idle_");
+    const columns = isIdle ? 4 : 6;
+    const rows = 4;
+    const fps = 12;
+
+    if (body.complete && body.naturalWidth && shadow.complete && shadow.naturalWidth
+      && body.naturalWidth % columns === 0 && body.naturalHeight % rows === 0
+      && shadow.naturalWidth === body.naturalWidth && shadow.naturalHeight === body.naturalHeight) {
+      const frameIndex = getSpriteFrameIndex(state.presentationTime, fps, columns, rows);
+      const source = getSpriteSourceRect(body.naturalWidth, body.naturalHeight, columns, rows, frameIndex);
+      const targetHeight = 1.75 * 32 * state.zoom;
+      const targetScale = targetHeight / source.height;
+      const drawWidth = source.width * targetScale;
+      const drawHeight = source.height * targetScale;
       const x = point.x - drawWidth / 2;
-      const y = point.y - drawHeight * 0.88;
-      gameContext.drawImage(shadow, 0, 0, frameWidth, frameHeight, x, y, drawWidth, drawHeight);
-      gameContext.drawImage(body, 0, 0, frameWidth, frameHeight, x, y, drawWidth, drawHeight);
+      const y = point.y - drawHeight * 0.90;
+
+      gameContext.drawImage(
+        shadow, source.x, source.y, source.width, source.height,
+        x, y, drawWidth, drawHeight
+      );
+      gameContext.drawImage(
+        body, source.x, source.y, source.width, source.height,
+        x, y, drawWidth, drawHeight
+      );
     } else {
       drawFallbackUnit(unit, point);
     }
@@ -267,19 +321,18 @@ function drawUnit(unit) {
     gameContext.strokeStyle = "#f2dc83";
     gameContext.lineWidth = 1.8;
     gameContext.beginPath();
-    gameContext.ellipse(point.x, point.y + 2 * state.zoom, 14 * state.zoom, 6 * state.zoom, 0, 0, Math.PI * 2);
+    gameContext.ellipse(point.x, point.y + 2 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
     gameContext.stroke();
   }
 
   if (unit.hp < unit.maxHp) {
-    const barWidth = 23 * state.zoom;
+    const barWidth = 26 * state.zoom;
     gameContext.fillStyle = "#2b1714";
-    gameContext.fillRect(point.x - barWidth / 2, point.y - 23 * state.zoom, barWidth, 3);
+    gameContext.fillRect(point.x - barWidth / 2, point.y - 27 * state.zoom, barWidth, 3);
     gameContext.fillStyle = "#77bd69";
-    gameContext.fillRect(point.x - barWidth / 2, point.y - 23 * state.zoom, barWidth * unit.hp / unit.maxHp, 3);
+    gameContext.fillRect(point.x - barWidth / 2, point.y - 27 * state.zoom, barWidth * unit.hp / unit.maxHp, 3);
   }
 }
-
 function drawFallbackUnit(unit, point) {
   const s = state.zoom;
   gameContext.fillStyle = unit.team === "player" ? "#65b8dc" : "#d16d5d";
@@ -575,7 +628,7 @@ function handleWorldClick(event) {
     if (state.selectedIds.length) addEvent("Verplaatsingsopdracht gegeven.");
     state.gatherMode = null;
     state.buildMode = null;
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: volledig overzicht");
     return;
   }
 
@@ -719,7 +772,7 @@ gameCanvas.addEventListener("pointerup", handleWorldPointerUp);
 gameCanvas.addEventListener("pointercancel", handleWorldPointerCancel);
 gameCanvas.addEventListener("wheel", (event) => {
   event.preventDefault();
-  state.zoom = Math.max(0.18, Math.min(1.05, state.zoom * (event.deltaY < 0 ? 1.08 : 0.92)));
+  state.zoom = Math.max(0.35, Math.min(2.4, state.zoom * (event.deltaY < 0 ? 1.08 : 0.92)));
   state.manualCamera = true;
 }, { passive: false });
 miniCanvas.addEventListener("click", handleMinimapClick);
@@ -729,10 +782,10 @@ window.addEventListener("keydown", (event) => {
   if (zoomAction) {
     event.preventDefault();
     if (zoomAction === "in") {
-      state.zoom = Math.min(1.05, state.zoom * 1.12);
+      state.zoom = Math.min(2.4, state.zoom * 1.12);
       state.manualCamera = true;
     } else if (zoomAction === "out") {
-      state.zoom = Math.max(0.18, state.zoom / 1.12);
+      state.zoom = Math.max(0.35, state.zoom / 1.12);
       state.manualCamera = true;
     } else {
       fitCamera();
@@ -757,6 +810,7 @@ window.addEventListener("resize", resize);
 function frame(now) {
   const dt = Math.min((now - state.lastTime) / 1000, 0.05);
   state.lastTime = now;
+  state.presentationTime = now;
   game.update(dt);
   updateHud();
   drawWorld();
