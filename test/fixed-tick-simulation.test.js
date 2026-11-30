@@ -67,3 +67,14 @@ test("snapshot data is detached and immutable",()=>{
  assert.throws(()=>{snapshot.value=99;},TypeError);
  assert.equal(simulation.getSnapshot().value,0);
 });
+
+test("authoritative snapshot includes pending commands and per-player sequence state",()=>{
+ const {simulation}=createCounterSimulation();
+ const before=simulation.getSnapshot();
+ assert.deepEqual(before.commandQueue,{pending:[],lastSequenceByPlayer:[]});
+ simulation.enqueue({tick:2,playerId:1,sequence:1,command:{type:"Add",amount:3}});
+ const after=simulation.getSnapshot();
+ assert.equal(after.commandQueue.pending.length,1);
+ assert.deepEqual(after.commandQueue.lastSequenceByPlayer,[[1,1]]);
+ assert.notEqual(hashAuthoritativeState(before),hashAuthoritativeState(after));
+});
