@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { access } from "node:fs/promises";
 import { getResourceAtlasBackgroundPositions, getResourceAtlasLayout, getResourceAtlasMetrics } from "../src/resource-atlas.js";
 
 test("resource atlas cells keep their exact source pixel dimensions", () => {
@@ -83,4 +84,9 @@ test("background offsets scale with the complete atlas, preserving exact cell cr
     source: "0px -30px",
     frame: "-80px -60px"
   });
+});
+
+
+test("the runtime resource atlas exists at its exact case-sensitive repository path", async () => {
+  await access(new URL("../public/assets/ui/resorce-ui.webp", import.meta.url));
 });
