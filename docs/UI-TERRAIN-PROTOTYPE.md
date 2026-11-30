@@ -14,6 +14,9 @@
 - Player-start camera focus at zoom 1.15, explicit full-map overview with `0`, WASD/arrow-key pan, mouse-wheel/keyboard zoom (`+` / `=`, `-`) and minimap click-to-pan. Off-screen terrain tiles are culled.
 - Click selection of one owned unit/building and drag-box selection of multiple owned units; enemy units are excluded. Selected groups can receive right-click move orders.
 - Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets rendered as 12 FPS presentation animation, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
+- Unit movement uses a shared prototype speed of 0.85 world tiles per second, down from 2.2, so the 12 FPS walk animation no longer slides ahead of the unit's motion. Formation assembly and travel use the same speed.
+- Sprite facing is calculated from the 2:1 isometric screen projection before selecting a directional sheet; screen-east and screen-west clicks therefore select east/west-facing sprites rather than logical-grid diagonals.
+- The legacy generic unit figure is removed. If a valid Body/Shadow sprite pair is not loaded, the renderer does not draw the old placeholder figure.
 - Contextual prototype commands for Villager move, Food/Wood gathering, stop and house placement; Town Center can train Villagers.
 - Automated Node tests and a GitHub Actions workflow for JavaScript syntax checks and `npm test`.
 
