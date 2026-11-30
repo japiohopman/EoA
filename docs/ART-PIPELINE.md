@@ -136,3 +136,20 @@ Resource icons are aligned to the left, leaving space on the right for numeric q
 **Verification status:** the file was not found on GitHub `main` when this note was written. Its layout is recorded from the owner's description only; file dimensions, exact cell bounds, transparency and slicing still need to be verified after it is committed/pushed.
 
 The UI's Stone and Gold cells do not change the approved 0.1 resource decision: Food and Wood are the only active 0.1 resources so far. The other cells may be reserved for a later profile or kept hidden/disabled in the first release. The Meat/Food image does not decide the Food-gathering mechanic by itself.
+
+
+## Reference-guided paint-over workflow — 2026-11-30
+
+The owner confirmed the intended art workflow for both units and terrain: use the existing sample assets as temporary visual underlays/reference guides, then redraw/paint over the complete visible artwork in the original EoA art style. This is a rotoscope-like reference-guided workflow, not recolouring, tinting, compositing or shipping the sample images.
+
+### What may be carried forward
+- Use unit sheets to study pose, silhouette, direction, timing, proportions, body/shadow separation and frame layout.
+- Use terrain tiles to study the 2:1 diamond geometry, cell scale, adjacency, transition composition and nature-prop placement.
+- Preserve the required *technical contract* where useful: logical grid dimensions, the documented corner-mask ordering for the map/terrain algorithm, deterministic transition selection, and explicit foot-anchor coordinates.
+- Create new EoA pixel artwork for every final visible unit, terrain tile, transition and nature prop. The final images must be fully redrawn; no unchanged source pixels, source-image layers or source-image composites are to remain in shipped EoA art.
+
+### Runtime and provenance separation
+- Source sample images are reference material, not final runtime artwork. Do not make gameplay/rendering depend on their original PNG paths.
+- The sample assets currently live below `public/assets/`; because public assets may be served or copied into a build, isolate or exclude reference-only source files from distributable builds before any public release.
+- Record the source, creator, stated license, attribution and the fact that the files were used as paint-over references.
+- A full redraw is the chosen artistic workflow, but is not by itself a legal clearance. Issue #6 must verify whether the source terms permit this reference/paint-over method and distribution of the resulting artwork. Do not claim rights have been cleared until that review is complete.
