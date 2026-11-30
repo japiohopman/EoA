@@ -45,10 +45,11 @@ function loadResourceAtlas() {
 
       cell.style.width = `${cellWidth}px`;
       cell.style.height = `${cellHeight}px`;
+      // CSS paints the first background layer on top: frame first, resource art second.
       cell.style.backgroundImage = `url("${atlas.src}"), url("${atlas.src}")`;
       cell.style.backgroundSize = `${atlas.naturalWidth}px ${atlas.naturalHeight}px, ${atlas.naturalWidth}px ${atlas.naturalHeight}px`;
       const positions = getResourceAtlasBackgroundPositions(col, row, metrics);
-      cell.style.backgroundPosition = `${positions.source}, ${positions.frame}`;
+      cell.style.backgroundPosition = `${positions.frame}, ${positions.source}`;
       cell.style.backgroundRepeat = "no-repeat, no-repeat";
     }
 
