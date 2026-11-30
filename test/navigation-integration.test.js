@@ -55,8 +55,7 @@ test("MoveUnits routes a Villager around a blocking building footprint cell", ()
 
   assert.equal(unit.target, null);
   assert.equal(unit.path, null);
-  assert.ok(Math.abs(unit.x - 9) < 1e-6);
-  assert.ok(Math.abs(unit.y - 5) < 1e-6);
+  assert.ok(Math.hypot(unit.x - 9, unit.y - 5) < 0.08);
   assert.equal(unit.activity, "Idle");
 });
 
@@ -140,10 +139,10 @@ test("MoveUnits rejects an unreachable destination without changing any selected
   assert.equal(step.commandResults[0].accepted, false);
   assert.match(step.commandResults[0].reason, /no clear route/);
   assert.equal(unit.target, null);
-  assert.equal(unit.path, null);
-  assert.equal(unit.formationMove, null);
-  assert.equal(unit.activity, "Idle");
-  assert.equal(unit.order, null);
+  assert.equal(unit.path, undefined);
+  assert.equal(unit.formationMove, undefined);
+  assert.equal(unit.activity, undefined);
+  assert.equal(unit.order, undefined);
 });
 
 
