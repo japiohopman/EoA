@@ -13,7 +13,7 @@ The first release should prove one complete match loop:
 - establish an economy with Villagers and resources;
 - move and command units on an isometric tile map;
 - place and construct Houses and Barracks;
-- train Villagers and Spearmen through production queues;
+- train Villagers and the combat unit(s) approved for 0.1 through production queues;
 - defend and attack with deterministic, understandable combat;
 - play against an opponent AI that follows the same game rules;
 - win or lose through the agreed Town Center-based victory condition.
@@ -22,10 +22,12 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
+The actual 0.1 unit roster remains open pending Issue #1. Current reviewed art provides Unarmed Idle/Walk for the Villager plus Bow and Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated woodcutting, mining and hunting action animations and their matching resource-world sprites are not currently available. For any such activity selected for 0.1, plan original art, an explicit temporary placeholder, or deferral. The owner-described resource UI includes Wood, Stone ore, Meat/Food, Units, Gold and an overlay, but only Food and Wood are approved active 0.1 resources; the UI file itself was not yet present on GitHub when checked.
+
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
 - One Town Center per side (two Town Centers in the match).
-- Villager and Spearman as the initial unit roster.
+- The current visual set includes Unarmed/Villager, Bow and Sword families; the final 0.1 gameplay roster is still open. No Spearman-specific art family has been confirmed.
 - Town Center, House and Barracks as initial building types.
 - Resource gathering with carrying and depositing.
 - Tile-aware building placement and visible construction progress.
