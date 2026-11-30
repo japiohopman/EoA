@@ -166,7 +166,7 @@ test("manual attack transitions a defeated target to Dying, then removes it afte
  game.units.find(unit=>unit.id===3).hp=12;
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
- for(let i=0;i<80;i++) simulation.step();
+ for(let i=0;i<60;i++) simulation.step();
  const target=game.units.find(unit=>unit.id===3);
  assert.ok(target);
  assert.equal(target.lifeState,"Dying");
