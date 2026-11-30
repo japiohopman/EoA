@@ -12,7 +12,12 @@ function cloneJsonValue(value, path = "value") {
   const copy = {};
   for (const key of Object.keys(value).sort()) {
     if (value[key] === undefined) throw new TypeError(`${path}.${key} cannot be undefined.`);
-    copy[key] = cloneJsonValue(value[key], `${path}.${key}`);
+    Object.defineProperty(copy, key, {
+      value: cloneJsonValue(value[key], `${path}.${key}`),
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
   }
   return copy;
 }
