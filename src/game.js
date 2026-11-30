@@ -1,4 +1,4 @@
-export const UNIT_MOVE_SPEED = 0.85; // world tiles per second
+export const UNIT_MOVE_SPEED = 0.40; // world tiles per second
 
 export class SimGame {
   constructor({ aiEnabled = true, ambientCombatEnabled = true } = {}) {
@@ -159,6 +159,8 @@ export class SimGame {
 
     for (const unit of this.units) {
       if (unit.hp <= 0) continue;
+      const previousX = unit.x;
+      const previousY = unit.y;
       if (unit.formationMove) {
         const movement = unit.formationMove;
         movement.elapsedTicks += 1;
@@ -200,6 +202,13 @@ export class SimGame {
           unit.x += dx / distance * Math.min(speed, distance);
           unit.y += dy / distance * Math.min(speed, distance);
         }
+      }
+
+      const movedX = unit.x - previousX;
+      const movedY = unit.y - previousY;
+      const movedDistance = Math.hypot(movedX, movedY);
+      if (movedDistance > 1e-8) {
+        unit.facing = { x: movedX / movedDistance, y: movedY / movedDistance };
       }
 
       if (unit.type === "villager" && unit.resource) {
