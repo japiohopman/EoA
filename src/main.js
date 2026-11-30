@@ -18,79 +18,94 @@ const miniContext = miniCanvas.getContext("2d");
 const game = new SimGame();
 
 
-const RESOURCE_ATLAS_PATH = new URL("../public/assets/ui/resorce-ui.webp", import.meta.url);
+const RESOURCE_ATLAS_PATHS = [
+  new URL("../public/assets/UI/resorce-ui.webp", import.meta.url),
+  new URL("../public/assets/ui/resorce-ui.webp", import.meta.url)
+];
 function loadResourceAtlas() {
   const atlas = new Image();
   let metrics = null;
-  let observer = null;
+  let resizeObserver = null;
+  let sourceIndex = 0;
 
-  const ensureResourceCanvas = (cell) => {
-    let canvas = cell.querySelector(".resource-art");
-    if (canvas) return canvas;
-    canvas = document.createElement("canvas");
-    canvas.className = "resource-art";
-    canvas.setAttribute("aria-hidden", "true");
-    cell.insertBefore(canvas, cell.querySelector("strong"));
-    return canvas;
+  const ensureResourceLayers = (cell, sourceUrl) => {
+    let art = cell.querySelector(".resource-art");
+    if (!art) {
+      art = document.createElement("span");
+      art.className = "resource-art";
+      art.setAttribute("aria-hidden", "true");
+      cell.insertBefore(art, cell.querySelector("strong"));
+    }
+
+    if (art.dataset.sourceUrl !== sourceUrl) {
+      art.replaceChildren();
+      const resource = document.createElement("img");
+      resource.className = "resource-atlas-layer resource-atlas-source";
+      resource.alt = "";
+      resource.draggable = false;
+      resource.decoding = "async";
+      resource.src = sourceUrl;
+
+      const frame = document.createElement("img");
+      frame.className = "resource-atlas-layer resource-atlas-frame";
+      frame.alt = "";
+      frame.draggable = false;
+      frame.decoding = "async";
+      frame.src = sourceUrl;
+
+      art.append(resource, frame);
+      art.dataset.sourceUrl = sourceUrl;
+    }
+    return art;
   };
 
-  const paintResourceCell = (cell, layout) => {
-    const col = Number(cell.dataset.atlasCol);
-    const row = Number(cell.dataset.atlasRow);
-    if (!Number.isInteger(col) || col < 0 || col > 1 || !Number.isInteger(row) || row < 0 || row > 2) {
-      cell.hidden = true;
-      return;
-    }
-    cell.hidden = false;
-    cell.style.width = `${layout.cellWidth}px`;
-    cell.style.height = `${layout.cellHeight}px`;
-    cell.style.overflow = "hidden";
-
-    const canvas = ensureResourceCanvas(cell);
-    const dpr = Math.max(1, window.devicePixelRatio || 1);
-    const pixelWidth = Math.max(1, Math.round(layout.cellWidth * dpr));
-    const pixelHeight = Math.max(1, Math.round(layout.cellHeight * dpr));
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
-    canvas.style.width = `${layout.cellWidth}px`;
-    canvas.style.height = `${layout.cellHeight}px`;
-
-    const context = canvas.getContext("2d");
-    if (!context) {
-      console.error("Could not create resource canvas context.");
-      return;
-    }
-    const rects = getResourceAtlasDrawRects(col, row, metrics);
-    context.clearRect(0, 0, pixelWidth, pixelHeight);
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-
-    // Draw the resource artwork first, then cell six as a transparent
-    // decorative frame over it. Its transparent centre reveals the icon.
-    context.drawImage(
-      atlas, rects.resource.x, rects.resource.y, rects.resource.width, rects.resource.height,
-      0, 0, pixelWidth, pixelHeight
-    );
-    context.drawImage(
-      atlas, rects.frame.x, rects.frame.y, rects.frame.width, rects.frame.height,
-      0, 0, pixelWidth, pixelHeight
-    );
-
-    cell.style.paddingLeft = `${layout.cellWidth * 0.42}px`;
-    cell.style.paddingRight = `${layout.cellWidth * 0.09}px`;
-    cell.querySelector("strong").style.fontSize =
-      `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
+  const positionAtlasLayer = (image, rect, layout) => {
+    image.style.width = `${layout.atlasWidth}px`;
+    image.style.height = `${layout.atlasHeight}px`;
+    image.style.left = `${-rect.x * layout.scale}px`;
+    image.style.top = `${-rect.y * layout.scale}px`;
   };
 
   const applyAtlasLayout = () => {
-    if (!metrics) return;
+    if (!metrics || !atlas.src) return;
+
     const strip = document.querySelector(".resource-strip");
     const nav = document.querySelector("#top-hud");
     const maxHeight = Math.min(28, Math.max(1, nav.clientHeight - 12));
     const layout = getResourceAtlasLayout(metrics, strip.clientWidth, maxHeight, 5);
+
     document.documentElement.style.setProperty("--resource-cell-width", `${layout.cellWidth}px`);
     document.documentElement.style.setProperty("--resource-cell-height", `${layout.cellHeight}px`);
-    for (const cell of strip.querySelectorAll(".resource-item")) paintResourceCell(cell, layout);
+
+    for (const cell of strip.querySelectorAll(".resource-item")) {
+      const col = Number(cell.dataset.atlasCol);
+      const row = Number(cell.dataset.atlasRow);
+      if (!Number.isInteger(col) || col < 0 || col > 1 || !Number.isInteger(row) || row < 0 || row > 2) {
+        cell.hidden = true;
+        continue;
+      }
+
+      cell.hidden = false;
+      cell.style.width = `${layout.cellWidth}px`;
+      cell.style.height = `${layout.cellHeight}px`;
+      cell.style.overflow = "hidden";
+
+      const art = ensureResourceLayers(cell, atlas.currentSrc || atlas.src);
+      art.style.width = `${layout.cellWidth}px`;
+      art.style.height = `${layout.cellHeight}px`;
+
+      const rects = getResourceAtlasDrawRects(col, row, metrics);
+      const [resource, frame] = art.querySelectorAll("img");
+      positionAtlasLayer(resource, rects.resource, layout);
+      positionAtlasLayer(frame, rects.frame, layout);
+
+      cell.style.paddingLeft = `${layout.cellWidth * 0.42}px`;
+      cell.style.paddingRight = `${layout.cellWidth * 0.09}px`;
+      cell.querySelector("strong").style.fontSize =
+        `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
+    }
+    strip.dataset.atlasStatus = "loaded";
+    strip.title = `Resource atlas loaded: ${atlas.naturalWidth}×${atlas.naturalHeight}`;
   };
 
   atlas.addEventListener("load", () => {
@@ -102,25 +117,37 @@ function loadResourceAtlas() {
       addEvent(error.message);
       return;
     }
-    console.info("EoA resource atlas loaded:", atlas.naturalWidth, "×", atlas.naturalHeight, metrics);
+
+    console.info("EoA resource atlas loaded:", atlas.currentSrc || atlas.src, atlas.naturalWidth, "×", atlas.naturalHeight);
     applyAtlasLayout();
     document.body.classList.remove("resource-atlas-fallback");
+
     if ("ResizeObserver" in window) {
-      observer?.disconnect();
-      observer = new ResizeObserver(applyAtlasLayout);
-      observer.observe(document.querySelector("#top-hud"));
+      resizeObserver?.disconnect();
+      resizeObserver = new ResizeObserver(applyAtlasLayout);
+      resizeObserver.observe(document.querySelector("#top-hud"));
     } else {
       window.addEventListener("resize", applyAtlasLayout);
     }
   });
 
   atlas.addEventListener("error", () => {
+    sourceIndex += 1;
+    if (sourceIndex < RESOURCE_ATLAS_PATHS.length) {
+      console.warn("Resource atlas path failed, trying alternate casing:", atlas.src);
+      atlas.src = RESOURCE_ATLAS_PATHS[sourceIndex].href;
+      return;
+    }
+
     document.body.classList.add("resource-atlas-fallback");
-    console.error("EoA resource atlas failed to load:", atlas.src);
-    addEvent("Resource UI-atlas kon niet worden geladen. Controleer het bestandspad in de console.");
+    const strip = document.querySelector(".resource-strip");
+    strip.dataset.atlasStatus = "error";
+    strip.title = "Resource atlas failed to load from both UI/ and ui/ paths.";
+    console.error("EoA resource atlas failed at both paths:", RESOURCE_ATLAS_PATHS.map(path => path.href));
+    addEvent("Resource UI-atlas kon niet worden geladen via UI/ of ui/.");
   });
 
-  atlas.src = RESOURCE_ATLAS_PATH.href;
+  atlas.src = RESOURCE_ATLAS_PATHS[sourceIndex].href;
 }
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
