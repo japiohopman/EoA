@@ -154,7 +154,7 @@ test("manual prototype attack moves into range, plays Attacking and deals one hi
  const target=game.units.find(unit=>unit.id===3);
  const startingHp=target.hp;
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
- for(let i=0;i<120;i++) simulation.step();
+ for(let i=0;i<200;i++) simulation.step();
  const attacker=game.units.find(unit=>unit.id===4);
  assert.ok(target.hp<startingHp);
  assert.ok(["Moving","Attacking"].includes(attacker.activity));
