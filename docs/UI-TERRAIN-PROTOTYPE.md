@@ -9,10 +9,11 @@
 - Isometric world viewport between the top navigation and bottom HUD.
 - Runtime terrain manifest loading from `public/assets/isometric-terrain-nature-tiles/manifest.json`.
 - 64×32 (`size_192`) ground tiles with manifest-backed base variants and the declared 16-mask grass/dirt and grass/water transitions.
-- A 28×28 renderer smoke-test map with a dirt path/clearing and pond; this is not the approved 0.1 scenario.
+- A 64×64 renderer smoke-test map with a dirt path/clearing and pond; this is not the approved 0.1 scenario.
 - Nature props placed by manifest `foot` pivots and depth-sorted with world objects.
-- Camera fit, WASD/arrow-key pan, mouse-wheel zoom, keyboard zoom (`+` / `=`, `-`, `0`) and minimap click-to-pan.
+- Player-start camera focus at zoom 1.15, explicit full-map overview with `0`, WASD/arrow-key pan, mouse-wheel/keyboard zoom (`+` / `=`, `-`) and minimap click-to-pan. Off-screen terrain tiles are culled.
 - Click selection of one owned unit/building and drag-box selection of multiple owned units; enemy units are excluded. Selected groups can receive right-click move orders.
+- Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets rendered as 12 FPS presentation animation, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
 - Contextual prototype commands for Villager move, Food/Wood gathering, stop and house placement; Town Center can train Villagers.
 - Automated Node tests and a GitHub Actions workflow for JavaScript syntax checks and `npm test`.
 
@@ -57,7 +58,9 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 - This is a presentation/input slice, not a finished RTS simulation or approved 0.1 ruleset.
 - The existing `SimGame` remains the prototype simulation. This slice does not approve inherited Spearman role, prices, combat, AI or victory logic.
 - Selection IDs are presentation state. The authoritative simulation/command queue and deterministic movement requirements remain tracked in issues #5, #9 and #19.
-- The current terrain map is a smoke-test fixture, not the final scenario.
+- The current 64×64 terrain map is a larger renderer/exploration smoke-test fixture, not the final scenario or approved 0.1 map size.
+- Fog of War is not implemented by this slice. Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
+- The current `spearman` visual mappings to Sword/Bow only preview available art families and do not approve Spearman/Bow/Sword gameplay roles.
 - Terrain and unit images remain temporary visual references for the later EoA paint-over workflow; provenance and distribution review remains in issue #6.
 - Building art and unsupported unit art remain prototype placeholders.
 - The five SVGs are navigation visual anchors; their full menu/panel behavior is not yet implemented.
