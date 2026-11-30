@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SimGame } from "../src/game.js";
+import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
 
 test("training a villager spends food and creates a player unit", () => {
   const game = new SimGame();
@@ -30,6 +30,16 @@ test("movement target converges toward the destination", () => {
   game.update(0.5);
   assert.ok(unit.x > 8);
   assert.ok(unit.target !== null);
+});
+
+test("unit movement uses the slower walk-animation speed", () => {
+  const game = new SimGame();
+  const unit = game.units[0];
+  const startX = unit.x;
+  unit.target = { x: startX + 4, y: unit.y };
+  game.update(1);
+  assert.equal(UNIT_MOVE_SPEED, 0.85);
+  assert.equal(unit.x - startX, UNIT_MOVE_SPEED);
 });
 
 test("a house increases population capacity", () => {
