@@ -14,6 +14,7 @@ import { getZoomKeyboardAction } from "./controls.js";
 import {
   getIsometricFacingSuffix,
   getPrototypeVisualFamily,
+  getSpriteAnimationFps,
   getSpriteFrameIndex,
   getSpriteSourceRect,
   getUnitSpriteClip,
@@ -305,7 +306,7 @@ function drawUnit(unit) {
     const shadow = imageAt(`${UNIT_ROOT}${clip}/${clip}_Shadow_${direction}.png`);
     const layout = getSpriteSheetLayout(clip);
     const { columns, rows, looping } = layout;
-    const fps = 12;
+    const fps = getSpriteAnimationFps(clip);
 
     if (body.complete && body.naturalWidth && shadow.complete && shadow.naturalWidth
       && body.naturalWidth % columns === 0 && body.naturalHeight % rows === 0
