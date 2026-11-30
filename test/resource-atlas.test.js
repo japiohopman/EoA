@@ -49,12 +49,12 @@ test("rejects a crop outside the resource atlas grid", () => {
 
 test("resource atlas scales down proportionally to fit one navigation row", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
-  const layout = getResourceAtlasLayout(metrics, 500, 48, 5);
-  assert.equal(layout.scale, 0.625);
-  assert.equal(layout.cellWidth, 100);
-  assert.equal(layout.cellHeight, 37.5);
-  assert.equal(layout.atlasWidth, 200);
-  assert.equal(layout.atlasHeight, 112.5);
+  const layout = getResourceAtlasLayout(metrics, 500, 28, 5);
+  assert.ok(Math.abs(layout.scale - (28 / 60)) < 1e-10);
+  assert.ok(Math.abs(layout.cellWidth - (160 * 28 / 60)) < 1e-10);
+  assert.equal(layout.cellHeight, 28);
+  assert.ok(Math.abs(layout.atlasWidth - (320 * 28 / 60)) < 1e-10);
+  assert.ok(Math.abs(layout.atlasHeight - (180 * 28 / 60)) < 1e-10);
   assert.equal(layout.cellWidth / layout.cellHeight, metrics.cellWidth / metrics.cellHeight);
 });
 
@@ -63,14 +63,14 @@ test("resource atlas is never enlarged and respects the available height", () =>
   const wide = getResourceAtlasLayout(metrics, 1200, 100, 5);
   assert.equal(wide.scale, 1);
 
-  const short = getResourceAtlasLayout(metrics, 1200, 30, 5);
-  assert.equal(short.scale, 0.5);
-  assert.equal(short.cellHeight, 30);
+  const short = getResourceAtlasLayout(metrics, 1200, 28, 5);
+  assert.ok(Math.abs(short.scale - (28 / 60)) < 1e-10);
+  assert.equal(short.cellHeight, 28);
 });
 
 test("resource atlas uses horizontal space as the limiting factor on narrow navigation", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
-  const layout = getResourceAtlasLayout(metrics, 250, 48, 5);
+  const layout = getResourceAtlasLayout(metrics, 250, 28, 5);
   assert.equal(layout.scale, 0.3125);
   assert.equal(layout.cellWidth * 5, 250);
 });
