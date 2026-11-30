@@ -113,7 +113,7 @@ export function createLegacySimulation(game, {
       () => {
         game.update(stepSeconds);
         syncLegacyUnitStates(game);
-        processPrototypeAttacks(game, simulation.tick + 1);
+        processPrototypeAttacks(game, simulation.tick);
       }
     ],
     snapshot: (state) => createLegacySimulationSnapshot(game, state.tick, { tickRate, mapSize })
