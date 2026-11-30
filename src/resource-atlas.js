@@ -16,15 +16,43 @@ export function getResourceAtlasMetrics(naturalWidth, naturalHeight) {
   });
 }
 
-export function getResourceAtlasBackgroundPositions(col, row, metrics) {
+export function getResourceAtlasLayout(metrics, availableWidth, maxHeight, itemCount = 5) {
+  if (!metrics || !Number.isFinite(metrics.cellWidth) || !Number.isFinite(metrics.cellHeight)
+    || metrics.cellWidth <= 0 || metrics.cellHeight <= 0) {
+    throw new TypeError("Validated resource atlas metrics are required.");
+  }
+  if (!Number.isFinite(availableWidth) || availableWidth <= 0
+    || !Number.isFinite(maxHeight) || maxHeight <= 0
+    || !Number.isInteger(itemCount) || itemCount <= 0) {
+    throw new RangeError("Available dimensions and item count must be positive.");
+  }
+
+  const widthScale = availableWidth / (metrics.cellWidth * itemCount);
+  const heightScale = maxHeight / metrics.cellHeight;
+  const scale = Math.min(1, widthScale, heightScale);
+
+  return Object.freeze({
+    scale,
+    cellWidth: metrics.cellWidth * scale,
+    cellHeight: metrics.cellHeight * scale,
+    atlasWidth: metrics.sourceWidth * scale,
+    atlasHeight: metrics.sourceHeight * scale,
+    itemCount
+  });
+}
+
+export function getResourceAtlasBackgroundPositions(col, row, metrics, scale = 1) {
   if (!Number.isInteger(col) || col < 0 || col > 1 || !Number.isInteger(row) || row < 0 || row > 2) {
     throw new RangeError("Resource atlas cell must be inside the 2×3 source grid.");
   }
   if (!metrics || !Number.isFinite(metrics.cellWidth) || !Number.isFinite(metrics.cellHeight)) {
     throw new TypeError("Validated resource atlas metrics are required.");
   }
+  if (!Number.isFinite(scale) || scale <= 0 || scale > 1) {
+    throw new RangeError("Resource atlas scale must be greater than zero and at most one.");
+  }
 
-  const source = `${-col * metrics.cellWidth}px ${-row * metrics.cellHeight}px`;
-  const frame = `${-metrics.overlayCol * metrics.cellWidth}px ${-metrics.overlayRow * metrics.cellHeight}px`;
+  const source = `${-col * metrics.cellWidth * scale}px ${-row * metrics.cellHeight * scale}px`;
+  const frame = `${-metrics.overlayCol * metrics.cellWidth * scale}px ${-metrics.overlayRow * metrics.cellHeight * scale}px`;
   return Object.freeze({ source, frame });
 }
