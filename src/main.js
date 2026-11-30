@@ -9,7 +9,7 @@ import {
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { getZoomKeyboardAction } from "./controls.js";
-import { getResourceAtlasBackgroundPositions, getResourceAtlasMetrics } from "./resource-atlas.js";
+import { getResourceAtlasCropPositions, getResourceAtlasMetrics } from "./resource-atlas.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
@@ -23,19 +23,51 @@ function loadResourceAtlas() {
   const atlas = new Image();
   let metrics = null;
 
+  const ensureAtlasLayers = (cell) => {
+    let art = cell.querySelector(".resource-art");
+    if (art) return art;
+
+    art = document.createElement("span");
+    art.className = "resource-art";
+    art.setAttribute("aria-hidden", "true");
+
+    const source = document.createElement("img");
+    source.className = "resource-atlas-layer resource-atlas-source";
+    source.alt = "";
+    source.draggable = false;
+    source.src = atlas.src;
+
+    const frame = document.createElement("img");
+    frame.className = "resource-atlas-layer resource-atlas-frame";
+    frame.alt = "";
+    frame.draggable = false;
+    frame.src = atlas.src;
+
+    art.append(source, frame);
+    cell.insertBefore(art, cell.querySelector("strong"));
+    return art;
+  };
+
+  const positionLayer = (image, left, top, layout) => {
+    image.style.width = `${layout.atlasWidth}px`;
+    image.style.height = `${layout.atlasHeight}px`;
+    image.style.left = `${left}px`;
+    image.style.top = `${top}px`;
+  };
+
   const applyAtlasLayout = () => {
     if (!metrics) return;
 
     const strip = document.querySelector(".resource-strip");
     const nav = document.querySelector("#top-hud");
-    // AoE2's resource counters are a compact strip, not full-height cards.
     const maxHeight = Math.min(28, Math.max(1, nav.clientHeight - 12));
     const layout = getResourceAtlasLayout(metrics, strip.clientWidth, maxHeight, 5);
+    const cells = [...strip.querySelectorAll(".resource-item")];
 
     document.documentElement.style.setProperty("--resource-cell-width", `${layout.cellWidth}px`);
     document.documentElement.style.setProperty("--resource-cell-height", `${layout.cellHeight}px`);
 
-    for (const cell of strip.querySelectorAll(".resource-item")) {
+    for (const cell of cells) {
       const col = Number(cell.dataset.atlasCol);
       const row = Number(cell.dataset.atlasRow);
       if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col > 1 || row < 0 || row > 2) {
@@ -45,15 +77,16 @@ function loadResourceAtlas() {
 
       cell.style.width = `${layout.cellWidth}px`;
       cell.style.height = `${layout.cellHeight}px`;
-      // The shared brown/gold window is drawn above the resource artwork.
-      cell.style.backgroundImage = `url("${atlas.src}"), url("${atlas.src}")`;
-      cell.style.backgroundSize =
-        `${layout.atlasWidth}px ${layout.atlasHeight}px, ${layout.atlasWidth}px ${layout.atlasHeight}px`;
-      const positions = getResourceAtlasBackgroundPositions(col, row, metrics, layout.scale);
-      cell.style.backgroundPosition = `${positions.frame}, ${positions.source}`;
-      cell.style.backgroundRepeat = "no-repeat, no-repeat";
-      cell.style.paddingLeft = `${layout.cellWidth * 0.42}px`;
-      cell.style.paddingRight = `${layout.cellWidth * 0.09}px`;
+      cell.style.overflow = "hidden";
+
+      const art = ensureAtlasLayers(cell);
+      art.style.width = `${layout.cellWidth}px`;
+      art.style.height = `${layout.cellHeight}px`;
+
+      const positions = getResourceAtlasCropPositions(col, row, metrics, layout.scale);
+      const [source, frame] = art.querySelectorAll("img");
+      positionLayer(source, positions.source.left, positions.source.top, layout);
+      positionLayer(frame, positions.frame.left, positions.frame.top, layout);
       cell.querySelector("strong").style.fontSize = `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
     }
   };
@@ -63,6 +96,7 @@ function loadResourceAtlas() {
       metrics = getResourceAtlasMetrics(atlas.naturalWidth, atlas.naturalHeight);
     } catch (error) {
       document.body.classList.add("resource-atlas-fallback");
+      console.error("EoA resource atlas dimensions are invalid:", error);
       addEvent(error.message);
       return;
     }
@@ -80,7 +114,8 @@ function loadResourceAtlas() {
 
   atlas.addEventListener("error", () => {
     document.body.classList.add("resource-atlas-fallback");
-    addEvent("Resource UI-atlas ontbreekt op public/assets/ui/resorce-ui.webp.");
+    console.error("EoA resource atlas failed to load:", atlas.src);
+    addEvent("Resource UI-atlas kon niet worden geladen. Controleer het bestandspad in de console.");
   });
 
   atlas.src = RESOURCE_ATLAS_PATH.href;
