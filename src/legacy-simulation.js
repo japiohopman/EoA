@@ -151,9 +151,6 @@ export function processPrototypeAttacks(game, tick) {
     const dx = target.x - unit.x;
     const dy = target.y - unit.y;
     const distance = Math.hypot(dx, dy);
-    unit.facing = distance > 1e-8
-      ? { x: dx / distance, y: dy / distance }
-      : (unit.facing ?? { x: 0, y: -1 });
 
     const approach = unit.attackApproach ?? {
       x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
@@ -170,6 +167,11 @@ export function processPrototypeAttacks(game, tick) {
     }
 
     unit.target = null;
+    // While approaching, facing follows actual movement in SimGame.update().
+    // Only switch to the target direction once the unit is stationary and attacking.
+    unit.facing = distance > 1e-8
+      ? { x: dx / distance, y: dy / distance }
+      : (unit.facing ?? { x: 0, y: -1 });
     if (unit.attackStartedTick === null || tick >= unit.attackNextTick) {
       unit.activity = "Attacking";
       unit.attackStartedTick = tick;
