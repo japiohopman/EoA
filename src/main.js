@@ -65,14 +65,14 @@ function loadResourceAtlas() {
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
 
-    // Frame cell six is the panel/background. Draw it first, then the
-    // resource artwork so its icon remains visible in the framed window.
+    // Draw the resource artwork first, then cell six as a transparent
+    // decorative frame over it. Its transparent centre reveals the icon.
     context.drawImage(
-      atlas, rects.frame.x, rects.frame.y, rects.frame.width, rects.frame.height,
+      atlas, rects.resource.x, rects.resource.y, rects.resource.width, rects.resource.height,
       0, 0, pixelWidth, pixelHeight
     );
     context.drawImage(
-      atlas, rects.resource.x, rects.resource.y, rects.resource.width, rects.resource.height,
+      atlas, rects.frame.x, rects.frame.y, rects.frame.width, rects.frame.height,
       0, 0, pixelWidth, pixelHeight
     );
 
