@@ -1,16 +1,23 @@
 import { createFixedTickSimulation } from "./core/simulation/fixed-tick-simulation.js";
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
+import { getPrototypeVisualFamily } from "./unit-sprites.js";
 
 export function syncLegacyUnitStates(game) {
   for (const unit of game.units) {
-    if (unit.hp <= 0) {
+    if (unit.lifeState === "Dying" || unit.hp <= 0) {
       unit.lifeState = "Dying";
       unit.activity = "Idle";
       unit.order = null;
+      unit.target = null;
+      unit.resource = null;
       continue;
     }
 
     unit.lifeState = "Alive";
+    if (unit.attackTargetId) {
+      // The fixed-tick combat system owns this activity.
+      continue;
+    }
     if (unit.resource) {
       const node = game.resourceNodes.find((candidate) => candidate.type === unit.resource);
       const atNode = node && Math.hypot(node.x - unit.x, node.y - unit.y) < 0.8;
@@ -68,10 +75,14 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
     return { accepted: true };
   }
 
+  if (command.type === "AttackUnits") return applyAttackCommand(game, envelope);
+
   if (command.type === "StopUnits") {
     for (const unit of selection.units) {
       unit.target = null;
       unit.resource = null;
+      unit.attackTargetId = null;
+      unit.attackStartedTick = null;
       unit.order = null;
       unit.activity = "Idle";
       unit.lifeState = "Alive";
@@ -102,6 +113,7 @@ export function createLegacySimulation(game, {
       () => {
         game.update(stepSeconds);
         syncLegacyUnitStates(game);
+        processPrototypeAttacks(game, simulation.tick + 1);
       }
     ],
     snapshot: (state) => createLegacySimulationSnapshot(game, state.tick, { tickRate, mapSize })
@@ -156,7 +168,14 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
         } : null
       } : {}),
       ...(Object.hasOwn(entity, "activity") ? { activity: entity.activity } : {}),
-      ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {})
+      ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
+      ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
+      ...(Object.hasOwn(entity, "attackStartedTick") ? { attackStartedTick: entity.attackStartedTick } : {}),
+      ...(Object.hasOwn(entity, "attackImpactTick") ? { attackImpactTick: entity.attackImpactTick } : {}),
+      ...(Object.hasOwn(entity, "attackNextTick") ? { attackNextTick: entity.attackNextTick } : {}),
+      ...(Object.hasOwn(entity, "attackImpactApplied") ? { attackImpactApplied: entity.attackImpactApplied } : {}),
+      ...(Object.hasOwn(entity, "deathStartedTick") ? { deathStartedTick: entity.deathStartedTick } : {}),
+      ...(Object.hasOwn(entity, "facing") ? { facing: entity.facing ? { ...entity.facing } : null } : {})
     }));
 
   const orderedResources = (resources) => Object.fromEntries(
