@@ -80,7 +80,7 @@ Gold and Stone are deferred until 0.1 includes meaningful units, buildings or te
 
 ### Core commands and systems
 
-- Select an owned unit; support single selection and basic drag selection.
+- Support single-unit selection only for the basic 0.1 control path. Box selection, multi-selection and control groups are deferred to the expanded controls issue (#26).
 - Issue move and gather orders with familiar point-and-command interaction.
 - Return carried resources and deposit them at a valid drop-off.
 - Place House/Barracks footprints and assign Villagers to build.
