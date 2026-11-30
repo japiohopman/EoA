@@ -153,3 +153,42 @@ The owner confirmed the intended art workflow for both units and terrain: use th
 - The sample assets currently live below `public/assets/`; because public assets may be served or copied into a build, isolate or exclude reference-only source files from distributable builds before any public release.
 - Record the source, creator, stated license, attribution and the fact that the files were used as paint-over references.
 - A full redraw is the chosen artistic workflow, but is not by itself a legal clearance. Issue #6 must verify whether the source terms permit this reference/paint-over method and distribution of the resulting artwork. Do not claim rights have been cleared until that review is complete.
+
+
+## Runtime sprite preview and larger exploration viewport — 2026-11-30
+
+The first live renderer slice now uses the existing Idle/Walk sprite sheets rather than drawing a single frozen frame:
+- Idle: 4×4, 16 frames; Walk Forward: 6×4, 24 frames.
+- All Body/Shadow pairs and 16 direction suffixes are used for Unarmed, Bow and Sword.
+- Animation is presentation-only at 12 FPS, matching the Art Lab's selected preview default; it does not advance or mutate simulation state.
+- While a unit moves, its world-space target vector selects the nearest one of the 16 directional sheet files. The last facing is retained in client presentation state while idle.
+- The legacy prototype's Villager uses Unarmed. Existing legacy `spearman` entities use Sword for the player's sample and Bow for the enemy sample **only as render-only stand-ins to inspect both art families**. This mapping does not approve Spearman, Bow or Sword as the 0.1 gameplay roster and does not change game rules.
+- The renderer preview map is enlarged from 28×28 to 64×64 tiles. The initial viewport starts at the player Town Center with a 1.15 gameplay zoom; pressing `0` remains an explicit full-map overview. The complete map is not fitted into the viewport during normal startup.
+- Terrain rendering culls off-screen tiles. Camera zoom is presentation state; later Fog of War visibility/exploration must be computed in logical world/map coordinates and must not change when zooming or panning.
+
+This remains a prototype rendering slice. The 64×64 map is a smoke-test world size, not the final 0.1 scenario dimensions; the starting scenario, unit roster, vision radii and gameplay values remain separate decisions.
+
+
+## Sprite-sheet availability versus live-game integration — 2026-11-30
+
+**Important distinction:** the sprite sheets have not been deleted. They remain present in both `main` and the PR #33 feature branch. Each of the eleven reviewed clip folders contains 32 images: Body and Shadow for all 16 directions.
+
+| Clip family | Grid / frames | Asset status | Live-game status on the PR #33 branch |
+|---|---:|---|---|
+| Idle Unarmed | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired and animated |
+| Walk Forward Unarmed | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired and animated |
+| Idle Bow | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
+| Walk Forward Bow | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
+| Idle Sword | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
+| Walk Forward Sword | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
+| Attack Bow | 6×4 / 24 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game state** |
+| Attack Sword (melee presentation) | 6×4 / 24 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game state** |
+| Death Bow | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
+| Death Sword | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
+| Death Unarmed / Villager | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
+
+The Art Lab can preview Idle, Walk, Attack and Death independently, in all 16 directions. That proves the assets can be previewed; it does not mean the live game has those behavior states connected.
+
+The current PR #33 renderer selects only Idle and Walk based on whether a prototype unit has a movement target. It does not choose Attack or Death. The legacy `SimGame` currently applies nearby damage directly during `updateCombat()`; it has no authoritative `Attacking`, `Dying` or `Dead` state fields yet. It also has no real ranged projectile/travel implementation. Therefore the Attack sheets are visual attack clips, not proof that arrows/projectiles are implemented.
+
+**Required next integration:** once the simulation/command architecture in issue #5 / PR #32 is reviewed and the combat contract in issue #18 is ready, the animation controller must map authoritative activity to Idle, Walk and Attack clips, and the authoritative life state to the one-shot Death clip. Attack timing/damage and death cleanup remain simulation-owned; animation never causes damage or decides when a unit dies.

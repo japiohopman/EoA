@@ -64,7 +64,7 @@ test("checks all 16 transition files and resolves mixed-corner masks", () => {
   }
 });
 test("demo map uses only supported two-terrain transitions", () => {
-  const size = 28;
+  const size = 64;
   const corners = createDemoCornerMap(size);
   const cells = buildTerrainCells({
     size_192: {
@@ -102,9 +102,9 @@ test("demo terrain and nature props resolve to real repository assets", async ()
   const manifestUrl = new URL("../public/assets/isometric-terrain-nature-tiles/manifest.json", import.meta.url);
   const assetRoot = new URL("../public/assets/isometric-terrain-nature-tiles/", import.meta.url);
   const realManifest = JSON.parse(await readFile(manifestUrl, "utf8"));
-  const cells = buildTerrainCells(realManifest, createDemoCornerMap(28), 28, "size_192");
+  const cells = buildTerrainCells(realManifest, createDemoCornerMap(64), 64, "size_192");
 
-  assert.equal(cells.length, 28 * 28);
+  assert.equal(cells.length, 64 * 64);
   for (const cell of cells) await access(new URL(cell.file, assetRoot));
 
   for (const entry of Object.values(realManifest.size_192.nature.summer)) {
