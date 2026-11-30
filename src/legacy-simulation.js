@@ -38,10 +38,13 @@ export function syncLegacyUnitStates(game) {
       unit.activity = atNode && !unit.target ? "Gathering" : unit.target ? "Moving" : "Gathering";
       unit.order = { type: "Gather", resourceType: unit.resource, targetNodeId: node?.id ?? null };
     } else if (unit.target) {
+      const finalPoint = Array.isArray(unit.path) && unit.path.length > 0
+        ? unit.path[unit.path.length - 1]
+        : unit.target;
       unit.activity = "Moving";
       unit.order = {
         type: "Move",
-        destination: { x: unit.target.x, y: unit.target.y }
+        destination: { x: finalPoint.x, y: finalPoint.y }
       };
     } else {
       unit.activity = "Idle";
