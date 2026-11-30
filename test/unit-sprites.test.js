@@ -6,6 +6,7 @@ import {
   getFacingSuffix,
   getPrototypeVisualFamily,
   getSpriteFrameIndex,
+  getSpriteSheetLayout,
   getSpriteSourceRect,
   getUnitSpriteClip
 } from "../src/unit-sprites.js";
@@ -96,4 +97,22 @@ test("64x64 exploration map contains 4096 terrain cells and a 65x65 corner grid"
  assert.equal(corners.length,65);
  assert.equal(corners.every(row=>row.length===65),true);
  assert.equal(buildTerrainCells({size_192:{tiles:{grass:["grass.png"]},transitions:{}}},corners,size).length,4096);
+});
+
+test("Attack and Death states select their existing one-shot sprite sheets",()=>{
+ assert.equal(getUnitSpriteClip("Sword","Attacking"),"Attack_Sword");
+ assert.equal(getUnitSpriteClip("Bow","Attacking"),"Attack_Bow");
+ assert.equal(getUnitSpriteClip("Unarmed","Attacking"),null);
+ assert.equal(getUnitSpriteClip("Sword","Dying"),"Death_Sword");
+ assert.equal(getUnitSpriteClip("Bow","Dying"),"Death_Bow");
+ assert.equal(getUnitSpriteClip("Unarmed","Dying"),"Death_Unarmed");
+ assert.deepEqual(getSpriteSheetLayout("Attack_Sword"),{columns:6,rows:4,looping:false});
+ assert.deepEqual(getSpriteSheetLayout("Death_Bow"),{columns:6,rows:5,looping:false});
+});
+
+test("Attack and Death clips stop on their final frame instead of looping",()=>{
+ assert.equal(getSpriteFrameIndex(0,12,6,4,false),0);
+ assert.equal(getSpriteFrameIndex(1000/12,12,6,4,false),1);
+ assert.equal(getSpriteFrameIndex(5000,12,6,4,false),23);
+ assert.equal(getSpriteFrameIndex(8000,12,6,5,false),29);
 });
