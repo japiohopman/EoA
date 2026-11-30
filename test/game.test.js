@@ -39,7 +39,7 @@ test("unit movement uses the slower walk-animation speed", () => {
   unit.target = { x: startX + 4, y: unit.y };
   game.update(1);
   assert.equal(UNIT_MOVE_SPEED, 0.85);
-  assert.equal(unit.x - startX, UNIT_MOVE_SPEED);
+  assert.ok(Math.abs((unit.x - startX) - UNIT_MOVE_SPEED) < 1e-10);
 });
 
 test("a house increases population capacity", () => {
