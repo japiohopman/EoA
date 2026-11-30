@@ -75,3 +75,12 @@ test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
   assert.equal(playerTownCenter.hp,400);
   assert.equal(game.status,"playing");
 });
+
+test("recruiting units does not place multiple units on the same spawn cell",()=>{
+  const game=new SimGame();
+  const first=game.train("villager");
+  const second=game.train("villager");
+  assert.ok(first&&second);
+  assert.notDeepEqual({x:first.x,y:first.y},{x:second.x,y:second.y});
+  assert.ok(Math.hypot(first.x-second.x,first.y-second.y)>=0.7);
+});
