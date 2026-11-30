@@ -76,3 +76,15 @@ This selection rectangle and keyboard zoom are part of the initial player-contro
 - Put five matching SVG navigation icons on the right. From the right edge moving left: Menu, Diplomacy, Chat, Technology Tree, Objectives. Their SVG source files live in `public/assets/UI/nav/`.
 - The navigation icons in this slice are visual menu anchors; their full panel behavior is tracked separately and is not implied complete by adding the icon artwork.
 - The actual WebP atlas is present in the branch at `public/assets/ui/resorce-ui.webp`; the runtime loader must use this exact case-sensitive path and derive cell width/height from the image.
+
+
+## Resource cell compositing correction — 2026-11-30
+
+The checked-in WebP atlas is 1024×762 px: 512×254 px per cell. The resource slots are compactly scaled to a maximum 28 px cell height with the original 2:1-ish aspect ratio preserved.
+
+Render each slot in one clipped canvas at device-pixel ratio:
+1. Draw atlas cell (1,2), the common brown/gold window panel, as the background.
+2. Draw the resource's own atlas cell over that panel (Wood 0,0; Food 0,1; Gold 0,2; Stone 1,0; Units 1,1). This keeps the icon visible even where the panel centre is opaque.
+3. Render the quantity as live HTML text above the canvas, right-aligned in the blank part of the panel.
+
+Do not draw the full atlas as two positioned `img` layers, and do not put the shared frame image above the resource artwork. That previous layering could obscure the icons. The canvas uses exact source rectangles and preserves image proportions.
