@@ -12,7 +12,7 @@ import {
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { getZoomKeyboardAction } from "./controls.js";
 import {
-  getFacingSuffix,
+  getIsometricFacingSuffix,
   getPrototypeVisualFamily,
   getSpriteFrameIndex,
   getSpriteSourceRect,
@@ -292,12 +292,12 @@ function drawUnit(unit) {
 
   if (clip) {
     if (unit.facing && Number.isFinite(unit.facing.x) && Number.isFinite(unit.facing.y)) {
-      state.unitFacing.set(unit.id, getFacingSuffix(unit.facing.x, unit.facing.y));
+      state.unitFacing.set(unit.id, getIsometricFacingSuffix(unit.facing.x, unit.facing.y));
     } else if (moving && unit.target) {
-      state.unitFacing.set(unit.id, getFacingSuffix(unit.target.x - unit.x, unit.target.y - unit.y));
+      state.unitFacing.set(unit.id, getIsometricFacingSuffix(unit.target.x - unit.x, unit.target.y - unit.y));
     } else if (unit.attackTargetId) {
       const target = game.units.find((candidate) => candidate.id === unit.attackTargetId);
-      if (target) state.unitFacing.set(unit.id, getFacingSuffix(target.x - unit.x, target.y - unit.y));
+      if (target) state.unitFacing.set(unit.id, getIsometricFacingSuffix(target.x - unit.x, target.y - unit.y));
     }
 
     const direction = state.unitFacing.get(unit.id) ?? "000";
@@ -332,11 +332,7 @@ function drawUnit(unit) {
         body, source.x, source.y, source.width, source.height,
         x, y, drawWidth, drawHeight
       );
-    } else {
-      drawFallbackUnit(unit, point);
     }
-  } else {
-    drawFallbackUnit(unit, point);
   }
 
   if (selected) {
@@ -355,16 +351,6 @@ function drawUnit(unit) {
     gameContext.fillRect(point.x - barWidth / 2, point.y - 27 * state.zoom, barWidth * unit.hp / unit.maxHp, 3);
   }
 }
-function drawFallbackUnit(unit, point) {
-  const s = state.zoom;
-  gameContext.fillStyle = unit.team === "player" ? "#65b8dc" : "#d16d5d";
-  gameContext.beginPath();
-  gameContext.arc(point.x, point.y - 5 * s, 7 * s, 0, Math.PI * 2);
-  gameContext.fill();
-  gameContext.fillStyle = "#26333b";
-  gameContext.fillRect(point.x - 4 * s, point.y, 8 * s, 12 * s);
-}
-
 function drawWorldObjects() {
   const objects = [
     ...naturePlacements.map(([name, x, y]) => ({ kind: "nature", name, x, y })),
