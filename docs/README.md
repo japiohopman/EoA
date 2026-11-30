@@ -34,3 +34,9 @@ As additional decisions are approved, record their final form in dedicated docum
 - Mark observed facts, derived conclusions, external assumptions, EoA decisions and unknowns distinctly.
 - Include source/version/context for external research and asset origin/license information for every proposed asset.
 - Update the roadmap when milestone scope or dependencies change; do not duplicate full issue acceptance criteria in the roadmap.
+
+
+## Architecture proposals pending review
+
+- [Architecture overview](architecture/overview.md) — proposed module boundaries, state ownership, command flow, tick contract and incremental migration.
+- [ADR 0002 — simulation, command and presentation boundaries](decisions/0002-simulation-boundaries.md) — proposal for issue #5; not accepted until owner review.
