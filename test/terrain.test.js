@@ -38,7 +38,6 @@ test("corner mask uses NW, NE, SE, SW bit weights", () => {
 test("resolves all 16 masks to the matching manifest file", () => {
   for (let mask = 0; mask < 16; mask += 1) {
     const corners = [8, 4, 2, 1].map((bit) => (mask & bit) ? "dirt" : "grass");
-    const cornerMap = [corners.slice(0, 2), corners.slice(3, 1, -1)];
     const cell = [
       [corners[0], corners[1]],
       [corners[3], corners[2]]
@@ -46,7 +45,6 @@ test("resolves all 16 masks to the matching manifest file", () => {
     const result = resolveTerrainTile(manifest, cell, 0, 0);
     assert.equal(result.mask, mask);
     assert.equal(result.file, `grass-dirt-${String(mask).padStart(2, "0")}.png`);
-    void cornerMap;
   }
 });
 
