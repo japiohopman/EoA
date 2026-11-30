@@ -186,6 +186,11 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
 
     for (const unit of selection.units) {
       unit.resource = null;
+      unit.attackTargetId = null;
+      unit.attackStartedTick = null;
+      unit.attackImpactTick = null;
+      unit.attackNextTick = 0;
+      unit.attackImpactApplied = false;
       game.setMoveTarget(unit.id, destination.x, destination.y);
       unit.order = { type: "Move", destination: { x: destination.x, y: destination.y } };
       unit.activity = "Moving";
@@ -202,6 +207,9 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       unit.resource = null;
       unit.attackTargetId = null;
       unit.attackStartedTick = null;
+      unit.attackImpactTick = null;
+      unit.attackNextTick = 0;
+      unit.attackImpactApplied = false;
       unit.order = null;
       unit.activity = "Idle";
       unit.lifeState = "Alive";
