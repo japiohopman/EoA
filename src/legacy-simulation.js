@@ -104,7 +104,7 @@ export function createLegacySimulation(game, {
         syncLegacyUnitStates(game);
       }
     ],
-    snapshot: (state) => createLegacySimulationSnapshot(game, state.tick)
+    snapshot: (state) => createLegacySimulationSnapshot(game, state.tick, { tickRate, mapSize })
   });
 
   function enqueuePlayerCommand(type, fields) {
@@ -136,7 +136,7 @@ export function createLegacySimulation(game, {
   });
 }
 
-export function createLegacySimulationSnapshot(game, tick) {
+export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapSize = 64 } = {}) {
   const orderEntities = (entities) => [...entities]
     .sort((a, b) => a.id - b.id)
     .map((entity) => ({
@@ -165,6 +165,8 @@ export function createLegacySimulationSnapshot(game, tick) {
 
   return {
     tick,
+    configuration: { tickRate, mapSize },
+    time: game.time,
     status: game.status,
     resources: orderedResources(game.resources),
     enemyResources: orderedResources(game.enemyResources),
@@ -174,6 +176,7 @@ export function createLegacySimulationSnapshot(game, tick) {
       id: node.id, type: node.type, x: node.x, y: node.y, amount: node.amount
     })),
     nextEntityId: game.nextId,
+    populationLimit: game.populationLimit,
     aiTimer: game.aiTimer,
     aiPhase: game.aiPhase
   };
