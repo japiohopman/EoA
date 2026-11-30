@@ -164,9 +164,9 @@ export class SimGame {
       if (unit.formationMove) {
         const movement = unit.formationMove;
         movement.elapsedTicks += 1;
-        const progress = Math.min(1, movement.elapsedTicks / movement.totalTicks);
 
         if (movement.phase === "assemble") {
+          const progress = Math.min(1, movement.elapsedTicks / movement.totalTicks);
           const slotX = movement.center.x + movement.offset.x;
           const slotY = movement.center.y + movement.offset.y;
           unit.x = movement.start.x + (slotX - movement.start.x) * progress;
@@ -177,13 +177,26 @@ export class SimGame {
             movement.totalTicks = movement.travelTicks;
           }
         } else {
-          const centerX = movement.center.x
-            + (movement.destination.x - movement.center.x) * progress;
-          const centerY = movement.center.y
-            + (movement.destination.y - movement.center.y) * progress;
-          unit.x = centerX + movement.offset.x;
-          unit.y = centerY + movement.offset.y;
-          if (progress >= 1) {
+          const waypoint = movement.route?.[movement.routeIndex ?? 0];
+          if (waypoint) {
+            const dx = waypoint.x - movement.center.x;
+            const dy = waypoint.y - movement.center.y;
+            const distance = Math.hypot(dx, dy);
+            const step = UNIT_MOVE_SPEED * dt;
+            if (distance <= step || distance < 1e-8) {
+              movement.center = { x: waypoint.x, y: waypoint.y };
+              movement.routeIndex = (movement.routeIndex ?? 0) + 1;
+            } else {
+              movement.center = {
+                x: movement.center.x + (dx / distance) * step,
+                y: movement.center.y + (dy / distance) * step
+              };
+            }
+            unit.x = movement.center.x + movement.offset.x;
+            unit.y = movement.center.y + movement.offset.y;
+          }
+
+          if (!waypoint || (movement.routeIndex ?? 0) >= (movement.route?.length ?? 0)) {
             unit.x = movement.destination.x + movement.offset.x;
             unit.y = movement.destination.y + movement.offset.y;
             unit.formationMove = null;
@@ -196,11 +209,29 @@ export class SimGame {
         const dy = target.y - unit.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 0.08) {
-          unit.target = null;
+          if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
+            unit.target = { ...unit.path[unit.pathIndex] };
+            unit.pathIndex += 1;
+          } else {
+            unit.target = null;
+            unit.path = null;
+            unit.pathIndex = 0;
+          }
         } else {
           const speed = UNIT_MOVE_SPEED * dt;
-          unit.x += dx / distance * Math.min(speed, distance);
-          unit.y += dy / distance * Math.min(speed, distance);
+          const step = Math.min(speed, distance);
+          unit.x += dx / distance * step;
+          unit.y += dy / distance * step;
+          if (step >= distance - 1e-8) {
+            if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
+              unit.target = { ...unit.path[unit.pathIndex] };
+              unit.pathIndex += 1;
+            } else {
+              unit.target = null;
+              unit.path = null;
+              unit.pathIndex = 0;
+            }
+          }
         }
       }
 
