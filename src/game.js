@@ -7,9 +7,10 @@ export class SimGame {
     this.units = [
       { id: 1, type: "villager", x: 8, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
       { id: 2, type: "villager", x: 9, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
-      { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null },
-      { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null },
-      { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null }
+      { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword" },
+      { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow" },
+      { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword" },
+      { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow" }
     ];
     this.buildings = [
       { id: 10, type: "town-center", x: 10, y: 10, hp: 400, maxHp: 400, team: "player" },
