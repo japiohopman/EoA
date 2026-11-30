@@ -13,12 +13,16 @@ function practiceGame(units, buildings = []) {
     resource: null,
     ...unit
   }));
-  game.buildings = buildings.map((building) => ({
-    hp: 180,
-    maxHp: 180,
-    team: "neutral",
-    ...building
-  }));
+  game.buildings = [
+    { id: 100, type: "town-center", x: 2, y: 2, hp: 400, maxHp: 400, team: "player" },
+    { id: 101, type: "town-center", x: 60, y: 60, hp: 400, maxHp: 400, team: "enemy" },
+    ...buildings.map((building) => ({
+      hp: 180,
+      maxHp: 180,
+      team: "neutral",
+      ...building
+    }))
+  ];
   game.resourceNodes = [];
   return game;
 }
@@ -110,4 +114,32 @@ test("a military formation follows one shared obstacle-aware route without stack
 
   assert.ok(game.units.every((unit) => unit.formationMove === null));
   assert.ok(Math.hypot(game.units[0].x - game.units[1].x, game.units[0].y - game.units[1].y) > 0.5);
+});
+
+
+test("MoveUnits rejects an unreachable destination without changing any selected unit", () => {
+  const fullWall = Array.from({ length: 64 }, (_, y) => ({
+    id: 200 + y,
+    type: "house",
+    x: 20,
+    y
+  }));
+  const game = practiceGame(
+    [{ id: 1, type: "villager", x: 10, y: 20 }],
+    fullWall
+  );
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 40, y: 20 }
+  });
+
+  assert.equal(result.accepted, true);
+  simulation.step();
+  const unit = game.units[0];
+  assert.equal(unit.target, null);
+  assert.equal(unit.path, null);
+  assert.equal(unit.formationMove, null);
+  assert.equal(unit.activity, "Idle");
+  assert.match(simulation.getSnapshot().units[0].order ?? "", /./);
 });
