@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
 import {
   getFacingSuffix,
   getPrototypeVisualFamily,
@@ -59,4 +60,39 @@ test("sprite frames are cropped by the declared sheet grid", () => {
 test("sprite source rect rejects mismatched image dimensions and frames", () => {
   assert.throws(()=>getSpriteSourceRect(721,720,4,4,0),/grid/);
   assert.throws(()=>getSpriteSourceRect(720,720,4,4,16),/grid/);
+});
+
+const directionSuffixes=["000","022","045","067","090","112","135","157","180","202","225","247","270","292","315","337"];
+const unitAssetRoot=new URL("../public/assets/x180p_unit_hero/",import.meta.url);
+
+test("Idle and Walk Body/Shadow sheets exist for all three visual families and 16 directions",async()=>{
+ for(const clip of [{"folder":"Idle_Unarmed","clip":"Idle_Unarmed","cols":4,"rows":4},{"folder":"WalkForward_Unarmed","clip":"WalkForward_Unarmed","cols":6,"rows":4},{"folder":"Idle_Bow","clip":"Idle_Bow","cols":4,"rows":4},{"folder":"WalkForward_Bow","clip":"WalkForward_Bow","cols":6,"rows":4},{"folder":"Idle_Sword","clip":"Idle_Sword","cols":4,"rows":4},{"folder":"WalkForward_Sword","clip":"WalkForward_Sword","cols":6,"rows":4}]){
+  for(const angle of directionSuffixes){
+   for(const layer of ["Body","Shadow"]){
+    await access(new URL(`${clip.folder}/${clip.clip}_${layer}_${angle}.png`,unitAssetRoot));
+   }
+  }
+ }
+});
+
+test("Idle and Walk sheets match the declared frame grids for Body and Shadow",async()=>{
+ for(const clip of [{"folder":"Idle_Unarmed","clip":"Idle_Unarmed","cols":4,"rows":4},{"folder":"WalkForward_Unarmed","clip":"WalkForward_Unarmed","cols":6,"rows":4},{"folder":"Idle_Bow","clip":"Idle_Bow","cols":4,"rows":4},{"folder":"WalkForward_Bow","clip":"WalkForward_Bow","cols":6,"rows":4},{"folder":"Idle_Sword","clip":"Idle_Sword","cols":4,"rows":4},{"folder":"WalkForward_Sword","clip":"WalkForward_Sword","cols":6,"rows":4}]){
+  const expectedWidth=clip.cols*180;
+  const expectedHeight=clip.rows*180;
+  for(const layer of ["Body","Shadow"]){
+   const path=new URL(`${clip.folder}/${clip.clip}_${layer}_000.png`,unitAssetRoot);
+   const bytes=await readFile(path);
+   assert.equal(bytes.toString("ascii",1,4),"PNG");
+   assert.deepEqual({width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)},
+     {width:expectedWidth,height:expectedHeight},`${clip.clip} ${layer} grid`);
+  }
+ }
+});
+
+test("64x64 exploration map contains 4096 terrain cells and a 65x65 corner grid",()=>{
+ const size=64;
+ const corners=Array.from({length:size+1},()=>Array.from({length:size+1},()=>"grass"));
+ assert.equal(corners.length,65);
+ assert.equal(corners.every(row=>row.length===65),true);
+ assert.equal(buildTerrainCells({size_192:{tiles:{grass:["grass.png"]},transitions:{}}},corners,size).length,4096);
 });
