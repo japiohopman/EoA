@@ -13,8 +13,8 @@
 - Nature props placed by manifest `foot` pivots and depth-sorted with world objects.
 - Player-start camera focus at zoom 1.15, explicit full-map overview with `0`, WASD/arrow-key pan, mouse-wheel/keyboard zoom (`+` / `=`, `-`) and minimap click-to-pan. Off-screen terrain tiles are culled.
 - Click selection of one owned unit/building and drag-box selection of multiple owned units; enemy units are excluded. Selected groups can receive right-click move orders.
-- Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets rendered as 12 FPS presentation animation, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
-- Unit movement uses a shared prototype speed of 0.40 world tiles per second, down from 2.2, so the 12 FPS walk animation no longer slides ahead of the unit's motion. Formation assembly and travel use the same speed.
+- Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets use 12 FPS for Idle and 16 FPS for Walk, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
+- Unit movement uses a shared prototype speed of 0.40 world tiles per second, down from 2.2. Formation assembly and travel use the same speed. The Walk cycle plays at 16 FPS while Idle, Attack and Death remain at 12 FPS; movement speed is unchanged.
 - Sprite facing is calculated from the 2:1 isometric screen projection before selecting a directional sheet; screen-east and screen-west clicks therefore select east/west-facing sprites rather than logical-grid diagonals.
 - While moving, the unit's facing vector is refreshed from its actual position delta every simulation tick. Formation assembly and attack approach therefore cannot keep an outdated direction; attack-facing only takes over after the unit reaches range and enters Attacking.
 - A new Move command cancels the previous attack state and resets its approach/timing fields; after reaching the destination, the unit returns to Idle. Stop also clears the active intent.
