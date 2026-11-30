@@ -9,6 +9,7 @@ import {
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { getZoomKeyboardAction } from "./controls.js";
+import { getResourceAtlasBackgroundPositions, getResourceAtlasMetrics } from "./resource-atlas.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
@@ -18,19 +19,19 @@ const game = new SimGame();
 
 
 const RESOURCE_ATLAS_PATH = new URL("../public/assets/UI/resorce-ui.webp", import.meta.url);
-const RESOURCE_ATLAS_OVERLAY = Object.freeze({ col: 1, row: 2 });
-
 function loadResourceAtlas() {
   const atlas = new Image();
   atlas.addEventListener("load", () => {
-    if (atlas.naturalWidth % 2 !== 0 || atlas.naturalHeight % 3 !== 0) {
+    let metrics;
+    try {
+      metrics = getResourceAtlasMetrics(atlas.naturalWidth, atlas.naturalHeight);
+    } catch (error) {
       document.body.classList.add("resource-atlas-fallback");
-      addEvent("Resource UI-atlas heeft geen exact raster van 2 kolommen × 3 rijen.");
+      addEvent(error.message);
       return;
     }
 
-    const cellWidth = atlas.naturalWidth / 2;
-    const cellHeight = atlas.naturalHeight / 3;
+    const { cellWidth, cellHeight } = metrics;
     document.documentElement.style.setProperty("--resource-cell-width", `${cellWidth}px`);
     document.documentElement.style.setProperty("--resource-cell-height", `${cellHeight}px`);
 
@@ -46,8 +47,8 @@ function loadResourceAtlas() {
       cell.style.height = `${cellHeight}px`;
       cell.style.backgroundImage = `url("${atlas.src}"), url("${atlas.src}")`;
       cell.style.backgroundSize = `${atlas.naturalWidth}px ${atlas.naturalHeight}px, ${atlas.naturalWidth}px ${atlas.naturalHeight}px`;
-      cell.style.backgroundPosition =
-        `${-col * cellWidth}px ${-row * cellHeight}px, ${-RESOURCE_ATLAS_OVERLAY.col * cellWidth}px ${-RESOURCE_ATLAS_OVERLAY.row * cellHeight}px`;
+      const positions = getResourceAtlasBackgroundPositions(col, row, metrics);
+      cell.style.backgroundPosition = `${positions.source}, ${positions.frame}`;
       cell.style.backgroundRepeat = "no-repeat, no-repeat";
     }
 
