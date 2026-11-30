@@ -1,4 +1,6 @@
 import { SimGame } from "./game.js";
+import { createLegacySimulation } from "./legacy-simulation.js";
+import { createFixedTickAccumulator } from "./client/fixed-tick-accumulator.js";
 import {
   buildTerrainCells,
   createDemoCornerMap,
@@ -29,6 +31,15 @@ const UNIT_ROOT = "./public/assets/x180p_unit_hero/";
 const MAP_SIZE = 64;
 const DEFAULT_GAMEPLAY_ZOOM = 1.15;
 const START_CAMERA = Object.freeze({ x: 10, y: 10 });
+const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: MAP_SIZE });
+const tickAccumulator = createFixedTickAccumulator(() => {
+  const result = simulation.step();
+  for (const commandResult of result.commandResults) {
+    if (!commandResult.accepted) {
+      addEvent(`Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
+    }
+  }
+}, { tickRate: simulation.tickRate, maxFrameDeltaMs: 250, maxTicksPerFrame: 5 });
 const cornerMap = createDemoCornerMap(MAP_SIZE);
 const camera = { ...START_CAMERA };
 const state = {
@@ -272,7 +283,7 @@ function drawUnit(unit) {
   const point = worldPoint(unit.x, unit.y);
   const selected = unit.team === "player" && state.selectedIds.includes(unit.id);
   const family = getPrototypeVisualFamily(unit);
-  const moving = Boolean(unit.target && Math.hypot(unit.target.x - unit.x, unit.target.y - unit.y) > 0.08);
+  const moving = unit.activity === "Moving";
   const clip = family ? getUnitSpriteClip(family, moving) : null;
 
   if (clip) {
@@ -480,6 +491,12 @@ function renderEvents() {
   }
 }
 
+function dispatchPlayerCommand(type, fields) {
+  const result = simulation.enqueuePlayerCommand(type, fields);
+  if (!result.accepted) addEvent(`Opdracht ${type} niet in wachtrij geplaatst: ${result.reason}`);
+  return result.accepted;
+}
+
 function commandButton(label, callback, secondary = false) {
   const button = document.createElement("button");
   button.type = "button";
@@ -509,11 +526,12 @@ function renderInteractionPanel() {
   if (selected.length > 1) {
     info.innerHTML = `<strong>${selected.length} eenheden geselecteerd</strong><span data-selection-status>Rechtsklik op de kaart om de groep te verplaatsen.</span>`;
     commandButton("Stop opdracht", () => {
-      for (const id of state.selectedIds) {
-        const unit = game.units.find((candidate) => candidate.id === id);
-        if (unit) { unit.target = null; unit.resource = null; }
+      const unitIds = state.selectedIds.filter((id) =>
+        game.units.some((unit) => unit.id === id && unit.team === "player")
+      );
+      if (dispatchPlayerCommand("StopUnits", { unitIds })) {
+        addEvent("Stopopdracht in wachtrij geplaatst.");
       }
-      addEvent("Opdrachten gestopt voor geselecteerde eenheden.");
     }, true);
     return;
   }
@@ -549,12 +567,11 @@ function renderInteractionPanel() {
       });
     }
     commandButton("Stop", () => {
-      entity.target = null;
-      entity.resource = null;
       state.gatherMode = null;
       state.buildMode = null;
-      setMapHint("Opdracht gestopt.");
-      addEvent(`${title}: opdracht gestopt.`);
+      if (dispatchPlayerCommand("StopUnits", { unitIds: [entity.id] })) {
+        setMapHint("Stopopdracht in wachtrij geplaatst.");
+      }
     }, true);
     return;
   }
@@ -617,15 +634,15 @@ function handleWorldClick(event) {
   );
 
   if (event.button === 2) {
-    const tile = { x: Math.round(world.x), y: Math.round(world.y) };
-    for (const id of state.selectedIds) {
-      const unit = game.units.find((candidate) => candidate.id === id);
-      if (unit) {
-        unit.target = tile;
-        unit.resource = null;
+    const destination = { x: Math.round(world.x), y: Math.round(world.y) };
+    const unitIds = state.selectedIds.filter((id) =>
+      game.units.some((unit) => unit.id === id && unit.team === "player")
+    );
+    if (unitIds.length) {
+      if (dispatchPlayerCommand("MoveUnits", { unitIds, destination })) {
+        addEvent(`Verplaatsingsopdracht voor ${unitIds.length} eenheid(en) in wachtrij geplaatst.`);
       }
     }
-    if (state.selectedIds.length) addEvent("Verplaatsingsopdracht gegeven.");
     state.gatherMode = null;
     state.buildMode = null;
     setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: volledig overzicht");
@@ -808,10 +825,10 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("resize", resize);
 
 function frame(now) {
-  const dt = Math.min((now - state.lastTime) / 1000, 0.05);
+  const elapsedMs = Math.max(0, now - state.lastTime);
   state.lastTime = now;
   state.presentationTime = now;
-  game.update(dt);
+  tickAccumulator.advance(elapsedMs);
   updateHud();
   drawWorld();
   drawMinimap();
