@@ -15,7 +15,8 @@ function makeGame() {
     units:[
       {id:1,type:"villager",x:2,y:2,hp:30,maxHp:30,team:"player",target:null,resource:null},
       {id:2,type:"villager",x:3,y:2,hp:30,maxHp:30,team:"player",target:null,resource:null},
-      {id:3,type:"spearman",x:5,y:5,hp:55,maxHp:55,team:"enemy",target:null,resource:null}
+      {id:3,type:"spearman",x:5,y:5,hp:55,maxHp:55,team:"enemy",target:null,resource:null},
+      {id:4,type:"spearman",x:4,y:4,hp:55,maxHp:55,team:"player",target:null,resource:null}
     ],
     buildings:[{id:10,type:"town-center",x:2,y:3,hp:400,maxHp:400,team:"player"}],
     resourceNodes:[{id:30,type:"berries",x:1,y:1,amount:100}],
@@ -35,7 +36,7 @@ test("MoveUnits atomically applies one order to the complete owned selection",()
  assert.deepEqual(game.units[0].target,{x:8,y:9});
  assert.equal(game.units[0].activity,"Moving");
  assert.deepEqual(game.units[0].order,{type:"Move",destination:{x:8,y:9}});
- assert.equal(game.units[1].activity,"Moving");
+ assert.equal(game.units[3].activity,"Moving");
 });
 
 test("MoveUnits rejects a mixed-owned group without partially mutating it",()=>{
@@ -126,12 +127,12 @@ test("AttackUnits rejects villagers and non-enemy targets without partial mutati
 test("AttackUnits accepts a player Sword unit and creates a tick-based Attack order",()=>{
  const game=makeGame();
  const result=applyLegacyPlayerCommand(game,{
-  playerId:1,command:{type:"AttackUnits",unitIds:[2],targetId:3}
+  playerId:1,command:{type:"AttackUnits",unitIds:[4],targetId:3}
  });
  assert.equal(result.accepted,true);
- assert.equal(game.units[1].attackTargetId,3);
- assert.deepEqual(game.units[1].order,{type:"Attack",targetId:3});
- assert.equal(game.units[1].activity,"Moving");
+ assert.equal(game.units[3].attackTargetId,3);
+ assert.deepEqual(game.units[3].order,{type:"Attack",targetId:3});
+ assert.equal(game.units[3].activity,"Moving");
 });
 
 test("manual prototype attack moves into range, plays Attacking and deals one hit on its impact tick",()=>{
@@ -139,9 +140,9 @@ test("manual prototype attack moves into range, plays Attacking and deals one hi
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const target=game.units.find(unit=>unit.id===3);
  const startingHp=target.hp;
- assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[2],targetId:3}).accepted,true);
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
  for(let i=0;i<120;i++) simulation.step();
- const attacker=game.units.find(unit=>unit.id===2);
+ const attacker=game.units.find(unit=>unit.id===4);
  assert.ok(target.hp<startingHp);
  assert.ok(["Moving","Attacking"].includes(attacker.activity));
  assert.equal(attacker.lifeState,"Alive");
@@ -151,7 +152,7 @@ test("manual attack transitions a defeated target to Dying, then removes it afte
  const game=makeGame();
  game.units.find(unit=>unit.id===3).hp=12;
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
- assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[2],targetId:3}).accepted,true);
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
  for(let i=0;i<80;i++) simulation.step();
  const target=game.units.find(unit=>unit.id===3);
  assert.ok(target);
