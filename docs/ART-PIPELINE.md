@@ -96,3 +96,43 @@ No proprietary AoE2 assets are to be used. The existing third-party sampler/terr
 - Issue #6 owns asset provenance and license policy.
 
 This Art Lab is a small, reversible experiment. It does not select PixiJS, Vite, TypeScript or a final renderer.
+
+
+## Work-action and resource UI art planning — 2026-11-30
+
+### Current unit art readiness
+
+The currently reviewed unit art provides:
+- **Villager / Unarmed:** Idle and Walk Forward, plus the previously inspected Unarmed Death set.
+- **Bow-equipped unit:** Idle, Walk Forward, Attack and Death.
+- **Sword-equipped unit:** Idle, Walk Forward, Attack and Death.
+
+These are visual asset families, not a final 0.1 gameplay roster. No Spearman-specific art family has been confirmed in the reviewed set. Issue #1 must decide which combat unit roles are actually in scope before unit definitions and production rules are frozen.
+
+### Missing work-action and resource-world visuals
+
+Dedicated Villager work animations and matching resource-world sprites are not yet available for:
+- Woodcutting: chopping action and tree/resource visuals for the cut/felling interaction.
+- Mining: mining action and mineable stone/ore visuals.
+- Hunting: hunting action and huntable animal/resource visuals.
+
+For each activity selected for 0.1, decide between creating original EoA art, using an explicitly temporary placeholder, or deferring the activity. Idle/Walk animations do not substitute for the missing work-action presentation.
+
+### Resource/status UI sheet — owner-described, pending repository sync
+
+Jaap described a local asset at `public/assets/UI/resorce-ui.webp` (filename spelling as supplied). Its layout is **2 columns × 3 rows**:
+
+| Position | Cell content |
+|---|---|
+| Row 1, column 1 | Wood |
+| Row 1, column 2 | Stone ore |
+| Row 2, column 1 | Meat / Food |
+| Row 2, column 2 | Units |
+| Row 3, column 1 | Gold |
+| Row 3, column 2 | UI window/panel overlay that can be placed over the other five cells |
+
+Resource icons are aligned to the left, leaving space on the right for numeric quantities. The Units cell is a UI/status slot rather than a resource; the panel/window is an overlay element rather than another resource.
+
+**Verification status:** the file was not found on GitHub `main` when this note was written. Its layout is recorded from the owner's description only; file dimensions, exact cell bounds, transparency and slicing still need to be verified after it is committed/pushed.
+
+The UI's Stone and Gold cells do not change the approved 0.1 resource decision: Food and Wood are the only active 0.1 resources so far. The other cells may be reserved for a later profile or kept hidden/disabled in the first release. The Meat/Food image does not decide the Food-gathering mechanic by itself.
