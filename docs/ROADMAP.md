@@ -387,14 +387,14 @@ The connected GitHub actions used for this planning run can create issues and ap
 
 ## 11. Current planning status
 
-- The project backlog and M0–M5 roadmap are established; GitHub Issues remain the implementation source of truth.
+- GitHub Issues remain the implementation source of truth; the M0–M5 dependency structure is still active.
 - PR #27 (roadmap/contributor documentation) is merged.
-- PR #28 (proposed 0.1 ruleset) remains Draft. Issue #1 is only partially approved: Food/Wood and the offline one-human-versus-one-AI fixed-scenario format are decided; the edition-neutral rules profile, final roster/exclusions, victory rule and numerical balance still need approval.
-- PR #29 (isolated Art Lab) is merged. The Art Lab now previews 11 Idle/Walk/Attack/Death clip variants, 16 directions, matching Body/Shadow layers and verified clip grids. The user confirmed the corrected Attack and Death previews in the local browser.
+- PR #28 (proposed 0.1 ruleset) remains Draft. Food/Wood and offline one-human-versus-one-AI on one fixed authored scenario are approved; the edition-neutral rules profile, final roster/exclusions, victory rule and numerical balance remain open.
+- PR #29 (isolated Art Lab) is merged. It previews 11 Idle/Walk/Attack/Death clip variants, 16 directions, Body/Shadow pairs and verified grids.
 - PR #30 (unit gameplay-state and animation-presentation boundary) is merged. It settles the unit activity/life-state versus animation-presentation direction only.
-- Issue #5 is **open** again: its broader simulation, command, determinism and module-boundary acceptance criteria remain incomplete. This matches the documentation index and prevents the narrow unit-state decision from being mistaken for approval of the entire runtime architecture.
-- M0 issues #1, #2, #5 and #6 remain open. No gameplay-runtime refactor should start until these gates have reviewed outcomes.
-- M1 issues #7–#12 remain open. Issue #19 (first controllable Villager) remains open and depends on #9, #10, #11 and #12; the Art Lab prerequisite is complete, but the select/move gameplay slice is not implemented.
-- PR #29 changed only the isolated preview/dev-server/docs path; it did not implement the production renderer, simulation, movement, combat or the State Machine runtime.
-- No CI status checks were reported for PR #29. Issue #7 remains the tracked work item for automated test/typecheck/build gates.
-
+- PR #31 (first HUD, terrain and control presentation slice) is merged to `main` as `32f8cfb`. This includes the CSS resource sprite strip, three-panel bottom HUD, minimap, manifest-backed terrain preview and initial drag-box controls.
+- PR #32 (simulation/command/presentation architecture proposal) is open for owner review. Issue #5 remains open; ADR 0002 is not accepted yet.
+- PR #33 (larger exploration viewport and live unit sprite animation) is open. It uses a 64×64 renderer smoke-test map, starts at the player Town Center with a close zoom, animates existing Idle/Walk Body/Shadow sheets and keeps the full-map view as an explicit overview. It does not implement Fog of War or approve the final 0.1 scenario/roster.
+- M0 issues #1, #2, #5 and #6 remain open. No broad gameplay-runtime refactor should start until these gates have reviewed outcomes. PR #33 is limited to renderer/presentation and a larger smoke-test fixture.
+- M1 issues #7–#12 remain open where their broader acceptance criteria are incomplete. Issue #19 remains open: visual selection/sprite rendering is not the same as authoritative fixed-tick movement, command queue and pathfinding.
+- Fog of War remains issue #20 and depends on the map model, deterministic simulation and selection/command visibility boundary. It must use logical world/tile visibility and remain independent of camera zoom.
