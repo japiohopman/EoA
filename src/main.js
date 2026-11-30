@@ -588,10 +588,6 @@ function updateHud() {
     document.querySelector(`#${resource}`).textContent = Math.max(0, Math.floor(game.resources[resource]));
   }
   document.querySelector("#population").textContent = `${game.population()} / ${game.populationCap()}`;
-  const totalSeconds = Math.floor(game.time);
-  document.querySelector("#game-clock").textContent =
-    `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`;
-
   const key = state.selectedIds.join(",");
   if (key !== state.lastSelectionKey) {
     state.lastSelectionKey = key;
