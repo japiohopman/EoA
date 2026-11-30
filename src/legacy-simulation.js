@@ -229,7 +229,7 @@ export function processPrototypeAttacks(game, tick) {
   game.units = game.units.filter((unit) => unit.lifeState !== "Dead");
 }
 
-export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) {
+export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
   if (!selection.accepted) return selection;
@@ -279,10 +279,17 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       const slot = { x: plan.formationCenter.x + assignment.offset.x, y: plan.formationCenter.y + assignment.offset.y };
       return Math.max(maximum, Math.hypot(slot.x - unit.x, slot.y - unit.y));
     }, 0);
-    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / UNIT_MOVE_SPEED * 20));
-    const travelTicks = Math.max(1, Math.ceil(
-      (formationRoute?.distance ?? 0) / UNIT_MOVE_SPEED * 20
-    ));
+    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / UNIT_MOVE_SPEED * tickRate));
+    const travelTicks = formedAssignments.length
+      ? formationRoute.waypoints.reduce((ticks, waypoint, index) => {
+        const previous = index === 0 ? plan.formationCenter : formationRoute.waypoints[index - 1];
+        const segmentDistance = Math.hypot(
+          waypoint.x - previous.x,
+          waypoint.y - previous.y
+        );
+        return ticks + Math.max(1, Math.ceil(segmentDistance / UNIT_MOVE_SPEED * tickRate));
+      }, 0)
+      : 0;
 
     for (const assignment of plan.assignments) {
       const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
@@ -371,7 +378,7 @@ export function createLegacySimulation(game, {
 
   const simulation = createFixedTickSimulation({
     initialState: { tick: 0 },
-    applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize }),
+    applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
       () => {
         game.update(stepSeconds);
