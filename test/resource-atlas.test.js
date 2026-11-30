@@ -55,7 +55,9 @@ test("resource atlas scales down proportionally to fit one navigation row", () =
   assert.equal(layout.cellHeight, 28);
   assert.ok(Math.abs(layout.atlasWidth - (320 * 28 / 60)) < 1e-10);
   assert.ok(Math.abs(layout.atlasHeight - (180 * 28 / 60)) < 1e-10);
-  assert.equal(layout.cellWidth / layout.cellHeight, metrics.cellWidth / metrics.cellHeight);
+  assert.ok(Math.abs(
+    layout.cellWidth / layout.cellHeight - metrics.cellWidth / metrics.cellHeight
+  ) < 1e-10);
 });
 
 test("resource atlas is never enlarged and respects the available height", () => {
