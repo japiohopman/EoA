@@ -136,6 +136,10 @@ function isInside(grid, x, y) {
   return x >= 0 && y >= 0 && x < grid.width && y < grid.height;
 }
 
+function clampToCell(value, size) {
+  return Math.min(size - 1, Math.max(0, Math.round(value)));
+}
+
 function canOccupy(grid, x, y, blocked, clearanceOffsets, startIndex) {
   for (const offset of clearanceOffsets) {
     const cellX = Math.round(x + offset.x);
@@ -239,8 +243,14 @@ export function planWorldPath(grid, start, goal, options = {}) {
     || !Number.isFinite(goal?.x) || !Number.isFinite(goal?.y)) {
     throw new TypeError("World path start and goal must use finite x/y coordinates.");
   }
-  const startCell = { x: Math.round(start.x), y: Math.round(start.y) };
-  const goalCell = { x: Math.round(goal.x), y: Math.round(goal.y) };
+  const startCell = {
+    x: clampToCell(start.x, grid.width),
+    y: clampToCell(start.y, grid.height)
+  };
+  const goalCell = {
+    x: clampToCell(goal.x, grid.width),
+    y: clampToCell(goal.y, grid.height)
+  };
   const result = findGridPath(grid, startCell, goalCell, options);
   if (!result.found) return { ...result, waypoints: [], distance: null };
 
@@ -248,8 +258,8 @@ export function planWorldPath(grid, start, goal, options = {}) {
   const dynamicBlocked = normalizeBlockedCells(options.blockedCells ?? [], grid.width, grid.height);
   const startIndex = cellIndex(startCell.x, startCell.y, grid.width);
   for (const offset of clearanceOffsets) {
-    const x = Math.round(goal.x + offset.x);
-    const y = Math.round(goal.y + offset.y);
+    const x = clampToCell(goal.x + offset.x, grid.width);
+    const y = clampToCell(goal.y + offset.y, grid.height);
     if (!isInside(grid, x, y)) {
       return { found: false, reason: "blocked-goal", path: [], cost: null, waypoints: [], distance: null };
     }
