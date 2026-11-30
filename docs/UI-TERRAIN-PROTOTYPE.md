@@ -32,3 +32,34 @@
 ## Validation
 
 Run `npm test`. The terrain tests check all 16 corner masks, supported transition resolution, the demo map's terrain-pair coverage, isometric world projection and minimap projection.
+
+
+## Resource UI sprite sheet and first-slice controls — owner clarification, 2026-11-30
+
+### Resource/status strip
+
+The top-left E / EOA wordmark is removed. The header uses five equal resource/status slots in this order: **Wood → Food → Gold → Stone → Units**. Each slot is built from two layers taken from the owner's `public/assets/UI/resorce-ui.webp` atlas:
+1. The corresponding resource/status cell as the base layer.
+2. The same sixth UI-window/frame cell placed over it as the decorative brown/gold overlay.
+
+The atlas was described as 2 columns × 3 rows:
+- Row 1: Wood (left), Stone ore (right).
+- Row 2: Meat/Food (left), Units (right).
+- Row 3: Gold (left), UI window/frame overlay (right).
+
+The icon/art stays aligned left with the quantity on the right. Do not add a separate E/EOA badge, duplicate glyph icon or text label over the art. The owner gave sprite-cell notation examples: Wood uses `0_0` with frame `0_5`; Food uses `0_1` with frame `0_5`. Preserve these identifiers in atlas-slicing notes rather than guessing different cell IDs.
+
+Use a readable classic serif UI-number style for the quantities (initial CSS stack: Palatino Linotype / Book Antiqua / Georgia) with tabular numerals so changing counts do not shift their alignment. Verify the final type size, weight, frame crop and cell aspect ratio against the actual WebP before calling the visual design final.
+
+**Asset sync status:** `public/assets/UI/resorce-ui.webp` was not present in the GitHub PR branch when checked on 2026-11-30. The CSS is wired to that exact path; until the file is committed/pushed, the frame art itself cannot be visually verified in the branch preview. Do not invent crop bounds or alter the filename.
+
+### Unit selection and camera controls — first playable slice, not deferred
+
+- A left-click selects one owned unit or building.
+- Dragging a visible rectangle across the world selects all owned units whose screen positions fall inside it; enemy units are excluded.
+- The rectangle is visibly drawn while dragging. The selected units can be commanded together with a right-click move order.
+- Selection IDs remain client/presentation state; they are not stored in the simulation's authoritative state.
+- Keyboard zoom is available without the mouse wheel: `+` / `=` or numpad `+` zoom in; `-` or numpad `-` zoom out; `0` resets the camera to fit the map. WASD/arrow keys pan. Mouse-wheel zoom may remain as an additional input.
+- The interaction panel's command area and notification event log must remain scrollable/reachable at 1024×768 and shorter supported viewports.
+
+This selection rectangle and keyboard zoom are part of the initial player-control foundation. They are not deferred to the later expanded RTS-controls milestone.
