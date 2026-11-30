@@ -13,7 +13,7 @@
   --text: #f0ead8;
   --muted: #aaa58f;
   --green: #8eaa59;
-  --resource-cell-width: 74px;
+  --resource-cell-width: 56.4px;
   --resource-cell-height: 28px;
 }
 
@@ -70,56 +70,43 @@ body { min-width: 760px; min-height: 520px; }
 
 .resource-item {
   position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex: 0 0 var(--resource-cell-width);
+  display: block;
   width: var(--resource-cell-width);
   height: var(--resource-cell-height);
   min-width: 0;
-  padding: 0 12px 0 42%;
+  padding: 0;
+  margin: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
+  background-color: transparent;
+  background-image:
+    url("../public/assets/ui/resorce-ui.webp"),
+    url("../public/assets/ui/resorce-ui.webp");
+  background-size: 200% 300%, 200% 300%;
+  background-position: 100% 100%, var(--resource-cell-position, 0% 0%);
+  background-repeat: no-repeat, no-repeat;
   box-shadow: none;
   white-space: nowrap;
   isolation: isolate;
   overflow: hidden;
 }
 
-.resource-art {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.resource-atlas-layer {
-  position: absolute;
-  display: block;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  object-fit: fill;
-  pointer-events: none;
-  user-select: none;
-}
-
-.resource-atlas-source { z-index: 0; }
-.resource-atlas-frame { z-index: 1; }
+.resource-item[data-atlas-col="0"][data-atlas-row="0"] { --resource-cell-position: 0% 0%; }
+.resource-item[data-atlas-col="0"][data-atlas-row="1"] { --resource-cell-position: 0% 50%; }
+.resource-item[data-atlas-col="0"][data-atlas-row="2"] { --resource-cell-position: 0% 100%; }
+.resource-item[data-atlas-col="1"][data-atlas-row="0"] { --resource-cell-position: 100% 0%; }
+.resource-item[data-atlas-col="1"][data-atlas-row="1"] { --resource-cell-position: 100% 50%; }
 
 .resource-item strong {
-  position: relative;
+  position: absolute;
+  right: 5px;
+  top: 50%;
   z-index: 2;
+  transform: translateY(-50%);
   color: #f7e8bd;
   font-family: var(--hud-font);
-  font-size: clamp(14px, 1.05vw, 18px);
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: .015em;
