@@ -13,7 +13,7 @@ The first release should prove one complete match loop:
 - establish an economy with Villagers and resources;
 - move and command units on an isometric tile map;
 - place and construct Houses and Barracks;
-- train Villagers and Spearmen through production queues;
+- train units from the still-unapproved 0.1 roster through production queues;
 - defend and attack with deterministic, understandable combat;
 - play against an opponent AI that follows the same game rules;
 - win or lose through the agreed Town Center-based victory condition.
@@ -22,12 +22,14 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
-The recommended ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). Jaap has approved two partial choices: Food and Wood only in 0.1 (Gold and Stone are deferred until they have meaningful gameplay uses), and an offline single-player match with one human versus one AI on one fixed authored scenario. Multiplayer is out of scope for 0.1 and deferred to a later phase. The DE-inspired product reference, complete `eoa-0.1` profile, remaining match scope and Town Center victory condition still await approval in Issue #1.
+The recommended ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md). Jaap has approved two partial choices: Food and Wood only in 0.1 (Gold and Stone are deferred until they have meaningful gameplay uses), and an offline single-player match with one human versus one AI on one fixed authored scenario. Multiplayer is out of scope for 0.1 and deferred to a later phase. The DE-inspired product reference, complete `eoa-0.1` profile, actual unit roster, remaining match scope and Town Center victory condition still await approval in Issue #1.
+
+The current asset inventory provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families. Dedicated Villager work animations and matching resource-world sprites for woodcutting, mining and hunting are not yet available; include original art production, an explicit temporary placeholder, or defer any such activity. The owner-reported `public/assets/UI/resorce-ui.webp` is a 2×3 resource/status UI sheet (Wood, Stone ore, Meat/Food, Units, Gold and a panel overlay), but it was not yet present on GitHub when checked. Its Stone/Gold UI slots do not alter the already-approved Food/Wood-only 0.1 resource decision.
 
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
 - One Town Center per side (two Town Centers in the match).
-- Villager and Spearman as the initial unit roster.
+- A Villager/unarmed visual family and Bow/Sword unit visual families are available; the actual 0.1 gameplay roster is still open. No Spearman-specific art family has been confirmed in the current reviewed set.
 - Town Center, House and Barracks as initial building types.
 - Resource gathering with carrying and depositing.
 - Tile-aware building placement and visible construction progress.
