@@ -1,5 +1,7 @@
 export class SimGame {
-  constructor() {
+  constructor({ aiEnabled = true, ambientCombatEnabled = true } = {}) {
+    this.aiEnabled = aiEnabled;
+    this.ambientCombatEnabled = ambientCombatEnabled;
     this.resources = { food: 300, wood: 200, gold: 100, stone: 100 };
     this.enemyResources = { food: 300, wood: 200, gold: 100, stone: 100 };
     this.units = [
@@ -133,7 +135,7 @@ export class SimGame {
   update(dt) {
     if (this.status !== "playing") return;
     this.time += dt;
-    this.aiTimer += dt;
+    if (this.aiEnabled) this.aiTimer += dt;
 
     for (const unit of this.units) {
       if (unit.hp <= 0) continue;
@@ -175,8 +177,8 @@ export class SimGame {
 
     this.resourceNodes = this.resourceNodes.filter((node) => node.amount > 0);
 
-    this.updateAi(dt);
-    this.updateCombat();
+    if (this.aiEnabled) this.updateAi(dt);
+    if (this.ambientCombatEnabled) this.updateCombat();
     this.checkVictory();
   }
 
