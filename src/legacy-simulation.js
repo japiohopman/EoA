@@ -2,6 +2,7 @@ import { createFixedTickSimulation } from "./core/simulation/fixed-tick-simulati
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
+import { UNIT_MOVE_SPEED } from "./game.js";
 
 export function syncLegacyUnitStates(game) {
   for (const unit of game.units) {
@@ -219,10 +220,10 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       const slot = { x: plan.formationCenter.x + assignment.offset.x, y: plan.formationCenter.y + assignment.offset.y };
       return Math.max(maximum, Math.hypot(slot.x - unit.x, slot.y - unit.y));
     }, 0);
-    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / 2.2 * 20));
+    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / UNIT_MOVE_SPEED * 20));
     const travelTicks = Math.max(1, Math.ceil(
       Math.hypot(destination.x - (plan.formationCenter?.x ?? destination.x),
-        destination.y - (plan.formationCenter?.y ?? destination.y)) / 2.2 * 20
+        destination.y - (plan.formationCenter?.y ?? destination.y)) / UNIT_MOVE_SPEED * 20
     ));
 
     for (const assignment of plan.assignments) {
