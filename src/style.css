@@ -13,8 +13,8 @@
   --text: #f0ead8;
   --muted: #aaa58f;
   --green: #8eaa59;
-  --resource-cell-width: 80px;
-  --resource-cell-height: 40px;
+  --resource-cell-width: 74px;
+  --resource-cell-height: 28px;
 }
 
 * { box-sizing: border-box; }
