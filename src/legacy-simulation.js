@@ -274,6 +274,7 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       id: entity.id,
       type: entity.type,
       team: entity.team,
+      ...(entity.prototypeVisualFamily ? { prototypeVisualFamily: entity.prototypeVisualFamily } : {}),
       x: entity.x,
       y: entity.y,
       hp: entity.hp,
