@@ -48,7 +48,7 @@ The base Spearman row does not carry exactly the same bonus categories in every 
 
 This is a concrete reason not to flatten different editions into one supposedly universal Spearman definition. For EoA 0.1, Cavalry, Elephants, Ships and Eagles are outside the proposed roster; their bonuses should not be implemented just because they appear in a historical table. The Building bonus also needs a deliberate EoA design decision and testing rather than automatic import.
 
-## 3. What this tells us about the proposed EoA 0.1 roster
+## 3. Candidate role notes — not a roster decision
 
 ### Villager
 
@@ -62,15 +62,15 @@ A suitable first-pass role is the core worker:
 
 The historical source row gives us a useful comparison point for HP, movement, attack and production time. It does not describe EoA's gather capacity, gather rate, carrying states, construction work rate or drop-off behavior. Those need separate EoA rules and tests.
 
-### Spearman
+### Spearman — historical comparison candidate only
 
-A suitable first-pass role is the initial melee military unit:
+The source row is useful for understanding the fields a melee combat definition may need, but this research note does **not** select Spearman for EoA 0.1. The current reviewed unit art contains Bow and Sword attack families and no confirmed Spearman-specific visual family. The final combat roster and roles must be decided in Issue #1.
 
 - receives movement and attack-target orders;
 - fights enemy units at melee range;
 - gives both sides a simple, symmetrical military option in the first scenario.
 
-Because the 0.1 roster does not include Cavalry or Elephants, the historical anti-cavalry specialty is not yet a useful counter role. The Spearman can still serve as EoA's first basic melee combat unit, but its bonuses and final balance must be designed for the actual 0.1 opponents and objectives.
+Because the 0.1 roster is still open, no conclusion about the Spearman's role, bonuses or balance should be carried into runtime definitions. If a Spearman is later selected, its art coverage and gameplay purpose must be decided explicitly.
 
 ## 4. Recommended use in EoA
 
