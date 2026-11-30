@@ -41,7 +41,7 @@ export function getResourceAtlasLayout(metrics, availableWidth, maxHeight, itemC
   });
 }
 
-export function getResourceAtlasBackgroundPositions(col, row, metrics, scale = 1) {
+export function getResourceAtlasCropPositions(col, row, metrics, scale = 1) {
   if (!Number.isInteger(col) || col < 0 || col > 1 || !Number.isInteger(row) || row < 0 || row > 2) {
     throw new RangeError("Resource atlas cell must be inside the 2×3 source grid.");
   }
@@ -52,7 +52,14 @@ export function getResourceAtlasBackgroundPositions(col, row, metrics, scale = 1
     throw new RangeError("Resource atlas scale must be greater than zero and at most one.");
   }
 
-  const source = `${-col * metrics.cellWidth * scale}px ${-row * metrics.cellHeight * scale}px`;
-  const frame = `${-metrics.overlayCol * metrics.cellWidth * scale}px ${-metrics.overlayRow * metrics.cellHeight * scale}px`;
-  return Object.freeze({ source, frame });
+  return Object.freeze({
+    source: Object.freeze({
+      left: -col * metrics.cellWidth * scale,
+      top: -row * metrics.cellHeight * scale
+    }),
+    frame: Object.freeze({
+      left: -metrics.overlayCol * metrics.cellWidth * scale,
+      top: -metrics.overlayRow * metrics.cellHeight * scale
+    })
+  });
 }
