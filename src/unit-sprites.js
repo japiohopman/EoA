@@ -12,9 +12,23 @@ export function getPrototypeVisualFamily(unit) {
   return null;
 }
 
-export function getUnitSpriteClip(family, moving) {
+export function getUnitSpriteClip(family, activity) {
   if (!["Unarmed", "Bow", "Sword"].includes(family)) return null;
-  return moving ? `WalkForward_${family}` : `Idle_${family}`;
+  const state = typeof activity === "boolean" ? (activity ? "Moving" : "Idle") : activity;
+  if (state === "Moving") return `WalkForward_${family}`;
+  if (state === "Attacking" && family !== "Unarmed") return `Attack_${family}`;
+  if (state === "Dying") return `Death_${family}`;
+  if (state === "Idle" || state === "Gathering") return `Idle_${family}`;
+  return null;
+}
+
+export function getSpriteSheetLayout(clip) {
+  if (typeof clip !== "string") return null;
+  if (clip.startsWith("Idle_")) return Object.freeze({ columns: 4, rows: 4, looping: true });
+  if (clip.startsWith("WalkForward_")) return Object.freeze({ columns: 6, rows: 4, looping: true });
+  if (clip.startsWith("Attack_")) return Object.freeze({ columns: 6, rows: 4, looping: false });
+  if (clip.startsWith("Death_")) return Object.freeze({ columns: 6, rows: 5, looping: false });
+  return null;
 }
 
 export function getFacingSuffix(dx, dy) {
@@ -27,15 +41,17 @@ export function getFacingSuffix(dx, dy) {
   return DIRECTIONS[directionIndex];
 }
 
-export function getSpriteFrameIndex(elapsedMs, fps, columns, rows) {
+export function getSpriteFrameIndex(elapsedMs, fps, columns, rows, looping = true) {
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0
     || !Number.isFinite(fps) || fps <= 0
     || !Number.isInteger(columns) || columns <= 0
     || !Number.isInteger(rows) || rows <= 0) {
     throw new RangeError("Animation time, FPS and sprite grid dimensions must be positive.");
   }
+  if (typeof looping !== "boolean") throw new TypeError("Looping must be a boolean.");
   const frameCount = columns * rows;
-  return Math.floor(elapsedMs / 1000 * fps) % frameCount;
+  const frame = Math.floor(elapsedMs / 1000 * fps);
+  return looping ? frame % frameCount : Math.min(frameCount - 1, frame);
 }
 
 export function getSpriteSourceRect(imageWidth, imageHeight, columns, rows, frameIndex) {
