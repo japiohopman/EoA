@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SimGame } from "../src/game.js";
+import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
 
 test("training a villager spends food and creates a player unit", () => {
   const game = new SimGame();
@@ -32,6 +32,28 @@ test("movement target converges toward the destination", () => {
   assert.ok(unit.target !== null);
 });
 
+test("unit movement uses the slower walk-animation speed", () => {
+  const game = new SimGame();
+  const unit = game.units[0];
+  const startX = unit.x;
+  unit.target = { x: startX + 4, y: unit.y };
+  game.update(1);
+  assert.equal(UNIT_MOVE_SPEED, 0.40);
+  assert.ok(Math.abs((unit.x - startX) - UNIT_MOVE_SPEED) < 1e-10);
+});
+
+test("unit facing follows its actual movement after a direction change", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const unit = game.units[0];
+  unit.facing = { x: 0, y: -1 };
+  unit.target = { x: unit.x, y: unit.y + 2 };
+  const start = { x: unit.x, y: unit.y };
+  game.update(0.05);
+  assert.ok(unit.y > start.y);
+  assert.ok(Math.abs(unit.facing.x) < 1e-10);
+  assert.ok(unit.facing.y > 0);
+});
+
 test("a house increases population capacity", () => {
   const game = new SimGame();
   const initialCap = game.populationCap();
@@ -59,4 +81,28 @@ test("victory occurs after the enemy town center is destroyed", () => {
   );
   game.checkVictory();
   assert.equal(game.status, "victory");
+});
+
+test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
+  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+  const enemyUnits=game.units.filter(unit=>unit.team==="enemy");
+  const enemyHouse=game.buildings.find(building=>building.team==="enemy"&&building.type==="house");
+  const playerTownCenter=game.buildings.find(building=>building.team==="player"&&building.type==="town-center");
+  const startingEnemyCount=enemyUnits.length;
+  assert.equal(game.units.some(unit=>unit.team==="player"&&unit.prototypeVisualFamily==="Bow"),true);
+  assert.equal(game.units.some(unit=>unit.team==="enemy"&&unit.prototypeVisualFamily==="Sword"),true);
+  for(let i=0;i<400;i++) game.update(0.05);
+  assert.equal(game.units.filter(unit=>unit.team==="enemy").length,startingEnemyCount);
+  assert.equal(enemyHouse.hp,180);
+  assert.equal(playerTownCenter.hp,400);
+  assert.equal(game.status,"playing");
+});
+
+test("recruiting units does not place multiple units on the same spawn cell",()=>{
+  const game=new SimGame();
+  const first=game.train("villager");
+  const second=game.train("villager");
+  assert.ok(first&&second);
+  assert.notDeepEqual({x:first.x,y:first.y},{x:second.x,y:second.y});
+  assert.ok(Math.hypot(first.x-second.x,first.y-second.y)>=0.7);
 });

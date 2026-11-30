@@ -13,7 +13,12 @@
 - Nature props placed by manifest `foot` pivots and depth-sorted with world objects.
 - Player-start camera focus at zoom 1.15, explicit full-map overview with `0`, WASD/arrow-key pan, mouse-wheel/keyboard zoom (`+` / `=`, `-`) and minimap click-to-pan. Off-screen terrain tiles are culled.
 - Click selection of one owned unit/building and drag-box selection of multiple owned units; enemy units are excluded. Selected groups can receive right-click move orders.
-- Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets rendered as 12 FPS presentation animation, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
+- Existing Unarmed, Bow and Sword Idle/Walk Body/Shadow sheets use 12 FPS for Idle and 16 FPS for Walk, using all 16 direction variants. Legacy Spearman prototype entities use Sword/Bow art only as temporary visual stand-ins; this is not the final 0.1 roster.
+- Unit movement uses a shared prototype speed of 0.40 world tiles per second, down from 2.2. Formation assembly and travel use the same speed. The Walk cycle plays at 16 FPS while Idle, Attack and Death remain at 12 FPS; movement speed is unchanged.
+- Sprite facing is calculated from the 2:1 isometric screen projection before selecting a directional sheet; screen-east and screen-west clicks therefore select east/west-facing sprites rather than logical-grid diagonals.
+- While moving, the unit's facing vector is refreshed from its actual position delta every simulation tick. Formation assembly and attack approach therefore cannot keep an outdated direction; attack-facing only takes over after the unit reaches range and enters Attacking.
+- A new Move command cancels the previous attack state and resets its approach/timing fields; after reaching the destination, the unit returns to Idle. Stop also clears the active intent.
+- The legacy generic unit figure is removed. If a valid Body/Shadow sprite pair is not loaded, the renderer does not draw the old placeholder figure.
 - Contextual prototype commands for Villager move, Food/Wood gathering, stop and house placement; Town Center can train Villagers.
 - Automated Node tests and a GitHub Actions workflow for JavaScript syntax checks and `npm test`.
 
@@ -56,11 +61,11 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 ## Boundaries and pending work
 
 - This is a presentation/input slice, not a finished RTS simulation or approved 0.1 ruleset.
-- The existing `SimGame` remains the prototype simulation. This slice does not approve inherited Spearman role, prices, combat, AI or victory logic.
-- Selection IDs are presentation state. The authoritative simulation/command queue and deterministic movement requirements remain tracked in issues #5, #9 and #19.
+- The existing `SimGame` remains a temporary compatibility simulation behind the fixed-tick adapter. The browser uses explicit passive practice-mode options; this does not approve a final AI profile, unit roster, combat rules or victory logic.
+- Selection IDs are presentation state. Movement/formation orders remain authoritative commands in the fixed-tick simulation; selection itself remains client state.
 - The current 64×64 terrain map is a larger renderer/exploration smoke-test fixture, not the final scenario or approved 0.1 map size.
-- Fog of War is not implemented by this slice. Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
-- The current `spearman` visual mappings to Sword/Bow only preview available art families and do not approve Spearman/Bow/Sword gameplay roles.
+- Fog of War is not implemented by this slice.  Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
+- The Sword/Bow practice entities are explicitly test fixtures. They do not approve Spearman/Bow/Sword gameplay roles or the final 0.1 roster.
 - Terrain and unit images remain temporary visual references for the later EoA paint-over workflow; provenance and distribution review remains in issue #6.
 - Building art and unsupported unit art remain prototype placeholders.
 - The five SVGs are navigation visual anchors; their full menu/panel behavior is not yet implemented.
@@ -69,3 +74,40 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 ## Verification
 
 Run `npm test`. The GitHub Actions workflow runs syntax checks for the browser modules and the full Node test suite on pull requests and pushes to `main`.
+
+
+## Passive combat practice mode — PR #34
+
+The browser prototype starts in **OEFENSTAND · vijand passief**:
+- Enemy AI production/raids are disabled for this browser scenario.
+- Legacy ambient proximity damage is disabled; enemies and buildings cannot automatically damage the player base.
+- The initial lineup contains temporary Sword and Bow practice units for the player, plus passive Sword and Bow target units for the enemy. These are test fixtures only; they do not decide the 0.1 unit roster.
+- Select a Sword or Bow practice unit, press **Aanvallen**, then left-click an enemy practice unit. The selected unit approaches until it reaches its temporary attack range, then plays its matching Attack sheet.
+- Sword and Bow have separate temporary test profiles (damage, range, impact delay and repeat interval). Those values exist only to make the current animations and command flow testable; they are not approved gameplay balance.
+- A hit is applied by the fixed-tick combat adapter, never by animation completion. At zero HP the target enters `Dying`, plays the matching one-shot Death sheet and is removed after a tick-counted presentation/lifecycle interval.
+- A new Move or Stop command cancels an active test attack.
+- The sandbox contains no enemy retaliation, no building damage, no final projectiles and no final combat rules.
+
+Controls:
+1. Select the **Sword test unit** or **Bow test unit**.
+2. Click **Aanvallen** in the left interaction panel.
+3. Left-click one of the enemy units to designate the target.
+4. The attacker approaches, attacks on fixed ticks and repeats while the target remains alive.
+5. Use **Verplaatsen** or **Stop** to replace/cancel the attack order.
+
+This is a manual combat-animation and command-flow test harness, not the finished combat system.
+
+
+## Group movement and formation preview — PR #34
+
+The reverse-engineering basis is `reverse_engineering/game_mechanics/formations.md`; implementation caveats are recorded in `docs/FORMATIONS-PROTOTYPE.md`.
+
+- A multi-unit right-click no longer assigns the clicked coordinate to every selected unit.
+- Eligible Sword/Bow practice units temporarily use Line Formation: Sword (subformation 2, melee test classification) is in front of Bow (subformation 3, ranged test classification).
+- A move farther than 10 tiles switches to a narrow marching column.
+- Military members assemble, then travel as one group along a shared straight-line path and arrive on the same tick.
+- Villagers stay out of military formations and move independently to separate approach points.
+- Multiple units attacking one target receive separate approach positions.
+- Training searches a free spawn position instead of stacking new units at the Town Center.
+
+The source uses verified `GroupID`/`LineID`, unit dimensions and a row-count algorithm. The current Bow/Sword metadata and 0.9-tile spacing are practice-only placeholders, one row per subformation is used, and obstacle-aware group pathfinding is not implemented. Do not treat this as full AoE2 formation parity or the approved 0.1 formation rules.

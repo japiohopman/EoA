@@ -173,7 +173,7 @@ This remains a prototype rendering slice. The 64×64 map is a smoke-test world s
 
 **Important distinction:** the sprite sheets have not been deleted. They remain present in both `main` and the PR #33 feature branch. Each of the eleven reviewed clip folders contains 32 images: Body and Shadow for all 16 directions.
 
-| Clip family | Grid / frames | Asset status | Live-game status on the PR #33 branch |
+| Clip family | Grid / frames | Asset status | Live-game status on the PR #34 practice branch |
 |---|---:|---|---|
 | Idle Unarmed | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired and animated |
 | Walk Forward Unarmed | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired and animated |
@@ -181,14 +181,14 @@ This remains a prototype rendering slice. The 64×64 map is a smoke-test world s
 | Walk Forward Bow | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
 | Idle Sword | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
 | Walk Forward Sword | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired as a render-only visual family |
-| Attack Bow | 6×4 / 24 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game state** |
-| Attack Sword (melee presentation) | 6×4 / 24 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game state** |
-| Death Bow | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
-| Death Sword | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
-| Death Unarmed / Villager | 6×5 / 30 | Present, 16 directions, Body/Shadow | **Not yet connected to the live-game life-cycle state** |
+| Attack Bow | 6×4 / 24 | Present, 16 directions, Body/Shadow | Connected for manual practice attacks only; final combat rules remain open |
+| Attack Sword (melee presentation) | 6×4 / 24 | Present, 16 directions, Body/Shadow | Connected for manual practice attacks only; final combat rules remain open |
+| Death Bow | 6×5 / 30 | Present, 16 directions, Body/Shadow | Connected for practice-mode death previews only; final death rules remain open |
+| Death Sword | 6×5 / 30 | Present, 16 directions, Body/Shadow | Connected for practice-mode death previews only; final death rules remain open |
+| Death Unarmed / Villager | 6×5 / 30 | Present, 16 directions, Body/Shadow | Connected for practice-mode death previews only; final death rules remain open |
 
 The Art Lab can preview Idle, Walk, Attack and Death independently, in all 16 directions. That proves the assets can be previewed; it does not mean the live game has those behavior states connected.
 
-The current PR #33 renderer selects only Idle and Walk based on whether a prototype unit has a movement target. It does not choose Attack or Death. The legacy `SimGame` currently applies nearby damage directly during `updateCombat()`; it has no authoritative `Attacking`, `Dying` or `Dead` state fields yet. It also has no real ranged projectile/travel implementation. Therefore the Attack sheets are visual attack clips, not proof that arrows/projectiles are implemented.
+The merged PR #33 renderer initially selected only Idle and Walk. PR #34 adds a passive browser practice mode that can issue an explicit `AttackUnits` command for test-only Sword/Bow entities. The fixed-tick adapter selects the corresponding one-shot Attack clip, applies temporary test damage at a fixed-tick impact point, transitions a defeated target to `Dying`, selects the matching Death sheet and removes it after a tick-counted interval. The legacy automatic nearby-damage loop and enemy AI are disabled in this browser practice mode. This is a visual/command-flow harness only: it does not establish final combat balance, AI, projectile travel, attack classes or the approved 0.1 unit roster.
 
-**Required next integration:** once the simulation/command architecture in issue #5 / PR #32 is reviewed and the combat contract in issue #18 is ready, the animation controller must map authoritative activity to Idle, Walk and Attack clips, and the authoritative life state to the one-shot Death clip. Attack timing/damage and death cleanup remain simulation-owned; animation never causes damage or decides when a unit dies.
+**Required next integration:** replace the test-only Sword/Bow profiles and contained adapter with the approved #1/#8 data definitions and the full #18 combat model. Keep the current authority rule: attack timing/damage and death cleanup remain simulation-owned; animation never causes damage or decides when a unit dies.

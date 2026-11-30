@@ -39,3 +39,9 @@ As additional decisions are approved, record their final form in dedicated docum
 - Mark observed facts, derived conclusions, external assumptions, EoA decisions and unknowns distinctly.
 - Include source/version/context for external research and asset origin/license information for every proposed asset.
 - Update the roadmap when milestone scope or dependencies change; do not duplicate full issue acceptance criteria in the roadmap.
+
+
+## Gameplay implementation notes
+
+- [Prototype formation movement](FORMATIONS-PROTOTYPE.md) — source-grounded notes on Line/Marching formation behavior, independent Villager movement, temporary practice metadata and implementation gaps.
+- [UI and terrain prototype](UI-TERRAIN-PROTOTYPE.md) — browser controls, passive combat practice mode and formation-aware movement preview.

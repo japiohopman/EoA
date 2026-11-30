@@ -1,6 +1,6 @@
 # ADR 0002 — Simulation, command and presentation boundaries
 
-- **Status:** Proposed — awaiting owner review
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Related issue:** [#5](https://github.com/japiohopman/EoA/issues/5)
 
@@ -43,4 +43,4 @@ See [architecture overview](../architecture/overview.md) for responsibility boun
 
 ## Acceptance
 
-This ADR is not accepted until the owner review checklist in the architecture overview is completed and the dependent ruleset/evidence decisions are sufficiently settled. Approval records design only; implementation continues through issues #7–#26 in dependency order.
+This ADR was approved by Jaap and merged in PR #32 on 2026-11-30. It records architecture direction only; it does not finalize dependent ruleset/evidence decisions or approve gameplay values. Implementation continues incrementally through issues #7–#26 in dependency order.
