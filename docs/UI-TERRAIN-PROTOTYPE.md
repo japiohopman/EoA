@@ -56,11 +56,11 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 ## Boundaries and pending work
 
 - This is a presentation/input slice, not a finished RTS simulation or approved 0.1 ruleset.
-- The existing `SimGame` remains the prototype simulation. This slice does not approve inherited Spearman role, prices, combat, AI or victory logic.
+- The existing `SimGame` remains a temporary compatibility simulation behind the fixed-tick adapter. The browser uses explicit passive practice-mode options; this does not approve a final AI profile, unit roster, combat rules or victory logic.
 - Selection IDs are presentation state. The authoritative simulation/command queue and deterministic movement requirements remain tracked in issues #5, #9 and #19.
 - The current 64×64 terrain map is a larger renderer/exploration smoke-test fixture, not the final scenario or approved 0.1 map size.
-- Fog of War is not implemented by this slice. Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
-- The current `spearman` visual mappings to Sword/Bow only preview available art families and do not approve Spearman/Bow/Sword gameplay roles.
+- Fog of War is not implemented by this slice.  Later visibility/exploration must be stored in logical world/tile coordinates; zooming and panning cannot reveal hidden terrain or entities.
+- The Sword/Bow practice entities are explicitly test fixtures. They do not approve Spearman/Bow/Sword gameplay roles or the final 0.1 roster.
 - Terrain and unit images remain temporary visual references for the later EoA paint-over workflow; provenance and distribution review remains in issue #6.
 - Building art and unsupported unit art remain prototype placeholders.
 - The five SVGs are navigation visual anchors; their full menu/panel behavior is not yet implemented.
@@ -69,3 +69,25 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 ## Verification
 
 Run `npm test`. The GitHub Actions workflow runs syntax checks for the browser modules and the full Node test suite on pull requests and pushes to `main`.
+
+
+## Passive combat practice mode — PR #34
+
+The browser prototype starts in **OEFENSTAND · vijand passief**:
+- Enemy AI production/raids are disabled for this browser scenario.
+- Legacy ambient proximity damage is disabled; enemies and buildings cannot automatically damage the player base.
+- The initial lineup contains temporary Sword and Bow practice units for the player, plus passive Sword and Bow target units for the enemy. These are test fixtures only; they do not decide the 0.1 unit roster.
+- Select a Sword or Bow practice unit, press **Aanvallen**, then left-click an enemy practice unit. The selected unit approaches until it reaches its temporary attack range, then plays its matching Attack sheet.
+- Sword and Bow have separate temporary test profiles (damage, range, impact delay and repeat interval). Those values exist only to make the current animations and command flow testable; they are not approved gameplay balance.
+- A hit is applied by the fixed-tick combat adapter, never by animation completion. At zero HP the target enters `Dying`, plays the matching one-shot Death sheet and is removed after a tick-counted presentation/lifecycle interval.
+- A new Move or Stop command cancels an active test attack.
+- The sandbox contains no enemy retaliation, no building damage, no final projectiles and no final combat rules.
+
+Controls:
+1. Select the **Sword test unit** or **Bow test unit**.
+2. Click **Aanvallen** in the left interaction panel.
+3. Left-click one of the enemy units to designate the target.
+4. The attacker approaches, attacks on fixed ticks and repeats while the target remains alive.
+5. Use **Verplaatsen** or **Stop** to replace/cancel the attack order.
+
+This is a manual combat-animation and command-flow test harness, not the finished combat system.
