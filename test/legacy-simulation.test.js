@@ -204,6 +204,26 @@ test("sandbox constructor options do not change the default legacy AI/combat set
  assert.equal(sandbox.ambientCombatEnabled,false);
 });
 
+test("a new move order cancels attack state and returns to Idle at its destination",()=>{
+ const game=makeGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const attacker=game.units.find(unit=>unit.id===4);
+ assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
+ simulation.step();
+ assert.equal(attacker.activity,"Moving");
+ assert.ok(attacker.attackTargetId);
+ assert.equal(simulation.enqueuePlayerCommand("MoveUnits",{unitIds:[4],destination:{x:8,y:4}}).accepted,true);
+ simulation.step();
+ assert.equal(attacker.attackTargetId,null);
+ assert.equal(attacker.attackApproach,null);
+ assert.equal(attacker.activity,"Moving");
+ for(let i=0;i<205;i++) simulation.step();
+ assert.equal(attacker.target,null);
+ assert.equal(attacker.activity,"Idle");
+ assert.equal(attacker.lifeState,"Alive");
+ assert.equal(attacker.attackStartedTick,null);
+});
+
 test("the browser test lineup can issue a Bow attack with the existing Bow attack sheet",()=>{
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
  const bowUnit=game.units.find(unit=>unit.team==="player"&&unit.prototypeVisualFamily==="Bow");
