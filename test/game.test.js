@@ -67,6 +67,8 @@ test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
   const enemyHouse=game.buildings.find(building=>building.team==="enemy"&&building.type==="house");
   const playerTownCenter=game.buildings.find(building=>building.team==="player"&&building.type==="town-center");
   const startingEnemyCount=enemyUnits.length;
+  assert.equal(game.units.some(unit=>unit.team==="player"&&unit.prototypeVisualFamily==="Bow"),true);
+  assert.equal(game.units.some(unit=>unit.team==="enemy"&&unit.prototypeVisualFamily==="Sword"),true);
   for(let i=0;i<400;i++) game.update(0.05);
   assert.equal(game.units.filter(unit=>unit.team==="enemy").length,startingEnemyCount);
   assert.equal(enemyHouse.hp,180);
