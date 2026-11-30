@@ -34,6 +34,12 @@ export function getSpriteSheetLayout(clip) {
   return null;
 }
 
+// Walk clips use a slightly faster playback rate than idle and one-shot combat clips.
+export function getSpriteAnimationFps(clip) {
+  if (typeof clip !== "string") return null;
+  return clip.startsWith("WalkForward_") ? 16 : 12;
+}
+
 export function getFacingSuffix(dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) {
     throw new TypeError("Facing direction requires finite screen-space deltas.");
