@@ -1,0 +1,68 @@
+# EoA UI and terrain prototype — first implementation slice
+
+## Implemented
+
+- Top navigation with resource/status slots in this order: Wood → Food → Gold → Stone → Units.
+- The current age is centred in the navigation; the starting display is **DARK AGE**.
+- Five SVG menu icons on the right, ordered from the right edge leftwards: Menu, Diplomacy, Chat, Technology Tree, Objectives.
+- Bottom HUD with three panels: left interaction/commands, centre status and notifications, right minimap.
+- Isometric world viewport between the top navigation and bottom HUD.
+- Runtime terrain manifest loading from `public/assets/isometric-terrain-nature-tiles/manifest.json`.
+- 64×32 (`size_192`) ground tiles with manifest-backed base variants and the declared 16-mask grass/dirt and grass/water transitions.
+- A 28×28 renderer smoke-test map with a dirt path/clearing and pond; this is not the approved 0.1 scenario.
+- Nature props placed by manifest `foot` pivots and depth-sorted with world objects.
+- Camera fit, WASD/arrow-key pan, mouse-wheel zoom, keyboard zoom (`+` / `=`, `-`, `0`) and minimap click-to-pan.
+- Click selection of one owned unit/building and drag-box selection of multiple owned units; enemy units are excluded. Selected groups can receive right-click move orders.
+- Contextual prototype commands for Villager move, Food/Wood gathering, stop and house placement; Town Center can train Villagers.
+- Automated Node tests and a GitHub Actions workflow for JavaScript syntax checks and `npm test`.
+
+## Resource atlas — canonical implementation
+
+The owner-provided sprite sheet is `public/assets/ui/resorce-ui.webp` (the repository directory is lowercase `ui`). Its intrinsic dimensions are 1024×762 px, giving six 512×254 px cells arranged as two columns by three rows.
+
+| Resource/status | Atlas cell |
+|---|---:|
+| Wood | (0, 0) |
+| Food / meat | (0, 1) |
+| Gold | (0, 2) |
+| Stone ore | (1, 0) |
+| Units | (1, 1) |
+| Shared decorative frame | (1, 2) |
+
+The five resource cells are rendered directly by `src/style.css` as two CSS sprite-sheet background layers using the same atlas:
+- `background-size: 200% 300%` scales the complete 2×3 atlas to a single cell-sized viewport.
+- The first background layer is the shared frame at `100% 100%`; CSS paints the first background layer on top.
+- The second background layer selects the resource cell using its per-slot `--resource-cell-position`.
+- The frame's transparent centre reveals the resource image beneath it.
+- Resource slots use `padding: 0` and `overflow: hidden`. The amount is live HTML text, positioned 5 px from the right edge.
+- Compact slot dimensions are 56.4×28 CSS px, preserving the atlas cell's 512:254 aspect ratio.
+- The strip is left-aligned and ends before the centred Age display. It does not stretch across the navigation.
+- The CSS URL is relative to `src/style.css`: `../public/assets/ui/resorce-ui.webp`.
+
+Do not recreate the sprite using JavaScript, canvas, or separately positioned full-atlas image elements. The CSS sprite backgrounds above are the working implementation confirmed by the owner.
+
+## Controls
+
+- Left click: select an owned unit or building.
+- Drag with the left mouse button: select all owned units inside the visible rectangle.
+- Right click: move the selected unit/group.
+- Villager commands are selected in the left interaction panel; then click the requested resource or map location.
+- Mouse wheel and keyboard: zoom.
+- `+` / `=`: zoom in; `-`: zoom out; `0`: fit the map.
+- WASD or arrow keys: pan.
+- Click the minimap: move the camera to that location.
+
+## Boundaries and pending work
+
+- This is a presentation/input slice, not a finished RTS simulation or approved 0.1 ruleset.
+- The existing `SimGame` remains the prototype simulation. This slice does not approve inherited Spearman role, prices, combat, AI or victory logic.
+- Selection IDs are presentation state. The authoritative simulation/command queue and deterministic movement requirements remain tracked in issues #5, #9 and #19.
+- The current terrain map is a smoke-test fixture, not the final scenario.
+- Terrain and unit images remain temporary visual references for the later EoA paint-over workflow; provenance and distribution review remains in issue #6.
+- Building art and unsupported unit art remain prototype placeholders.
+- The five SVGs are navigation visual anchors; their full menu/panel behavior is not yet implemented.
+- Renderer selection (Canvas 2D versus a dedicated renderer), browser build pipeline and browser-level automated smoke tests remain tracked in issue #12.
+
+## Verification
+
+Run `npm test`. The GitHub Actions workflow runs syntax checks for the browser modules and the full Node test suite on pull requests and pushes to `main`.
