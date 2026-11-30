@@ -46,10 +46,10 @@ test("MoveUnits atomically applies one order to the complete owned selection",()
   playerId:1,command:{type:"MoveUnits",unitIds:[2,1],destination:{x:8,y:9}}
  });
  assert.equal(result.accepted,true);
- assert.deepEqual(game.units[0].target,{x:8,y:9});
+ assert.notDeepEqual(game.units[0].target,game.units[1].target);
  assert.equal(game.units[0].activity,"Moving");
- assert.deepEqual(game.units[0].order,{type:"Move",destination:{x:8,y:9}});
  assert.equal(game.units[1].activity,"Moving");
+ assert.notDeepEqual(game.units[0].order.destination,game.units[1].order.destination);
 });
 
 test("MoveUnits rejects a mixed-owned group without partially mutating it",()=>{
@@ -197,4 +197,84 @@ test("the browser test lineup can issue a Bow attack with the existing Bow attac
  assert.ok(target.hp<startingHp);
  assert.equal(bowUnit.activity,"Attacking");
  assert.ok(Number.isSafeInteger(bowUnit.attackStartedTick));
+});
+
+test("a mixed selection creates a military line formation while Villagers move independently",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const villager=game.units.find(unit=>unit.id===1);
+ const sword=game.units.find(unit=>unit.id===3);
+ const bow=game.units.find(unit=>unit.id===6);
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const result=simulation.enqueuePlayerCommand("MoveUnits",{
+  unitIds:[villager.id,sword.id,bow.id],destination:{x:18,y:18}
+ });
+ assert.equal(result.accepted,true);
+ simulation.step();
+ assert.equal(sword.formationMove.type,"line");
+ assert.equal(bow.formationMove.type,"line");
+ assert.equal(villager.formationMove,null);
+ assert.notDeepEqual(villager.target,{x:18,y:18});
+ assert.deepEqual(sword.order.formationType,"line");
+ assert.equal(bow.order.formationType,"line");
+});
+
+test("formed units assemble first, then travel as one rigid line and arrive on the same tick",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const sword=game.units.find(unit=>unit.id===3);
+ const bow=game.units.find(unit=>unit.id===6);
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.equal(simulation.enqueuePlayerCommand("MoveUnits",{
+  unitIds:[sword.id,bow.id],destination:{x:18,y:18}
+ }).accepted,true);
+ const initialX=sword.x, initialY=sword.y;
+ simulation.step();
+ assert.equal(sword.formationMove.phase,"assemble");
+ const formationId=sword.formationMove.id;
+ assert.equal(bow.formationMove.id,formationId);
+ const maxAssembly=Math.max(sword.formationMove.totalTicks,bow.formationMove.totalTicks);
+ for(let i=1;i<maxAssembly;i++) simulation.step();
+ assert.equal(sword.formationMove.phase,"travel");
+ assert.equal(bow.formationMove.phase,"travel");
+ const offsetX=bow.x-sword.x,offsetY=bow.y-sword.y;
+ assert.ok(Math.hypot(offsetX,offsetY)>0.5);
+ const travelTicks=sword.formationMove.travelTicks;
+ for(let i=0;i<travelTicks;i++) simulation.step();
+ assert.equal(sword.formationMove,null);
+ assert.equal(bow.formationMove,null);
+ assert.ok(Math.abs((sword.x-bow.x)-offsetX)<0.02);
+ assert.ok(Math.abs((sword.y-bow.y)-offsetY)<0.02);
+ assert.ok(Math.hypot(sword.x-18,sword.y-18)<2);
+ assert.ok(Math.hypot(sword.x-initialX,sword.y-initialY)>1);
+});
+
+test("Marching formation is selected for destinations beyond 10 tiles",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const sword=game.units.find(unit=>unit.id===3);
+ const bow=game.units.find(unit=>unit.id===6);
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:1,sequence:99,command:{type:"MoveUnits",unitIds:[sword.id,bow.id],destination:{x:35,y:35}}
+ });
+ assert.equal(result.accepted,true);
+ assert.equal(sword.formationMove.type,"marching");
+ assert.equal(bow.formationMove.type,"marching");
+});
+
+test("group attack assigns different approach positions around a shared target",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:1,command:{type:"AttackUnits",unitIds:[3,6],targetId:4}
+ });
+ assert.equal(result.accepted,true);
+ assert.notDeepEqual(game.units.find(unit=>unit.id===3).attackApproach,
+  game.units.find(unit=>unit.id===6).attackApproach);
+});
+
+test("training spawn search rejects occupied unit positions",()=>{
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ const first=game.train("villager");
+ const second=game.train("villager");
+ const third=game.train("villager");
+ const positions=[first,second,third].map(unit=>`${unit.x.toFixed(2)},${unit.y.toFixed(2)}`);
+ assert.equal(new Set(positions).size,3);
 });
