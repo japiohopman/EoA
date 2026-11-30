@@ -18,7 +18,7 @@ const miniContext = miniCanvas.getContext("2d");
 const game = new SimGame();
 
 
-const RESOURCE_ATLAS_PATH = new URL("../public/assets/UI/resorce-ui.webp", import.meta.url);
+const RESOURCE_ATLAS_PATH = new URL("../public/assets/ui/resorce-ui.webp", import.meta.url);
 function loadResourceAtlas() {
   const atlas = new Image();
   let metrics = null;
@@ -80,7 +80,7 @@ function loadResourceAtlas() {
 
   atlas.addEventListener("error", () => {
     document.body.classList.add("resource-atlas-fallback");
-    addEvent("Resource UI-atlas ontbreekt op public/assets/UI/resorce-ui.webp.");
+    addEvent("Resource UI-atlas ontbreekt op public/assets/ui/resorce-ui.webp.");
   });
 
   atlas.src = RESOURCE_ATLAS_PATH.href;
