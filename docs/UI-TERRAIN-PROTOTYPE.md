@@ -99,3 +99,15 @@ The resource atlas is rendered using two native HTML image elements per resource
 - Quantities remain normal HTML text above both layers.
 - Runtime tries both case-sensitive paths `public/assets/UI/resorce-ui.webp` and `public/assets/ui/resorce-ui.webp` because Windows file lookup may hide case mismatches that Linux/Render exposes.
 - On successful load the resource strip receives `data-atlas-status="loaded"`; on failure it receives `data-atlas-status="error"` and logs both attempted URLs.
+
+
+## Resource UI restored as CSS sprite backgrounds — 2026-11-30
+
+The five resource cells are now rendered directly by `src/style.css`, not generated in JavaScript:
+- Two CSS background layers use the same atlas URL. The first/top layer is cell 6 at `100% 100%`; its transparent centre reveals the resource image from the second layer.
+- `background-size: 200% 300%` scales the complete 2×3 atlas to exactly one cell's width and height, so the browser clips the selected cell in each `.resource-item`.
+- Per-cell CSS positions map Wood (0%,0%), Food (0%,50%), Gold (0%,100%), Stone (100%,0%) and Units (100%,50%).
+- Resource slots have `padding: 0`; live quantity text is absolutely positioned 5px from the right edge.
+- Compact dimensions are 56.4×28 CSS px (matching the atlas cell aspect ratio), with the strip left-aligned and ending before the centered Age label.
+- The runtime JavaScript atlas loader and its duplicate image/canvas layer approach have been removed.
+- The CSS path is `../public/assets/ui/resorce-ui.webp`, relative to `src/style.css`; the static-server test requests `/public/assets/ui/resorce-ui.webp`.
