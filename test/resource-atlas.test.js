@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getResourceAtlasBackgroundPositions, getResourceAtlasMetrics } from "../src/resource-atlas.js";
+import { getResourceAtlasBackgroundPositions, getResourceAtlasLayout, getResourceAtlasMetrics } from "../src/resource-atlas.js";
 
 test("resource atlas cells keep their exact source pixel dimensions", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
@@ -44,4 +44,41 @@ test("rejects atlases that do not divide into an exact 2 by 3 grid", () => {
 test("rejects a crop outside the resource atlas grid", () => {
   const metrics = getResourceAtlasMetrics(320, 180);
   assert.throws(() => getResourceAtlasBackgroundPositions(2, 0, metrics), /inside the 2×3/);
+});
+
+
+test("resource atlas scales down proportionally to fit one navigation row", () => {
+  const metrics = getResourceAtlasMetrics(320, 180);
+  const layout = getResourceAtlasLayout(metrics, 500, 48, 5);
+  assert.equal(layout.scale, 0.625);
+  assert.equal(layout.cellWidth, 100);
+  assert.equal(layout.cellHeight, 37.5);
+  assert.equal(layout.atlasWidth, 200);
+  assert.equal(layout.atlasHeight, 112.5);
+  assert.equal(layout.cellWidth / layout.cellHeight, metrics.cellWidth / metrics.cellHeight);
+});
+
+test("resource atlas is never enlarged and respects the available height", () => {
+  const metrics = getResourceAtlasMetrics(320, 180);
+  const wide = getResourceAtlasLayout(metrics, 1200, 100, 5);
+  assert.equal(wide.scale, 1);
+
+  const short = getResourceAtlasLayout(metrics, 1200, 30, 5);
+  assert.equal(short.scale, 0.5);
+  assert.equal(short.cellHeight, 30);
+});
+
+test("resource atlas uses horizontal space as the limiting factor on narrow navigation", () => {
+  const metrics = getResourceAtlasMetrics(320, 180);
+  const layout = getResourceAtlasLayout(metrics, 250, 48, 5);
+  assert.equal(layout.scale, 0.3125);
+  assert.equal(layout.cellWidth * 5, 250);
+});
+
+test("background offsets scale with the complete atlas, preserving exact cell crops", () => {
+  const metrics = getResourceAtlasMetrics(320, 180);
+  assert.deepEqual(getResourceAtlasBackgroundPositions(0, 1, metrics, 0.5), {
+    source: "0px -30px",
+    frame: "-80px -60px"
+  });
 });
