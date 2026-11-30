@@ -102,3 +102,9 @@ test("resource assignments are represented as separate order and activity fields
  assert.equal(game.units[0].order.type,"Gather");
  assert.equal(game.units[0].activity,"Moving");
 });
+
+test("authoritative snapshot includes the fixed-tick and world configuration",()=>{
+ const game=makeGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.deepEqual(simulation.getSnapshot().configuration,{tickRate:20,mapSize:64});
+});
