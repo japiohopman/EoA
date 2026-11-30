@@ -1,3 +1,5 @@
+export const UNIT_MOVE_SPEED = 0.85; // world tiles per second
+
 export class SimGame {
   constructor({ aiEnabled = true, ambientCombatEnabled = true } = {}) {
     this.aiEnabled = aiEnabled;
@@ -194,7 +196,7 @@ export class SimGame {
         if (distance < 0.08) {
           unit.target = null;
         } else {
-          const speed = 2.2 * dt;
+          const speed = UNIT_MOVE_SPEED * dt;
           unit.x += dx / distance * Math.min(speed, distance);
           unit.y += dy / distance * Math.min(speed, distance);
         }
