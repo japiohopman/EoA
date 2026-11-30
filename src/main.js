@@ -7,6 +7,8 @@ import {
   worldToMiniMap,
   worldToScreen
 } from "./terrain.js";
+import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
+import { getZoomKeyboardAction } from "./controls.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
@@ -26,6 +28,8 @@ const state = {
   buildMode: null,
   gatherMode: null,
   manualCamera: false,
+  selectedIds: [],
+  pointerDown: null,
   lastTime: performance.now(),
   lastSelectionKey: "",
   imageCache: new Map(),
@@ -234,7 +238,7 @@ function drawBuilding(building) {
 
 function drawUnit(unit) {
   const point = worldPoint(unit.x, unit.y);
-  const selected = unit.team === "player" && game.selected.includes(unit.id);
+  const selected = unit.team === "player" && state.selectedIds.includes(unit.id);
   const isVillager = unit.type === "villager";
 
   if (isVillager) {
@@ -315,9 +319,25 @@ function drawBuildPreview() {
   gameContext.restore();
 }
 
+function drawSelectionRectangle() {
+  const drag = state.pointerDown;
+  if (!drag?.dragging) return;
+
+  const rect = createSelectionRect(drag.start, drag.current);
+  gameContext.save();
+  gameContext.fillStyle = "rgba(231, 205, 124, .16)";
+  gameContext.strokeStyle = "#f4df9b";
+  gameContext.lineWidth = 1.4;
+  gameContext.setLineDash([6, 4]);
+  gameContext.fillRect(rect.left, rect.top, rect.width, rect.height);
+  gameContext.strokeRect(rect.left, rect.top, rect.width, rect.height);
+  gameContext.restore();
+}
+
 function drawWorld() {
   drawTerrain();
   drawWorldObjects();
+  drawSelectionRectangle();
   drawBuildPreview();
 }
 
@@ -420,7 +440,7 @@ function setMapHint(message) {
 }
 
 function renderInteractionPanel() {
-  const selected = game.selected.map((id) => game.getEntity(id)).filter(Boolean);
+  const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
   const info = document.querySelector("#selection-info");
   const commands = document.querySelector("#command-grid");
   info.replaceChildren();
@@ -435,7 +455,7 @@ function renderInteractionPanel() {
   if (selected.length > 1) {
     info.innerHTML = `<strong>${selected.length} eenheden geselecteerd</strong><span>Rechtsklik op de kaart om de groep te verplaatsen.</span>`;
     commandButton("Stop opdracht", () => {
-      for (const id of game.selected) {
+      for (const id of state.selectedIds) {
         const unit = game.units.find((candidate) => candidate.id === id);
         if (unit) { unit.target = null; unit.resource = null; }
       }
@@ -489,7 +509,7 @@ function renderInteractionPanel() {
     commandButton("Villager trainen", () => {
       const unit = game.train("villager");
       if (unit) {
-        game.selected = [unit.id];
+        state.selectedIds = [unit.id];
         addEvent("Nieuwe Villager getraind.");
         state.lastSelectionKey = "";
       } else {
@@ -502,6 +522,7 @@ function renderInteractionPanel() {
 }
 
 function updateHud() {
+  state.selectedIds = state.selectedIds.filter((id) => game.getEntity(id));
   for (const resource of ["wood", "food", "gold", "stone"]) {
     document.querySelector(`#${resource}`).textContent = Math.max(0, Math.floor(game.resources[resource]));
   }
@@ -510,7 +531,7 @@ function updateHud() {
   document.querySelector("#game-clock").textContent =
     `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:${String(totalSeconds % 60).padStart(2, "0")}`;
 
-  const key = game.selected.join(",");
+  const key = state.selectedIds.join(",");
   if (key !== state.lastSelectionKey) {
     state.lastSelectionKey = key;
     renderInteractionPanel();
@@ -532,16 +553,16 @@ function handleWorldClick(event) {
 
   if (event.button === 2) {
     const tile = { x: Math.round(world.x), y: Math.round(world.y) };
-    for (const id of game.selected) {
+    for (const id of state.selectedIds) {
       const unit = game.units.find((candidate) => candidate.id === id);
       if (unit) {
         unit.target = tile;
         unit.resource = null;
       }
     }
-    if (game.selected.length) addEvent("Verplaatsingsopdracht gegeven.");
+    if (state.selectedIds.length) addEvent("Verplaatsingsopdracht gegeven.");
     state.gatherMode = null;
-    setMapHint("Rechtsklik om geselecteerde units te verplaatsen · Muiswiel om te zoomen");
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
     return;
   }
 
@@ -553,7 +574,7 @@ function handleWorldClick(event) {
       else addEvent("Bouwen niet mogelijk op deze plek of met de huidige voorraad.");
     }
     state.buildMode = null;
-    setMapHint("Rechtsklik om geselecteerde units te verplaatsen · Muiswiel om te zoomen");
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
     return;
   }
 
@@ -563,14 +584,14 @@ function handleWorldClick(event) {
     );
     if (node) {
       let assigned = 0;
-      for (const id of game.selected) if (game.assignResource(id, node.id)) assigned += 1;
+      for (const id of state.selectedIds) if (game.assignResource(id, node.id)) assigned += 1;
       if (assigned) addEvent(`Verzamelopdracht gegeven · ${node.type === "berries" ? "voedsel" : "hout"}.`);
       else addEvent("Deze eenheid kan deze bron niet verzamelen.");
     } else {
       addEvent("Klik dichter bij de gekozen grondstoffenbron.");
     }
     state.gatherMode = null;
-    setMapHint("Rechtsklik om geselecteerde units te verplaatsen · Muiswiel om te zoomen");
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
     return;
   }
 
@@ -585,14 +606,82 @@ function handleWorldClick(event) {
   }
 
   if (nearest) {
-    game.selected = nearest.team === "player" ? [nearest.id] : [];
+    state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
     const label = nearest.type === "town-center" ? "Town Center" : nearest.type;
     addEvent(nearest.team === "player" ? `${label} geselecteerd.` : "Tegenstander gezien.");
   } else {
-    game.selected = [];
+    state.selectedIds = [];
   }
   state.lastSelectionKey = "";
   updateHud();
+}
+
+function pointerPosition(event) {
+  const bounds = gameCanvas.getBoundingClientRect();
+  return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+}
+
+function handleWorldPointerDown(event) {
+  if (event.button !== 0) return;
+  const point = pointerPosition(event);
+  state.pointerDown = {
+    pointerId: event.pointerId,
+    start: point,
+    current: point,
+    dragging: false
+  };
+  gameCanvas.setPointerCapture?.(event.pointerId);
+}
+
+function handleWorldPointerMove(event) {
+  const drag = state.pointerDown;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+
+  drag.current = pointerPosition(event);
+  drag.dragging = Math.hypot(
+    drag.current.x - drag.start.x,
+    drag.current.y - drag.start.y
+  ) >= 5;
+}
+
+function handleWorldPointerUp(event) {
+  if (event.button === 2) {
+    state.pointerDown = null;
+    handleWorldClick(event);
+    return;
+  }
+  if (event.button !== 0) return;
+
+  const drag = state.pointerDown;
+  if (drag && drag.pointerId === event.pointerId) {
+    drag.current = pointerPosition(event);
+    const moved = drag.dragging || Math.hypot(
+      drag.current.x - drag.start.x,
+      drag.current.y - drag.start.y
+    ) >= 5;
+    state.pointerDown = null;
+
+    if (moved) {
+      const selectionRect = createSelectionRect(drag.start, drag.current);
+      state.selectedIds = selectOwnedUnitsInRect(
+        game.units,
+        selectionRect,
+        (unit) => worldPoint(unit.x, unit.y)
+      );
+      state.lastSelectionKey = "";
+      addEvent(state.selectedIds.length
+        ? `${state.selectedIds.length} eigen eenheden geselecteerd.`
+        : "Geen eigen eenheden binnen de selectierechthoek.");
+      updateHud();
+      return;
+    }
+  }
+
+  handleWorldClick(event);
+}
+
+function handleWorldPointerCancel(event) {
+  if (state.pointerDown?.pointerId === event.pointerId) state.pointerDown = null;
 }
 
 function handleMinimapClick(event) {
@@ -611,7 +700,10 @@ function handleMinimapClick(event) {
 }
 
 gameCanvas.addEventListener("contextmenu", (event) => event.preventDefault());
-gameCanvas.addEventListener("mousedown", handleWorldClick);
+gameCanvas.addEventListener("pointerdown", handleWorldPointerDown);
+gameCanvas.addEventListener("pointermove", handleWorldPointerMove);
+gameCanvas.addEventListener("pointerup", handleWorldPointerUp);
+gameCanvas.addEventListener("pointercancel", handleWorldPointerCancel);
 gameCanvas.addEventListener("wheel", (event) => {
   event.preventDefault();
   state.zoom = Math.max(0.18, Math.min(1.05, state.zoom * (event.deltaY < 0 ? 1.08 : 0.92)));
@@ -620,11 +712,26 @@ gameCanvas.addEventListener("wheel", (event) => {
 miniCanvas.addEventListener("click", handleMinimapClick);
 
 window.addEventListener("keydown", (event) => {
+  const zoomAction = getZoomKeyboardAction(event.key, event.code);
+  if (zoomAction) {
+    event.preventDefault();
+    if (zoomAction === "in") {
+      state.zoom = Math.min(1.05, state.zoom * 1.12);
+      state.manualCamera = true;
+    } else if (zoomAction === "out") {
+      state.zoom = Math.max(0.18, state.zoom / 1.12);
+      state.manualCamera = true;
+    } else {
+      fitCamera();
+    }
+    return;
+  }
+
   const step = 1.1 / state.zoom;
   if (event.key === "Escape") {
     state.buildMode = null;
     state.gatherMode = null;
-    setMapHint("Rechtsklik om geselecteerde units te verplaatsen · Muiswiel om te zoomen");
+    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
   }
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { camera.x -= step; state.manualCamera = true; }
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { camera.x += step; state.manualCamera = true; }
