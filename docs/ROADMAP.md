@@ -397,5 +397,10 @@ The connected GitHub actions used for this planning run can create issues and ap
 - PR #33 (larger exploration viewport and live unit sprite animation) is merged to `main` as `a6821a7`. It uses a 64×64 renderer smoke-test map, starts at the player Town Center with a close zoom, animates existing Idle/Walk Body/Shadow sheets across 16 directions and keeps the full-map view as an explicit overview. It does not implement Fog of War or approve the final 0.1 scenario/roster; Attack/Death clips remain asset-ready but are not yet wired to live gameplay states.
 - PR #34 (fixed-tick command queue and first Move/Stop bridge) is open. It adds a 20 Hz simulation clock, deterministic command ordering, immutable authoritative snapshots/checksum and a contained `SimGame` adapter; the latest CI run passes 57 tests. Gathering, construction, training, AI, combat and pathfinding are still on the legacy path.
 - M0 issues #1, #2 and #6 remain open. Architecture issue #5 is complete; the remaining ruleset, evidence and asset-provenance gates continue to constrain final gameplay/content decisions. Incremental fixed-tick infrastructure can proceed under #9 without freezing the unresolved roster or asset policy.
-- M1 issues #7–#12 remain open where their broader acceptance criteria are incomplete. PR #34 introduces the first fixed-tick command path for Move/Stop; issue #19 remains open until deterministic pathfinding, terrain validation and the complete first controllable unit slice are finished.
+- M1 issues #7–#12 remain open where their broader acceptance criteria are incomplete. PR #34 adds a first formation-aware Move path; issue #19 remains open until deterministic pathfinding, terrain validation, GroupID-backed content definitions and the complete controllable unit slice are finished.
 - Fog of War remains issue #20 and depends on the map model, deterministic simulation and selection/command visibility boundary. It must use logical world/tile visibility and remain independent of camera zoom.
+
+
+## Formation implementation note
+
+- `docs/FORMATIONS-PROTOTYPE.md` records the source-grounded formation rules and the deliberately partial PR #34 implementation. The current practice mapping and spacing are not final gameplay data.
