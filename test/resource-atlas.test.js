@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { getResourceAtlasDrawRects,getResourceAtlasLayout,getResourceAtlasMetrics } from "../src/resource-atlas.js";
 
 test("resource atlas cells use the exact 2x3 source dimensions",()=>{
@@ -39,4 +39,12 @@ test("resource atlas is never enlarged and respects available width and height",
 });
 test("the runtime resource atlas exists at its exact case-sensitive repository path",async()=>{
  await access(new URL("../public/assets/ui/resorce-ui.webp",import.meta.url));
+});
+
+test("the checked-in WebP atlas is exactly 1024 by 762 pixels",async()=>{
+ const bytes=await readFile(new URL("../public/assets/ui/resorce-ui.webp",import.meta.url));
+ assert.equal(bytes.toString("ascii",12,16),"VP8X");
+ const width=1+bytes.readUIntLE(24,3);
+ const height=1+bytes.readUIntLE(27,3);
+ assert.deepEqual({width,height},{width:1024,height:762});
 });
