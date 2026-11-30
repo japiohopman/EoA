@@ -93,14 +93,30 @@ body { min-width: 760px; min-height: 520px; }
   display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   pointer-events: none;
   z-index: 0;
-  image-rendering: auto;
 }
+
+.resource-atlas-layer {
+  position: absolute;
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.resource-atlas-source { z-index: 0; }
+.resource-atlas-frame { z-index: 1; }
 
 .resource-item strong {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   color: #f7e8bd;
   font-family: var(--hud-font);
   font-size: clamp(14px, 1.05vw, 18px);
