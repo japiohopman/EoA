@@ -4,6 +4,7 @@ import { access, readFile } from "node:fs/promises";
 import { buildTerrainCells } from "../src/terrain.js";
 import {
   getFacingSuffix,
+  getIsometricFacingSuffix,
   getPrototypeVisualFamily,
   getSpriteFrameIndex,
   getSpriteSheetLayout,
@@ -34,6 +35,13 @@ test("world-space movement maps to all four principal sprite directions", () => 
   assert.equal(getFacingSuffix(1,0),"090");
   assert.equal(getFacingSuffix(0,1),"180");
   assert.equal(getFacingSuffix(-1,0),"270");
+});
+
+test("screen cardinal movement selects the matching isometric sprite direction", () => {
+  assert.equal(getIsometricFacingSuffix(1,-1), "090");
+  assert.equal(getIsometricFacingSuffix(-1,1), "270");
+  assert.equal(getIsometricFacingSuffix(-1,-1), "000");
+  assert.equal(getIsometricFacingSuffix(1,1), "180");
 });
 
 test("intermediate facing is quantised to one of the 16 available sheet directions", () => {
@@ -138,4 +146,10 @@ test("Attack and Death source sheets match their exact animation grids",async()=
      `${clip.clip} ${layer} dimensions`);
   }
  }
+});
+
+
+test("renderer no longer contains the legacy fallback unit figure", async () => {
+  const renderer = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.doesNotMatch(renderer, /drawFallbackUnit/);
 });
