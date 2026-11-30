@@ -14,7 +14,7 @@ test("Line Formation places melee subformation in front of ranged subformation",
   military(3,6,4,3),
   military(4,4,5,2)
  ];
- const plan=createSelectionMovePlan(units,{x:20,y:20});
+ const plan=createSelectionMovePlan(units,{x:10,y:9});
  assert.equal(plan.accepted,true);
  assert.equal(plan.formationType,"line");
  const positions=new Map(plan.assignments.map(a=>[a.unitId,a.destination]));
@@ -62,7 +62,7 @@ test("single unclassified unit moves to the clicked destination as an individual
 test("complete formation is rejected if any slot would fall outside map bounds",()=>{
  const plan=createSelectionMovePlan([
   military(1,2,2,2),military(2,3,2,2),military(3,4,2,3)
- ],{x:63.8,y:63.8});
+ ],{x:63.8,y:63.8},{marchingThreshold:100});
  assert.equal(plan.accepted,false);
  assert.match(plan.reason,/beyond the playable map/);
 });
