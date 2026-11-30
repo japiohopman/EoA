@@ -1,6 +1,7 @@
 import { createFixedTickSimulation } from "./core/simulation/fixed-tick-simulation.js";
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
+import { createSelectionMovePlan } from "./formation.js";
 
 export function syncLegacyUnitStates(game) {
   for (const unit of game.units) {
@@ -16,6 +17,16 @@ export function syncLegacyUnitStates(game) {
     unit.lifeState = "Alive";
     if (unit.attackTargetId) {
       // The fixed-tick combat system owns this activity.
+      continue;
+    }
+    if (unit.formationMove) {
+      unit.activity = "Moving";
+      unit.order = {
+        type: "Move",
+        destination: { ...unit.formationMove.destination },
+        formationId: unit.formationMove.id,
+        formationType: unit.formationMove.type
+      };
       continue;
     }
     if (unit.resource) {
@@ -44,7 +55,7 @@ function validateOwnedUnits(game, playerId, unitIds) {
     return { accepted: false, reason: "Unit IDs must be a non-empty list of unique positive integers." };
   }
 
-  const units = [...unitIds].sort((a, b) => a - b).map((id) =>
+  const units = unitIds.map((id) =>
     game.units.find((unit) => unit.id === id && unit.team === "player" && unit.hp > 0) ?? null
   );
   if (units.some((unit) => unit === null)) {
@@ -82,14 +93,27 @@ function applyAttackCommand(game, envelope) {
     return { accepted: false, reason: "The complete selection must contain only prototype combat units." };
   }
 
-  for (const unit of selection.units) {
+  const profiles = selection.units.map((unit) => getPrototypeAttackProfile(unit));
+  const averageAngle = Math.atan2(
+    selection.units.reduce((sum, unit) => sum + unit.y - target.y, 0),
+    selection.units.reduce((sum, unit) => sum + unit.x - target.x, 0)
+  );
+  for (const [index, unit] of selection.units.entries()) {
     unit.resource = null;
     unit.target = null;
+    unit.formationMove = null;
     unit.attackTargetId = target.id;
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
     unit.attackImpactApplied = false;
+    const profile = profiles[index];
+    const angle = averageAngle + (2 * Math.PI * index) / selection.units.length;
+    const approachRadius = profile.range * 0.72;
+    unit.attackApproach = {
+      x: target.x + Math.cos(angle) * approachRadius,
+      y: target.y + Math.sin(angle) * approachRadius
+    };
     unit.order = { type: "Attack", targetId: target.id };
     unit.activity = "Moving";
     unit.lifeState = "Alive";
@@ -115,6 +139,7 @@ export function processPrototypeAttacks(game, tick) {
     const profile = getPrototypeAttackProfile(unit);
     if (!target || !profile) {
       unit.attackTargetId = null;
+      unit.attackApproach = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.order = null;
@@ -130,12 +155,13 @@ export function processPrototypeAttacks(game, tick) {
       ? { x: dx / distance, y: dy / distance }
       : (unit.facing ?? { x: 0, y: -1 });
 
-    if (distance > profile.range) {
-      const stopDistance = profile.range * 0.82;
-      unit.target = {
-        x: target.x - (dx / distance) * stopDistance,
-        y: target.y - (dy / distance) * stopDistance
-      };
+    const approach = unit.attackApproach ?? {
+      x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
+      y: target.y - (dy / Math.max(distance, 1e-8)) * profile.range * 0.72
+    };
+    const approachDistance = Math.hypot(approach.x - unit.x, approach.y - unit.y);
+    if (approachDistance > 0.16 || distance > profile.range) {
+      unit.target = approach;
       unit.activity = "Moving";
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
@@ -184,19 +210,63 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       return { accepted: false, reason: "Move destination must be inside the playable map." };
     }
 
-    for (const unit of selection.units) {
+    const plan = createSelectionMovePlan(selection.units, destination, { mapSize });
+    if (!plan.accepted) return plan;
+
+    const formationId = `p${envelope.playerId}-s${envelope.sequence ?? 0}`;
+    const formedAssignments = plan.assignments.filter((assignment) => assignment.role === "formation");
+    const assemblyDistance = formedAssignments.reduce((maximum, assignment) => {
+      const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
+      const slot = { x: plan.formationCenter.x + assignment.offset.x, y: plan.formationCenter.y + assignment.offset.y };
+      return Math.max(maximum, Math.hypot(slot.x - unit.x, slot.y - unit.y));
+    }, 0);
+    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / 2.2 * 20));
+    const travelTicks = Math.max(1, Math.ceil(
+      Math.hypot(destination.x - (plan.formationCenter?.x ?? destination.x),
+        destination.y - (plan.formationCenter?.y ?? destination.y)) / 2.2 * 20
+    ));
+
+    for (const assignment of plan.assignments) {
+      const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
       unit.resource = null;
       unit.attackTargetId = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
-      game.setMoveTarget(unit.id, destination.x, destination.y);
-      unit.order = { type: "Move", destination: { x: destination.x, y: destination.y } };
-      unit.activity = "Moving";
+      unit.attackApproach = null;
       unit.lifeState = "Alive";
+      unit.facing = plan.forward ? { ...plan.forward } : unit.facing ?? { x: 0, y: -1 };
+
+      if (assignment.role === "formation") {
+        unit.target = null;
+        unit.formationMove = {
+          id: formationId,
+          type: plan.formationType,
+          phase: "assemble",
+          start: { x: unit.x, y: unit.y },
+          center: { ...plan.formationCenter },
+          destination: { ...destination },
+          offset: { ...assignment.offset },
+          elapsedTicks: 0,
+          totalTicks: assemblyTicks,
+          travelTicks
+        };
+        unit.order = {
+          type: "Move",
+          destination: { ...destination },
+          formationId,
+          formationType: plan.formationType,
+          subformation: assignment.subformation
+        };
+      } else {
+        unit.formationMove = null;
+        game.setMoveTarget(unit.id, assignment.destination.x, assignment.destination.y);
+        unit.order = { type: "Move", destination: { ...assignment.destination }, formation: null };
+      }
+      unit.activity = "Moving";
     }
-    return { accepted: true };
+    return { accepted: true, formationType: plan.formationType, assignments: plan.assignments };
   }
 
   if (command.type === "AttackUnits") return applyAttackCommand(game, envelope);
@@ -206,10 +276,12 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       unit.target = null;
       unit.resource = null;
       unit.attackTargetId = null;
+      unit.attackApproach = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
+      unit.formationMove = null;
       unit.order = null;
       unit.activity = "Idle";
       unit.lifeState = "Alive";
@@ -303,7 +375,16 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       ...(Object.hasOwn(entity, "attackNextTick") ? { attackNextTick: entity.attackNextTick } : {}),
       ...(Object.hasOwn(entity, "attackImpactApplied") ? { attackImpactApplied: entity.attackImpactApplied } : {}),
       ...(Object.hasOwn(entity, "deathStartedTick") ? { deathStartedTick: entity.deathStartedTick } : {}),
-      ...(Object.hasOwn(entity, "facing") ? { facing: entity.facing ? { ...entity.facing } : null } : {})
+      ...(Object.hasOwn(entity, "facing") ? { facing: entity.facing ? { ...entity.facing } : null } : {}),
+      ...(Object.hasOwn(entity, "prototypeFormationSubformation") ? { prototypeFormationSubformation: entity.prototypeFormationSubformation } : {}),
+      ...(Object.hasOwn(entity, "formationMove") ? { formationMove: entity.formationMove ? {
+        ...entity.formationMove,
+        start: { ...entity.formationMove.start },
+        center: { ...entity.formationMove.center },
+        destination: { ...entity.formationMove.destination },
+        offset: { ...entity.formationMove.offset }
+      } : null } : {}),
+      ...(Object.hasOwn(entity, "attackApproach") ? { attackApproach: entity.attackApproach ? { ...entity.attackApproach } : null } : {})
     }));
 
   const orderedResources = (resources) => Object.fromEntries(
