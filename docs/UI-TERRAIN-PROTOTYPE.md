@@ -68,8 +68,8 @@ This selection rectangle and keyboard zoom are part of the initial player-contro
 ## Native-size top navigation and age indicator — owner clarification, 2026-11-30
 
 - Resource atlas cells must render at their intrinsic pixel dimensions. Never stretch the 2×3 WebP atlas to fill a responsive resource card.
-- On atlas load, validate that the source dimensions divide exactly into two columns and three rows. Use `naturalWidth / 2` and `naturalHeight / 3` as the CSS pixel dimensions of every cell.
-- Crop each resource by exact negative pixel offsets from the original atlas dimensions; overlay cell (column 1, row 2) on every resource cell. Do not recolour, resize or warp the artwork.
+- On atlas load, validate that the source dimensions divide exactly into two columns and three rows. Use `naturalWidth / 2` and `naturalHeight / 3` as the source cell dimensions, then apply one shared scale factor (at most 1) based on both available left-column width and navigation height.
+- Crop each resource by exact negative pixel offsets from the original atlas dimensions; overlay cell (column 1, row 2) on every resource cell. Scale the complete atlas and its crop offsets by the same factor to preserve the original aspect ratio.
 - Resource order is Wood, Food, Gold, Stone ore, Units. The first source cells are (0,0), (0,1), (0,2), (1,0), (1,1) respectively; overlay is (1,2). Quantities sit right-aligned in the blank right side of each cell.
 - The resource strip is left-aligned and content-sized, not stretched across the entire navigation width. Remove the E/EOA wordmark.
 - Centre the current age display in the navigation. The starting age is **DARK AGE**.
