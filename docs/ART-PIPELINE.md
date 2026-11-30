@@ -153,3 +153,17 @@ The owner confirmed the intended art workflow for both units and terrain: use th
 - The sample assets currently live below `public/assets/`; because public assets may be served or copied into a build, isolate or exclude reference-only source files from distributable builds before any public release.
 - Record the source, creator, stated license, attribution and the fact that the files were used as paint-over references.
 - A full redraw is the chosen artistic workflow, but is not by itself a legal clearance. Issue #6 must verify whether the source terms permit this reference/paint-over method and distribution of the resulting artwork. Do not claim rights have been cleared until that review is complete.
+
+
+## Runtime sprite preview and larger exploration viewport — 2026-11-30
+
+The first live renderer slice now uses the existing Idle/Walk sprite sheets rather than drawing a single frozen frame:
+- Idle: 4×4, 16 frames; Walk Forward: 6×4, 24 frames.
+- All Body/Shadow pairs and 16 direction suffixes are used for Unarmed, Bow and Sword.
+- Animation is presentation-only at 12 FPS, matching the Art Lab's selected preview default; it does not advance or mutate simulation state.
+- While a unit moves, its world-space target vector selects the nearest one of the 16 directional sheet files. The last facing is retained in client presentation state while idle.
+- The legacy prototype's Villager uses Unarmed. Existing legacy `spearman` entities use Sword for the player's sample and Bow for the enemy sample **only as render-only stand-ins to inspect both art families**. This mapping does not approve Spearman, Bow or Sword as the 0.1 gameplay roster and does not change game rules.
+- The renderer preview map is enlarged from 28×28 to 64×64 tiles. The initial viewport starts at the player Town Center with a 1.15 gameplay zoom; pressing `0` remains an explicit full-map overview. The complete map is not fitted into the viewport during normal startup.
+- Terrain rendering culls off-screen tiles. Camera zoom is presentation state; later Fog of War visibility/exploration must be computed in logical world/map coordinates and must not change when zooming or panning.
+
+This remains a prototype rendering slice. The 64×64 map is a smoke-test world size, not the final 0.1 scenario dimensions; the starting scenario, unit roster, vision radii and gameplay values remain separate decisions.
