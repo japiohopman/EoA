@@ -9,7 +9,7 @@ import {
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { getZoomKeyboardAction } from "./controls.js";
-import { getResourceAtlasCropPositions, getResourceAtlasMetrics } from "./resource-atlas.js";
+import { getResourceAtlasDrawRects, getResourceAtlasMetrics } from "./resource-atlas.js";
 
 const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
@@ -22,73 +22,75 @@ const RESOURCE_ATLAS_PATH = new URL("../public/assets/ui/resorce-ui.webp", impor
 function loadResourceAtlas() {
   const atlas = new Image();
   let metrics = null;
+  let observer = null;
 
-  const ensureAtlasLayers = (cell) => {
-    let art = cell.querySelector(".resource-art");
-    if (art) return art;
-
-    art = document.createElement("span");
-    art.className = "resource-art";
-    art.setAttribute("aria-hidden", "true");
-
-    const source = document.createElement("img");
-    source.className = "resource-atlas-layer resource-atlas-source";
-    source.alt = "";
-    source.draggable = false;
-    source.src = atlas.src;
-
-    const frame = document.createElement("img");
-    frame.className = "resource-atlas-layer resource-atlas-frame";
-    frame.alt = "";
-    frame.draggable = false;
-    frame.src = atlas.src;
-
-    art.append(source, frame);
-    cell.insertBefore(art, cell.querySelector("strong"));
-    return art;
+  const ensureResourceCanvas = (cell) => {
+    let canvas = cell.querySelector(".resource-art");
+    if (canvas) return canvas;
+    canvas = document.createElement("canvas");
+    canvas.className = "resource-art";
+    canvas.setAttribute("aria-hidden", "true");
+    cell.insertBefore(canvas, cell.querySelector("strong"));
+    return canvas;
   };
 
-  const positionLayer = (image, left, top, layout) => {
-    image.style.width = `${layout.atlasWidth}px`;
-    image.style.height = `${layout.atlasHeight}px`;
-    image.style.left = `${left}px`;
-    image.style.top = `${top}px`;
+  const paintResourceCell = (cell, layout) => {
+    const col = Number(cell.dataset.atlasCol);
+    const row = Number(cell.dataset.atlasRow);
+    if (!Number.isInteger(col) || col < 0 || col > 1 || !Number.isInteger(row) || row < 0 || row > 2) {
+      cell.hidden = true;
+      return;
+    }
+    cell.hidden = false;
+    cell.style.width = `${layout.cellWidth}px`;
+    cell.style.height = `${layout.cellHeight}px`;
+    cell.style.overflow = "hidden";
+
+    const canvas = ensureResourceCanvas(cell);
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const pixelWidth = Math.max(1, Math.round(layout.cellWidth * dpr));
+    const pixelHeight = Math.max(1, Math.round(layout.cellHeight * dpr));
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+    canvas.style.width = `${layout.cellWidth}px`;
+    canvas.style.height = `${layout.cellHeight}px`;
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      console.error("Could not create resource canvas context.");
+      return;
+    }
+    const rects = getResourceAtlasDrawRects(col, row, metrics);
+    context.clearRect(0, 0, pixelWidth, pixelHeight);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+
+    // Frame cell six is the panel/background. Draw it first, then the
+    // resource artwork so its icon remains visible in the framed window.
+    context.drawImage(
+      atlas, rects.frame.x, rects.frame.y, rects.frame.width, rects.frame.height,
+      0, 0, pixelWidth, pixelHeight
+    );
+    context.drawImage(
+      atlas, rects.resource.x, rects.resource.y, rects.resource.width, rects.resource.height,
+      0, 0, pixelWidth, pixelHeight
+    );
+
+    cell.style.paddingLeft = `${layout.cellWidth * 0.42}px`;
+    cell.style.paddingRight = `${layout.cellWidth * 0.09}px`;
+    cell.querySelector("strong").style.fontSize =
+      `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
   };
 
   const applyAtlasLayout = () => {
     if (!metrics) return;
-
     const strip = document.querySelector(".resource-strip");
     const nav = document.querySelector("#top-hud");
     const maxHeight = Math.min(28, Math.max(1, nav.clientHeight - 12));
     const layout = getResourceAtlasLayout(metrics, strip.clientWidth, maxHeight, 5);
-    const cells = [...strip.querySelectorAll(".resource-item")];
-
     document.documentElement.style.setProperty("--resource-cell-width", `${layout.cellWidth}px`);
     document.documentElement.style.setProperty("--resource-cell-height", `${layout.cellHeight}px`);
-
-    for (const cell of cells) {
-      const col = Number(cell.dataset.atlasCol);
-      const row = Number(cell.dataset.atlasRow);
-      if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col > 1 || row < 0 || row > 2) {
-        cell.hidden = true;
-        continue;
-      }
-
-      cell.style.width = `${layout.cellWidth}px`;
-      cell.style.height = `${layout.cellHeight}px`;
-      cell.style.overflow = "hidden";
-
-      const art = ensureAtlasLayers(cell);
-      art.style.width = `${layout.cellWidth}px`;
-      art.style.height = `${layout.cellHeight}px`;
-
-      const positions = getResourceAtlasCropPositions(col, row, metrics, layout.scale);
-      const [source, frame] = art.querySelectorAll("img");
-      positionLayer(source, positions.source.left, positions.source.top, layout);
-      positionLayer(frame, positions.frame.left, positions.frame.top, layout);
-      cell.querySelector("strong").style.fontSize = `${Math.max(10, Math.min(17, layout.cellHeight * 0.34))}px`;
-    }
+    for (const cell of strip.querySelectorAll(".resource-item")) paintResourceCell(cell, layout);
   };
 
   atlas.addEventListener("load", () => {
@@ -100,12 +102,12 @@ function loadResourceAtlas() {
       addEvent(error.message);
       return;
     }
-
+    console.info("EoA resource atlas loaded:", atlas.naturalWidth, "×", atlas.naturalHeight, metrics);
     applyAtlasLayout();
     document.body.classList.remove("resource-atlas-fallback");
-
     if ("ResizeObserver" in window) {
-      const observer = new ResizeObserver(applyAtlasLayout);
+      observer?.disconnect();
+      observer = new ResizeObserver(applyAtlasLayout);
       observer.observe(document.querySelector("#top-hud"));
     } else {
       window.addEventListener("resize", applyAtlasLayout);
