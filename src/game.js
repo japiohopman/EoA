@@ -7,10 +7,10 @@ export class SimGame {
     this.units = [
       { id: 1, type: "villager", x: 8, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
       { id: 2, type: "villager", x: 9, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
-      { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword" },
-      { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow" },
-      { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword" },
-      { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow" }
+      { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+      { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 },
+      { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+      { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
     ];
     this.buildings = [
       { id: 10, type: "town-center", x: 10, y: 10, hp: 400, maxHp: 400, team: "player" },
@@ -73,11 +73,13 @@ export class SimGame {
     const townCenter = this.buildings.find((building) =>
       building.team === team && building.type === "town-center"
     );
+    const spawn = this.findSpawnPosition(townCenter ? townCenter.x : 10, townCenter ? townCenter.y : 10);
+    if (!spawn) return null;
     const unit = {
       id: this.nextId++,
       type,
-      x: townCenter ? townCenter.x + 1 : 11,
-      y: townCenter ? townCenter.y + 1 : 10,
+      x: spawn.x,
+      y: spawn.y,
       hp: spec.hp,
       maxHp: spec.hp,
       team,
@@ -86,6 +88,21 @@ export class SimGame {
     };
     this.units.push(unit);
     return unit;
+  }
+
+  findSpawnPosition(originX, originY) {
+    const rings = [1.1, 1.8, 2.5, 3.2, 4.0];
+    for (const radius of rings) {
+      for (let index = 0; index < 12; index += 1) {
+        const angle = -Math.PI / 2 + (2 * Math.PI * index) / 12;
+        const x = Math.round((originX + Math.cos(angle) * radius) * 100) / 100;
+        const y = Math.round((originY + Math.sin(angle) * radius) * 100) / 100;
+        if (x < 0 || y < 0 || x >= 64 || y >= 64 || this.isOccupied(x, y)) continue;
+        const unitOccupied = this.units.some((unit) => Math.hypot(unit.x - x, unit.y - y) < 0.7);
+        if (!unitOccupied) return { x, y };
+      }
+    }
+    return null;
   }
 
   spendEnemy(cost) {
@@ -140,7 +157,36 @@ export class SimGame {
 
     for (const unit of this.units) {
       if (unit.hp <= 0) continue;
-      if (unit.target) {
+      if (unit.formationMove) {
+        const movement = unit.formationMove;
+        movement.elapsedTicks += 1;
+        const progress = Math.min(1, movement.elapsedTicks / movement.totalTicks);
+
+        if (movement.phase === "assemble") {
+          const slotX = movement.center.x + movement.offset.x;
+          const slotY = movement.center.y + movement.offset.y;
+          unit.x = movement.start.x + (slotX - movement.start.x) * progress;
+          unit.y = movement.start.y + (slotY - movement.start.y) * progress;
+          if (progress >= 1) {
+            movement.phase = "travel";
+            movement.elapsedTicks = 0;
+            movement.totalTicks = movement.travelTicks;
+          }
+        } else {
+          const centerX = movement.center.x
+            + (movement.destination.x - movement.center.x) * progress;
+          const centerY = movement.center.y
+            + (movement.destination.y - movement.center.y) * progress;
+          unit.x = centerX + movement.offset.x;
+          unit.y = centerY + movement.offset.y;
+          if (progress >= 1) {
+            unit.x = movement.destination.x + movement.offset.x;
+            unit.y = movement.destination.y + movement.offset.y;
+            unit.formationMove = null;
+            unit.target = null;
+          }
+        }
+      } else if (unit.target) {
         const target = unit.target;
         const dx = target.x - unit.x;
         const dy = target.y - unit.y;
