@@ -22,7 +22,20 @@ function makeGame() {
     resourceNodes:[{id:30,type:"berries",x:1,y:1,amount:100}],
     nextId:20,time:0,status:"playing",aiTimer:0,aiPhase:0,populationLimit:5,
     setMoveTarget(id,x,y){const unit=this.units.find(item=>item.id===id);if(unit)unit.target={x,y};},
-    update(dt){this.time+=dt;}
+    update(dt){
+      this.time+=dt;
+      for(const unit of this.units){
+        if(!unit.target||unit.hp<=0) continue;
+        const dx=unit.target.x-unit.x,dy=unit.target.y-unit.y;
+        const distance=Math.hypot(dx,dy);
+        if(distance<0.08) unit.target=null;
+        else {
+          const step=Math.min(2.2*dt,distance);
+          unit.x+=dx/distance*step;
+          unit.y+=dy/distance*step;
+        }
+      }
+    }
   };
   return game;
 }
@@ -36,7 +49,7 @@ test("MoveUnits atomically applies one order to the complete owned selection",()
  assert.deepEqual(game.units[0].target,{x:8,y:9});
  assert.equal(game.units[0].activity,"Moving");
  assert.deepEqual(game.units[0].order,{type:"Move",destination:{x:8,y:9}});
- assert.equal(game.units[3].activity,"Moving");
+ assert.equal(game.units[1].activity,"Moving");
 });
 
 test("MoveUnits rejects a mixed-owned group without partially mutating it",()=>{
