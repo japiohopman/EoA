@@ -65,16 +65,16 @@ export class SimGame {
     };
     const spec = specs[type];
     if (!spec || this.population(team) >= this.populationCap(team)) return null;
-    if (team === "player") {
-      if (!this.spend(spec.cost)) return null;
-    } else {
-      if (!this.spendEnemy(spec.cost)) return null;
-    }
     const townCenter = this.buildings.find((building) =>
       building.team === team && building.type === "town-center"
     );
     const spawn = this.findSpawnPosition(townCenter ? townCenter.x : 10, townCenter ? townCenter.y : 10);
     if (!spawn) return null;
+    if (team === "player") {
+      if (!this.spend(spec.cost)) return null;
+    } else {
+      if (!this.spendEnemy(spec.cost)) return null;
+    }
     const unit = {
       id: this.nextId++,
       type,
