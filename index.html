@@ -9,21 +9,30 @@
   </head>
   <body>
     <div id="game-shell">
-      <header id="top-hud" aria-label="Spelstatus en grondstoffen">
-        <div class="game-mark"><span class="mark-emblem">E</span><span>EOA</span></div>
+      <header id="top-hud" aria-label="Grondstoffen en spelstatus">
         <div class="resource-strip">
-          <div class="resource-item"><span class="resource-icon wood-icon">▰</span><span class="resource-name">WOOD</span><strong id="wood">200</strong></div>
-          <div class="resource-item"><span class="resource-icon food-icon">◆</span><span class="resource-name">FOOD</span><strong id="food">300</strong></div>
-          <div class="resource-item"><span class="resource-icon gold-icon">●</span><span class="resource-name">GOLD</span><strong id="gold">100</strong></div>
-          <div class="resource-item"><span class="resource-icon stone-icon">⬟</span><span class="resource-name">STONE</span><strong id="stone">100</strong></div>
-          <div class="resource-item population-item"><span class="resource-icon units-icon">♟</span><span class="resource-name">UNITS</span><strong id="population">3 / 10</strong></div>
+          <div class="resource-item" data-resource="wood" aria-label="Wood">
+            <span class="sr-only">Wood</span><strong id="wood">200</strong>
+          </div>
+          <div class="resource-item" data-resource="food" aria-label="Food">
+            <span class="sr-only">Food</span><strong id="food">300</strong>
+          </div>
+          <div class="resource-item" data-resource="gold" aria-label="Gold">
+            <span class="sr-only">Gold</span><strong id="gold">100</strong>
+          </div>
+          <div class="resource-item" data-resource="stone" aria-label="Stone ore">
+            <span class="sr-only">Stone ore</span><strong id="stone">100</strong>
+          </div>
+          <div class="resource-item" data-resource="units" aria-label="Units">
+            <span class="sr-only">Units</span><strong id="population">3 / 10</strong>
+          </div>
         </div>
         <div id="game-clock">00:00</div>
       </header>
 
       <main id="world-viewport" aria-label="Speelwereld">
         <canvas id="game" aria-label="Isometrische speelwereld"></canvas>
-        <div id="map-hint" role="status" aria-live="polite">Rechtsklik om geselecteerde units te verplaatsen · Muiswiel om te zoomen</div>
+        <div id="map-hint" role="status" aria-live="polite">Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken</div>
         <div id="world-loading" role="status">Terrein laden…</div>
       </main>
 
@@ -32,7 +41,7 @@
           <div class="panel-heading"><span class="panel-heading-mark">I</span><span>INTERACTION</span><span class="panel-heading-meta">COMMAND</span></div>
           <div id="selection-info">
             <strong>Geen selectie</strong>
-            <span>Selecteer een eenheid of gebouw in de speelwereld.</span>
+            <span>Klik om één object te selecteren of sleep een kader rond eigen units.</span>
           </div>
           <div id="command-grid" class="command-grid"></div>
         </section>
