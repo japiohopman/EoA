@@ -238,7 +238,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       unit.attackImpactApplied = false;
       unit.attackApproach = null;
       unit.lifeState = "Alive";
-      unit.facing = plan.forward ? { ...plan.forward } : unit.facing ?? { x: 0, y: -1 };
+      // SimGame.update() derives facing from the actual per-tick displacement.
 
       if (assignment.role === "formation") {
         unit.target = null;
