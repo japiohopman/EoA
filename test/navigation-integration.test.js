@@ -175,3 +175,40 @@ test("new direct gather and move orders clear a previously stored route", () => 
   assert.equal(unit.formationMove, null);
   assert.deepEqual(unit.target, { x: 10, y: 10 });
 });
+
+
+test("MoveUnits accepts orders and unit positions near the east and south map edges", () => {
+  const cases = [
+    { start: { x: 63.3, y: 5 }, destination: { x: 63.8, y: 5.25 } },
+    { start: { x: 5, y: 63.3 }, destination: { x: 5.25, y: 63.8 } }
+  ];
+
+  for (const [index, scenario] of cases.entries()) {
+    const game = practiceGame([{
+      id: 1,
+      type: "villager",
+      x: scenario.start.x,
+      y: scenario.start.y
+    }]);
+    const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+    assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+      unitIds: [1],
+      destination: scenario.destination
+    }).accepted, true);
+
+    const firstStep = simulation.step();
+    assert.equal(firstStep.commandResults[0].accepted, true, `edge case ${index + 1} should be accepted`);
+
+    const unit = game.units[0];
+    for (let tick = 0; tick < 100 && (unit.target || unit.path); tick += 1) {
+      simulation.step();
+    }
+
+    assert.equal(unit.target, null, `edge case ${index + 1} should complete`);
+    assert.equal(unit.path, null, `edge case ${index + 1} should clear its path`);
+    assert.ok(
+      Math.hypot(unit.x - scenario.destination.x, unit.y - scenario.destination.y) < 0.08,
+      `edge case ${index + 1} should reach the clicked destination`
+    );
+  }
+});
