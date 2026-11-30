@@ -135,11 +135,13 @@ test("MoveUnits rejects an unreachable destination without changing any selected
   });
 
   assert.equal(result.accepted, true);
-  simulation.step();
+  const step = simulation.step();
   const unit = game.units[0];
+  assert.equal(step.commandResults[0].accepted, false);
+  assert.match(step.commandResults[0].reason, /no clear route/);
   assert.equal(unit.target, null);
   assert.equal(unit.path, null);
   assert.equal(unit.formationMove, null);
   assert.equal(unit.activity, "Idle");
-  assert.match(simulation.getSnapshot().units[0].order ?? "", /./);
+  assert.equal(unit.order, null);
 });
