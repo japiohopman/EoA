@@ -13,16 +13,18 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 - [Unit state and animation architecture](architecture/unit-state-and-animation.md) — separates authoritative gameplay activity/life state from read-only animation presentation. This settles the unit behavior/presentation direction only; the wider simulation, command and module-boundary decision in issue #5 remains open.
 
-## Architecture proposals pending review
+## Accepted architecture notes
 
-- [Architecture overview](architecture/overview.md) — proposed module boundaries, state ownership, command flow, tick contract and incremental migration.
-- [ADR 0002 — simulation, command and presentation boundaries](decisions/0002-simulation-boundaries.md) — proposal for issue #5; not accepted until owner review.
+- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — separates authoritative gameplay activity/life state from read-only animation presentation.
+- [Architecture overview](architecture/overview.md) — accepted module boundaries, state ownership, command flow, tick contract and incremental migration plan.
+- [ADR 0002 — simulation, command and presentation boundaries](decisions/0002-simulation-boundaries.md) — accepted in PR #32; records architecture direction only, not the unit roster, balance values or renderer choice.
+
 
 ## Decision and evidence records
 
 The following records separate confirmed partial owner decisions from proposals that still need approval:
 
-- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product reference and original, edition-neutral eoa-0.1 profile. Food/Wood, offline one-human-versus-one-AI on one fixed authored scenario, and the Villager targets (25 HP, attack 3, 17-second Town Center training) are partial decisions only; the remaining rules and roster are open.
+- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product reference and original, edition-neutral eoa-0.1 profile. Includes the Food/Wood, offline scenario and Villager targets already agreed, plus round-1 and round-2 working proposals that still await explicit approval.
 - [Unit-stat baseline review](research/unit-stat-baseline-review.md) — historical Villager/Spearman data compared across four AoE2-era tables, with the owner's separate Villager targets distinguished from historical values. Not an approved balance database.
 - [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1) — owner approval and remaining scope questions.
 - [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
