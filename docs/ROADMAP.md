@@ -400,7 +400,7 @@ The connected GitHub actions used for this planning run can create issues and ap
 - Issue #19 remains open: the first complete, controllable Villager slice still depends on the world, command, navigation and renderer contracts.
 - Issue #36 is open for a scalable sprite catalog, atlas and loading pipeline. It is separate from the gameplay content schema in Issue #8; the asset pipeline must support large manifests without loading every sheet into memory at once.
 - Issue #17 remains open for authoritative Town Center/Barracks production queues. The 17-second Villager target belongs in simulation ticks and must be covered by tests, not implemented as a presentation-only progress bar.
-- PR #28 was based on a much older mainline and is not safe to merge as-is. Its useful decision/research content is being refreshed on a clean branch against current `main`; the replacement pull request is the review target.
+- PR #28 was closed as superseded because it was based on a much older mainline. Its useful decision/research content has been refreshed on a clean branch against current `main`; [PR #37](https://github.com/japiohopman/EoA/pull/37) is the sole active review target for this documentation.
 
 ## Formation implementation note
 
