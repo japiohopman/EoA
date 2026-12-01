@@ -28,9 +28,11 @@ The following points are confirmed and are deliberately narrower than approval o
 
 ### Active 0.1 resources
 
-**Approved:** Food and Wood are the only active resources in 0.1. Gold and Stone are deferred until the game has a real gameplay purpose and spending sink for them.
+**Approved, updated on 2026-12-01:** All four resources — **Food, Wood, Gold and Stone** — are active and usable in 0.1. This explicitly supersedes the earlier Food/Wood-only partial decision; Gold and Stone are not deferred.
 
-A resource icon or reserved HUD slot does not activate that resource in the simulation. The Units counter is a UI value, not an economy resource. The actual source and gathering loop for Food still need an explicit scope decision.
+This approves their inclusion in the actual game economy, not their exact gathering methods, source objects, carrying/deposit rules, starting quantities, costs, gather rates or which specific units/buildings spend each resource. Those details remain open for the economy design rounds. All four resources must have a meaningful way to be obtained and at least one real gameplay spending use in 0.1; a HUD icon alone does not satisfy this rule.
+
+The existing resource UI is presentation only, not the source of truth for simulation definitions or balances. Its four resource slots correspond to the four active resource types. The Units counter is a population/status value, not an economy resource.
 
 ### Match format
 
@@ -71,13 +73,13 @@ The owner-approved baseline above fixes the match format, active resources, Vill
 
 - The exact 0.1 unit roster and the gameplay roles assigned to the available Bow and Sword visual families.
 - The complete building roster beyond the approved Town-Center-only start; House is the approved population-expansion building, while the initial military building and its product remain to be confirmed.
-- The Food and Wood work loops, including gatherable objects, carried inventory, return travel, deposit rules and any work-action art/placeholder policy.
+- The four resource work loops, including gatherable objects, carried inventory, return travel, deposit rules and any work-action art/placeholder policy. Gold and Stone must have obtainable sources and real spending uses in 0.1; mining behavior and its presentation still need explicit design.
 - Whether production queues, their FIFO behavior and their queue/cancellation rules are in 0.1.
 - The combat command/targeting model and the attack/cooldown rules for the final selected roster.
 - The exact selection and command-control subset included in 0.1.
 - Per-player visibility/exploration rules and versioned local save/load, if retained in the final 0.1 scope.
 
-The approved map principle is a single fixed authored scenario with balanced, mirrored/equivalent starts. Exact map dimensions and layout still need design. Starting Villager count, starting Food/Wood, Town Center baseline population allowance, House population bonus, costs, gather rates, carry capacities, construction work rate, building footprints and production timings remain numeric decisions. Existing prototype values are not automatically approved balance.
+The approved map principle is a single fixed authored scenario with balanced, mirrored/equivalent starts. Exact map dimensions and layout still need design. Starting Villager count, starting quantities of Food/Wood/Gold/Stone, Town Center baseline population allowance, House population bonus, costs, gather rates, carry capacities, construction work rate, building footprints and production timings remain numeric decisions. Existing prototype values are not automatically approved balance.
 
 ### Provisional design direction — round 1 (2026-12-01)
 
@@ -143,7 +145,7 @@ For every gathering activity selected for 0.1, the project must explicitly choos
 2. define and approve a temporary placeholder; or
 3. defer that activity.
 
-The Food/Wood resource decision does not itself select which Food activity is in scope. Role labels such as Shepherd, Forager, Miner and Hunter may be prepared as UI vocabulary without activating the corresponding mechanics or resources.
+The four-resource decision means Gold and Stone are active gameplay resources, not merely UI vocabulary. Their exact mining/source mechanics and the associated resource-world art must still be designed. Role labels such as Shepherd, Forager, Miner and Hunter do not by themselves approve a particular gathering mechanic or balance value.
 
 ## 5. Proposed building roles and production
 
@@ -161,9 +163,11 @@ Building placement must validate the full footprint and legal terrain. Construct
 
 ## 6. Economy and HUD boundary
 
-Food and Wood are the only approved active 0.1 resources. Gold and Stone remain deferred. UI art may reserve room for future resource slots, but inactive slots must not imply that the economy supports those resources.
+**All four resources are approved active 0.1 resources: Food, Wood, Gold and Stone.** Each must exist in the authoritative economy and be obtainable and spendable through approved gameplay rules. This corrects and supersedes the earlier Food/Wood-only restriction.
 
-Any resource sheet or atlas is presentation input only. It must not be treated as the source of truth for resource definitions, quantities, costs or simulation rules. Those belong in the versioned content definitions and simulation.
+This approval does not yet assign exact costs or determine which specific units, buildings or technologies consume each resource. Nor does it settle gathering source types, mining behavior, starting stockpiles, carry capacities, deposit rules or gather rates. Those are the subject of the economy design rounds. No resource should be implemented as a cosmetic counter with no gameplay source or spending use.
+
+The Units counter is population/status, not a fifth resource. Any resource sheet or atlas is presentation input only; it is not the source of truth for resource definitions, quantities, costs or simulation rules. Those belong in the versioned content definitions and simulation.
 
 The project's data-driven content proposal is tracked separately in [Issue #8](https://github.com/japiohopman/EoA/issues/8); the scalable sprite manifest/loading pipeline is tracked in [Issue #36](https://github.com/japiohopman/EoA/issues/36). Content definitions and sprite manifests have distinct responsibilities: definitions reference stable sprite IDs, while the asset manifest describes files, clips, frames, anchors and loading bundles.
 
@@ -183,7 +187,7 @@ The following are proposed exclusions, subject to owner approval:
 - Age advancement and a full technology tree.
 - Civilization selection, civilization bonuses and unique technologies.
 - Large additional unit classes, siege and naval gameplay.
-- Gold/Stone economy and trade.
+- Trade as an additional resource-acquisition mechanism.
 - Advanced formations, control groups, patrol, stance systems and complex command queues.
 - Campaigns, a mission editor and random-map generation.
 - Multiplayer, ranked play, matchmaking, lobbies and AoC protocol compatibility.
@@ -224,7 +228,7 @@ Only the partial decisions explicitly confirmed by the owner are checked. All ot
 - [x] Approve the six round-2 starting/world design rules: Town Center-only start, time-based Villager construction with faster multi-builder completion, Houses adding population capacity, tile-grid footprint placement with overlap/terrain validation, rules-identical AI and balanced mirrored starts. All numeric values remain open.
 - [ ] Approve the DE-inspired product/UX reference.
 - [ ] Approve an original, edition-neutral eoa-0.1 rules profile.
-- [x] Food and Wood only as active 0.1 resources; defer Gold and Stone.
+- [x] All four resources — Food, Wood, Gold and Stone — are active and usable in 0.1. Exact gathering methods, source objects, costs, starting quantities and spending assignments remain open.
 - [x] Offline single-player: one human versus one AI on one fixed authored scenario; multiplayer is post-0.1.
 - [x] Villager targets: 25 HP, attack 3 and 17-second Town Center training.
 - [ ] Approve the complete 0.1 unit roster and the gameplay roles of the Bow/Sword visual families.
