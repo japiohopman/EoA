@@ -11,7 +11,7 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 ## Accepted architecture notes
 
-- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — separates authoritative gameplay activity/life state from read-only animation presentation. This note records the unit behavior/presentation direction; see ADR 0002 for the wider accepted boundary decision.
+- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — separates authoritative gameplay activity/life state from read-only animation presentation. This settles the unit behavior/presentation direction only; the wider simulation, command and module-boundary decision in issue #5 remains open.
 - [Architecture overview](architecture/overview.md) — accepted module boundaries, state ownership, command flow, tick contract and incremental migration plan.
 - [ADR 0002 — simulation, command and presentation boundaries](decisions/0002-simulation-boundaries.md) — accepted in PR #32; records architecture direction only, not the unit roster, balance values or renderer choice.
 
