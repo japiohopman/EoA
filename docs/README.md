@@ -20,7 +20,7 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 The following records separate confirmed partial owner decisions from proposals that still need approval:
 
-- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product reference and original, edition-neutral eoa-0.1 profile. Includes the Food/Wood, offline scenario and Villager targets already agreed, plus round-1 and round-2 working proposals that still await explicit approval.
+- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product reference and original, edition-neutral eoa-0.1 profile. Food/Wood, offline scenario, Villager targets and all six round-2 starting/world design rules are owner-approved; round-1 proposals, remaining scope and numeric balance still need decisions.
 - [Unit-stat baseline review](research/unit-stat-baseline-review.md) — historical Villager/Spearman data compared across four AoE2-era tables, with the owner's separate Villager targets distinguished from historical values. Not an approved balance database.
 - [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1) — owner approval and remaining scope questions.
 - [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
