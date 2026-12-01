@@ -4,7 +4,7 @@
 > Last reconciled: 2026-12-01
 > Related issue: [#1 — Choose the EoA ruleset, reference edition and 0.1 gameplay scope](https://github.com/japiohopman/EoA/issues/1)
 
-This document is a durable proposal and decision log, not an approved complete ruleset. It distinguishes the few partial decisions already confirmed by the owner from every remaining proposal. Implementation must not treat an unchecked item or an example value as approved.
+This document is a durable decision log for EoA 0.1. It records approved design principles separately from unresolved scope and numeric balance. The round-2 starting/world rules are approved; the complete rules profile, roster and remaining details are not yet approved. Implementation must not treat an unchecked item or an example value as approved.
 
 ## 1. Recommended product and rules direction
 
@@ -86,31 +86,31 @@ The owner responded positively to the recommended starting direction. The indivi
 
 These proposals give the first playable match a simple loop: gather Food and Wood, expand the base, train units, issue attack orders and destroy the opposing Town Center. They do not yet define unit balance, starting quantities, AI strategy or every edge case.
 
-### Provisional starting setup and world rules — round 2 (2026-12-01)
+### Approved starting setup and world rules — round 2 (2026-12-01)
 
-The owner selected the following options in the second design round. They are **recorded as proposals pending explicit approval**, not as accepted rules:
+**Owner approval:** Jaap explicitly approved all six rules below as EoA design rules. This approves the gameplay principles and opening structure, **not the numeric balance values** or the entire 0.1 ruleset.
 
-| Topic | Selected proposal | Practical consequence |
+| Topic | Approved design rule | Practical consequence |
 |---|---|---|
-| Starting buildings | Town Center only | House and Barracks are built during the match; neither is present at match start. |
-| Construction | Villagers build over time; multiple Villagers may work on one building | A building begins as a foundation and gains progress from assigned builders. More builders should increase construction speed; the exact work-rate formula is not set. |
-| Population | Completed Houses increase population capacity | Players must plan housing before the current capacity is exhausted. The Town Center's baseline capacity and the House bonus still need numeric values. |
-| Placement | Tile-grid placement with a defined footprint | Buildings occupy logical map cells; placement must reject overlap and unsuitable terrain. Each building's exact footprint and terrain rules remain to be defined. |
-| AI fairness | AI follows the same rules as the human | No free resources, reduced costs, faster production or hidden economic bonuses. Difficulty should come from decision quality and strategy, not altered rules. |
-| Scenario layout | Balanced, mirrored starts and equivalent resource access | The authored 0.1 map should provide comparable starting space, resource quantity and travel distance to both sides. |
+| Starting buildings | Start with the Town Center only. | Houses and military/economic buildings are constructed during the match; they are not free starting structures. |
+| Construction | Villagers construct buildings over simulation time. Multiple Villagers may work on the same building, and additional builders make it complete faster. | A building begins as a foundation and receives builder work through authoritative simulation ticks. The exact work-rate and scaling formula remain open. |
+| Population | Completed Houses increase the player's population capacity. | Players must plan housing before capacity is exhausted. The Town Center's baseline allowance and each House's population bonus remain numeric decisions. |
+| Placement | Buildings are placed on the logical tile grid and occupy a defined footprint. Overlap and unsuitable terrain are rejected. | Each building definition needs a footprint; placement checks the full occupied area, independent of sprite dimensions and camera zoom. |
+| AI fairness | The AI plays by the same gameplay and economy rules as the human. | No free resources, reduced costs, faster production/construction or hidden economic bonuses. Difficulty comes from decision quality and strategy. |
+| Scenario layout | The fixed authored 0.1 map uses balanced, mirrored/equivalent starts and comparable resource access. | Both sides should have equivalent starting space, resource quantities and travel distances. |
 
 #### Consequences and dependencies
 
-- Starting with only a Town Center means the initial Villagers must be able to gather and construct a House before population capacity becomes a blocker. Starting Villager count and starting Food/Wood therefore need to be chosen together.
-- Because Houses add capacity, the Town Center (or a shared match rule) needs a defined **baseline population allowance**. Without one, the player could be unable to train or field the initial workforce. No exact cap is approved yet.
-- The opening build order should be testable: gather enough Wood, place a House, assign one or more Villagers to complete it, then build the Barracks when its role and costs are approved.
-- Multiple builders should contribute through simulation work ticks, not through animation speed or render frames. Diminishing returns, builder limits, interruption, repair and cancellation are separate balance/edge-case decisions.
-- Grid placement requires each building definition to carry a stable footprint. Logical occupancy must be independent of sprite dimensions and camera zoom. Resource nodes, trees, units, terrain and building footprints need explicit placement-blocking policies.
-- A fair AI and mirrored map reinforce one another: both sides use the same starting units/resources, costs, build/train times, population limits, vision and combat rules, with equivalent access distances. AI difficulty can later vary its planning quality, reaction interval or strategic goals without granting economic cheats.
+- Starting with only a Town Center means the opening workforce must be able to gather and construct the first House. Starting Villager count and starting Food/Wood therefore need to be chosen together.
+- Because Houses add capacity, the Town Center (or a shared match rule) needs a **baseline population allowance** so the starting workforce and initial training are possible. No exact cap is approved yet.
+- The opening build order should be testable: gather enough Wood, place a House, assign one or more Villagers to complete it, then expand with the military/economic buildings that are approved for 0.1.
+- Multi-builder construction must advance through simulation ticks, not animation speed or render frames. The approved rule is that additional builders speed up completion; diminishing returns, maximum effective builders, interruption, repair and cancellation remain separate details.
+- Grid placement requires each building definition to carry a stable logical footprint. Logical occupancy must be independent of sprite dimensions and camera zoom. The exact placement-blocking policy for units, trees, resource nodes and terrain remains to be specified.
+- A fair AI and mirrored map reinforce one another: both sides use the same starting rules, unit/resource amounts, costs, build/train times, population limits, visibility and combat rules, with equivalent access distances. AI difficulty may vary planning quality and strategic choices, not economic rules.
 
-#### Still to decide later
+#### Numeric values and edge cases still open
 
-These choices deliberately leave the following values and details open: starting Villager count; starting Food/Wood; Town Center baseline capacity; House population bonus; House/Barracks costs and footprints; construction work rate and multi-builder scaling; placement rules around trees/resources; production queue size; and AI difficulty levels. These belong in later design rounds and the versioned EoA profile, not in this proposal as invented numbers.
+The following are deliberately **not** decided here: starting Villager count; starting Food/Wood; Town Center baseline population allowance; population added by each House; House and Barracks costs/footprints; construction work rate and multi-builder scaling; exact terrain/occupancy restrictions; queue capacity; and AI difficulty levels. These belong in later design rounds and the versioned EoA profile, not in this approval as invented numbers.
 
 ## 4. Unit roster and current art inventory
 
@@ -213,7 +213,7 @@ The complete simulation/rendering architecture is governed by the accepted archi
 Only the partial decisions explicitly confirmed by the owner are checked. All other items remain proposals:
 
 - [ ] Confirm the round-1 working proposals: Villager/Sword/Bow candidate roster, foraging Food, depletable tree Wood, explicit attack orders, FIFO production queues and Town Center victory.
-- [ ] Confirm the round-2 starting/world proposals: Town Center-only start, time-based Villager construction with multiple builders, Houses adding population capacity, tile-grid footprint placement, rules-identical AI and balanced mirrored starting positions.
+- [x] Approve the six round-2 starting/world design rules: Town Center-only start, time-based Villager construction with faster multi-builder completion, Houses adding population capacity, tile-grid footprint placement with overlap/terrain validation, rules-identical AI and balanced mirrored starts. All numeric values remain open.
 - [ ] Approve the DE-inspired product/UX reference.
 - [ ] Approve an original, edition-neutral eoa-0.1 rules profile.
 - [x] Food and Wood only as active 0.1 resources; defer Gold and Stone.
