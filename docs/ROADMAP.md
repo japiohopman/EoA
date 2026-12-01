@@ -22,16 +22,16 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
-The proposed ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md); Issue #1 remains the approval gate. The owner has confirmed four partial directions: all four resources (Food, Wood, Gold and Stone) are active and usable in 0.1; offline one-human-versus-one-AI play on one fixed authored scenario; Villager targets of 25 HP, attack 3 and 17-second Town Center training; and the six round-2 starting/world rules. These do not approve the full roster, exact gathering methods, resource costs, other unit/building values or the complete 0.1 scope.
+The proposed ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md); Issue #1 remains the approval gate. The owner has confirmed four partial directions: all four resources (Food, Wood, Gold and Stone) are active and usable in 0.1; offline one-human-versus-one-AI play on one fixed authored scenario; Villager targets of 25 HP, attack 3 and 17-second Town Center training; and the six round-2 starting/world rules. These do not approve the full roster, the proposed round-3 gathering/mining/drop-off/carrying rules, resource costs, other unit/building values or the complete 0.1 scope.
 
-The current reviewed art provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated work-action animations and matching resource-world art for woodcutting, mining and hunting are not confirmed. For any selected activity, record original art, an approved temporary placeholder, or deferral. All four HUD resource slots correspond to active 0.1 gameplay resources. The UI art remains presentation only; authoritative resource availability, gathering, storage and spending are defined by simulation/content data.
+The current reviewed art provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated work-action animations and matching resource-world art for berry gathering, woodcutting and mining are not confirmed. The round-3 choices for these activities are proposals; for every activity ultimately approved, record original art or an explicitly approved temporary placeholder. All four HUD resource slots correspond to active 0.1 gameplay resources. The UI art remains presentation only; authoritative resource availability, gathering, storage and spending are defined by simulation/content data.
 
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
 - One Town Center per side (two Town Centers in the match).
 - The current visual set includes Unarmed/Villager, Bow and Sword families; the final 0.1 gameplay roster is still open. No Spearman-specific art family has been confirmed.
 - Town Center, House and Barracks as initial building types.
-- Resource gathering with carrying and depositing.
+- Resource gathering with carrying and depositing. The current round-3 proposal is berries for Food, finite/depletable trees for Wood, a required Mining Camp before Gold/Stone mining, a universal Town Center drop-off plus candidate Mill/Lumber Camp/Mining Camp drop-offs, and limited Villager cargo. These mechanics remain proposals pending owner approval.
 - Tile-aware building placement and visible construction progress.
 - Town Center and Barracks production queues.
 - Population and housing capacity.
