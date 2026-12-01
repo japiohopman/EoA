@@ -340,7 +340,7 @@ function drawUnit(unit) {
     gameContext.strokeStyle = "#f2dc83";
     gameContext.lineWidth = 1.8;
     gameContext.beginPath();
-    gameContext.ellipse(point.x, point.y + 2 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
+    gameContext.ellipse(point.x, point.y - 6 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
     gameContext.stroke();
   }
 
@@ -718,13 +718,30 @@ function handleWorldClick(event) {
     return;
   }
 
+  // Unit sprites extend well above their logical ground position. Hit-test
+  // the visible body in screen space so players can click the sprite itself,
+  // without changing the unit's world/grid coordinates.
+  const pointer = pointerPosition(event);
   let nearest = null;
-  let nearestDistance = 1.15;
+  let nearestScore = Infinity;
   for (const entity of [...game.units, ...game.buildings]) {
-    const distance = Math.hypot(entity.x - world.x, entity.y - world.y);
-    if (distance < nearestDistance) {
+    let score;
+    if (game.units.some((unit) => unit.id === entity.id)) {
+      const anchor = worldPoint(entity.x, entity.y);
+      const radiusX = 18 * state.zoom;
+      const radiusY = 29 * state.zoom;
+      const centerY = anchor.y - 22 * state.zoom;
+      const dx = (pointer.x - anchor.x) / radiusX;
+      const dy = (pointer.y - centerY) / radiusY;
+      score = Math.hypot(dx, dy);
+      if (score > 1) continue;
+    } else {
+      score = Math.hypot(entity.x - world.x, entity.y - world.y) / 1.15;
+      if (score > 1) continue;
+    }
+    if (score < nearestScore) {
       nearest = entity;
-      nearestDistance = distance;
+      nearestScore = score;
     }
   }
 

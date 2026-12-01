@@ -1,0 +1,214 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SimGame } from "../src/game.js";
+import { createLegacySimulation } from "../src/legacy-simulation.js";
+
+function practiceGame(units, buildings = []) {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  game.units = units.map((unit) => ({
+    hp: 30,
+    maxHp: 30,
+    team: "player",
+    target: null,
+    resource: null,
+    ...unit
+  }));
+  game.buildings = [
+    { id: 100, type: "town-center", x: 2, y: 2, hp: 400, maxHp: 400, team: "player" },
+    { id: 101, type: "town-center", x: 60, y: 60, hp: 400, maxHp: 400, team: "enemy" },
+    ...buildings.map((building) => ({
+      hp: 180,
+      maxHp: 180,
+      team: "neutral",
+      ...building
+    }))
+  ];
+  game.resourceNodes = [];
+  return game;
+}
+
+test("MoveUnits routes a Villager around a blocking building footprint cell", () => {
+  const game = practiceGame(
+    [{ id: 1, type: "villager", x: 5, y: 5 }],
+    [{ id: 90, type: "house", x: 7, y: 5 }]
+  );
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 9, y: 5 }
+  });
+
+  assert.equal(result.accepted, true);
+  simulation.step();
+  const unit = game.units[0];
+  assert.ok(unit.path?.length > 1);
+  assert.ok(unit.path.some((point) => point.y !== 5));
+  assert.deepEqual(unit.order.destination, { x: 9, y: 5 });
+
+  for (let tick = 0; tick < 400 && (unit.target || unit.path); tick += 1) {
+    simulation.step();
+    if (unit.target || unit.path) {
+      assert.deepEqual(unit.order.destination, { x: 9, y: 5 });
+    } else {
+      assert.equal(unit.order, null);
+    }
+    assert.notDeepEqual(
+      { x: Math.round(unit.x), y: Math.round(unit.y) },
+      { x: 7, y: 5 },
+      "the moving unit must not cross the occupied building cell"
+    );
+  }
+
+  assert.equal(unit.target, null);
+  assert.equal(unit.path, null);
+  assert.ok(Math.hypot(unit.x - 9, unit.y - 5) < 0.08);
+  assert.equal(unit.activity, "Idle");
+});
+
+test("a group move keeps separate Villager destinations when routing to one click point", () => {
+  const game = practiceGame([
+    { id: 1, type: "villager", x: 5, y: 5 },
+    { id: 2, type: "villager", x: 5, y: 6 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination: { x: 9, y: 5 }
+  });
+
+  assert.equal(result.accepted, true);
+  simulation.step();
+  assert.notDeepEqual(game.units[0].target, game.units[1].target);
+  for (let tick = 0; tick < 400 && game.units.some((unit) => unit.target || unit.path); tick += 1) {
+    simulation.step();
+  }
+
+  assert.ok(Math.hypot(game.units[0].x - game.units[1].x, game.units[0].y - game.units[1].y) > 0.5);
+  assert.ok(game.units.every((unit) => unit.target === null && unit.path === null));
+});
+
+test("a military formation follows one shared obstacle-aware route without stacking members", () => {
+  const game = practiceGame([
+    { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
+    { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
+  ], [{ id: 90, type: "house", x: 7, y: 5 }]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination: { x: 10, y: 5 }
+  });
+
+  assert.equal(result.accepted, true);
+  simulation.step();
+  const firstMove = game.units[0].formationMove;
+  const secondMove = game.units[1].formationMove;
+  assert.ok(firstMove.route.length > 1);
+  assert.deepEqual(firstMove.route, secondMove.route);
+  assert.ok(firstMove.route.some((point) => point.y !== 5));
+
+  for (let tick = 0; tick < 500 && game.units.some((unit) => unit.formationMove); tick += 1) {
+    simulation.step();
+    for (const unit of game.units) {
+      assert.notDeepEqual(
+        { x: Math.round(unit.x), y: Math.round(unit.y) },
+        { x: 7, y: 5 },
+        "formation members must route around the occupied cell"
+      );
+    }
+  }
+
+  assert.ok(game.units.every((unit) => unit.formationMove === null));
+  assert.ok(Math.hypot(game.units[0].x - game.units[1].x, game.units[0].y - game.units[1].y) > 0.5);
+});
+
+
+test("MoveUnits rejects an unreachable destination without changing any selected unit", () => {
+  const fullWall = Array.from({ length: 64 }, (_, y) => ({
+    id: 200 + y,
+    type: "house",
+    x: 20,
+    y
+  }));
+  const game = practiceGame(
+    [{ id: 1, type: "villager", x: 10, y: 20 }],
+    fullWall
+  );
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 40, y: 20 }
+  });
+
+  assert.equal(result.accepted, true);
+  const step = simulation.step();
+  const unit = game.units[0];
+  assert.equal(step.commandResults[0].accepted, false);
+  assert.match(step.commandResults[0].reason, /no clear route/);
+  assert.equal(unit.target, null);
+  assert.equal(unit.path, undefined);
+  assert.equal(unit.formationMove, undefined);
+  assert.equal(unit.activity, "Idle");
+  assert.equal(unit.order, null);
+});
+
+
+test("new direct gather and move orders clear a previously stored route", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  const unit = game.units[0];
+  game.resourceNodes = [{ id: 30, type: "berries", x: 8, y: 8, amount: 100 }];
+
+  unit.path = [{ x: 6, y: 6 }, { x: 7, y: 7 }];
+  unit.pathIndex = 1;
+  unit.formationMove = { id: "old", route: [] };
+  assert.equal(game.assignResource(1, 30), true);
+  assert.equal(unit.path, null);
+  assert.equal(unit.pathIndex, 0);
+  assert.equal(unit.formationMove, null);
+  assert.deepEqual(unit.target, { x: 8, y: 8 });
+
+  unit.path = [{ x: 7, y: 7 }];
+  unit.pathIndex = 1;
+  unit.formationMove = { id: "old", route: [] };
+  game.setMoveTarget(1, 10, 10);
+  assert.equal(unit.path, null);
+  assert.equal(unit.pathIndex, 0);
+  assert.equal(unit.formationMove, null);
+  assert.deepEqual(unit.target, { x: 10, y: 10 });
+});
+
+
+test("MoveUnits accepts orders and unit positions near the east and south map edges", () => {
+  const cases = [
+    { start: { x: 63.3, y: 5 }, destination: { x: 63.8, y: 5.25 } },
+    { start: { x: 5, y: 63.3 }, destination: { x: 5.25, y: 63.8 } }
+  ];
+
+  for (const [index, scenario] of cases.entries()) {
+    const game = practiceGame([{
+      id: 1,
+      type: "villager",
+      x: scenario.start.x,
+      y: scenario.start.y
+    }]);
+    const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+    assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+      unitIds: [1],
+      destination: scenario.destination
+    }).accepted, true);
+
+    const firstStep = simulation.step();
+    assert.equal(firstStep.commandResults[0].accepted, true, `edge case ${index + 1} should be accepted`);
+
+    const unit = game.units[0];
+    for (let tick = 0; tick < 100 && (unit.target || unit.path); tick += 1) {
+      simulation.step();
+    }
+
+    assert.equal(unit.target, null, `edge case ${index + 1} should complete`);
+    assert.equal(unit.path, null, `edge case ${index + 1} should clear its path`);
+    assert.ok(
+      Math.hypot(unit.x - scenario.destination.x, unit.y - scenario.destination.y) < 0.08,
+      `edge case ${index + 1} should reach the clicked destination`
+    );
+  }
+});

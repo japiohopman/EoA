@@ -3,6 +3,8 @@ import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
 import { UNIT_MOVE_SPEED } from "./game.js";
+import { createDemoCornerMap } from "./terrain.js";
+import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
 
 export function syncLegacyUnitStates(game) {
   for (const unit of game.units) {
@@ -36,15 +38,43 @@ export function syncLegacyUnitStates(game) {
       unit.activity = atNode && !unit.target ? "Gathering" : unit.target ? "Moving" : "Gathering";
       unit.order = { type: "Gather", resourceType: unit.resource, targetNodeId: node?.id ?? null };
     } else if (unit.target) {
+      const finalPoint = Array.isArray(unit.path) && unit.path.length > 0
+        ? unit.path[unit.path.length - 1]
+        : unit.target;
       unit.activity = "Moving";
       unit.order = {
         type: "Move",
-        destination: { x: unit.target.x, y: unit.target.y }
+        destination: { x: finalPoint.x, y: finalPoint.y }
       };
     } else {
       unit.activity = "Idle";
       unit.order = null;
     }
+  }
+}
+
+function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()) {
+  const occupiedEntities = [
+    ...(game.buildings ?? []),
+    ...(game.resourceNodes ?? []),
+    ...(game.units ?? []).filter((unit) => unit.hp > 0 && !ignoredUnitIds.has(unit.id))
+  ];
+  const blockedCells = occupiedEntities.map((entity) => ({
+    x: Math.min(mapSize - 1, Math.max(0, Math.round(entity.x))),
+    y: Math.min(mapSize - 1, Math.max(0, Math.round(entity.y)))
+  }));
+  return createNavigationGridFromCornerMap(createDemoCornerMap(mapSize), { blockedCells });
+}
+
+function setUnitNavigationPath(unit, plannedPath) {
+  unit.path = plannedPath.waypoints.length
+    ? plannedPath.waypoints.map((point) => ({ x: point.x, y: point.y }))
+    : null;
+  unit.pathIndex = 0;
+  unit.target = null;
+  if (unit.path) {
+    unit.target = { ...unit.path[0] };
+    unit.pathIndex = 1;
   }
 }
 
@@ -102,6 +132,8 @@ function applyAttackCommand(game, envelope) {
     unit.resource = null;
     unit.target = null;
     unit.formationMove = null;
+    unit.path = null;
+    unit.pathIndex = 0;
     unit.attackTargetId = target.id;
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
@@ -200,7 +232,7 @@ export function processPrototypeAttacks(game, tick) {
   game.units = game.units.filter((unit) => unit.lifeState !== "Dead");
 }
 
-export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) {
+export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
   if (!selection.accepted) return selection;
@@ -215,18 +247,52 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
     const plan = createSelectionMovePlan(selection.units, destination, { mapSize });
     if (!plan.accepted) return plan;
 
-    const formationId = `p${envelope.playerId}-s${envelope.sequence ?? 0}`;
+    const selectedIds = new Set(selection.units.map((unit) => unit.id));
+    const navigationGrid = createPrototypeNavigationGrid(game, mapSize, selectedIds);
     const formedAssignments = plan.assignments.filter((assignment) => assignment.role === "formation");
+    const individualAssignments = plan.assignments.filter((assignment) => assignment.role === "individual");
+    const formationRoute = formedAssignments.length
+      ? planWorldPath(navigationGrid, plan.formationCenter, destination, {
+        clearanceOffsets: formedAssignments.map((assignment) => assignment.offset)
+      })
+      : null;
+    if (formationRoute && !formationRoute.found) {
+      return {
+        accepted: false,
+        reason: "The complete formation has no clear route to that destination. Choose another point."
+      };
+    }
+
+    const individualRoutes = new Map();
+    for (const assignment of individualAssignments) {
+      const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
+      const route = planWorldPath(navigationGrid, unit, assignment.destination);
+      if (!route.found) {
+        return {
+          accepted: false,
+          reason: `Unit ${unit.id} has no clear route to its assigned destination. Choose another point.`
+        };
+      }
+      individualRoutes.set(unit.id, route);
+    }
+
+    const formationId = `p${envelope.playerId}-s${envelope.sequence ?? 0}`;
     const assemblyDistance = formedAssignments.reduce((maximum, assignment) => {
       const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
       const slot = { x: plan.formationCenter.x + assignment.offset.x, y: plan.formationCenter.y + assignment.offset.y };
       return Math.max(maximum, Math.hypot(slot.x - unit.x, slot.y - unit.y));
     }, 0);
-    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / UNIT_MOVE_SPEED * 20));
-    const travelTicks = Math.max(1, Math.ceil(
-      Math.hypot(destination.x - (plan.formationCenter?.x ?? destination.x),
-        destination.y - (plan.formationCenter?.y ?? destination.y)) / UNIT_MOVE_SPEED * 20
-    ));
+    const assemblyTicks = Math.max(1, Math.ceil(assemblyDistance / UNIT_MOVE_SPEED * tickRate));
+    const travelTicks = formedAssignments.length
+      ? formationRoute.waypoints.reduce((ticks, waypoint, index) => {
+        const previous = index === 0 ? plan.formationCenter : formationRoute.waypoints[index - 1];
+        const segmentDistance = Math.hypot(
+          waypoint.x - previous.x,
+          waypoint.y - previous.y
+        );
+        return ticks + Math.max(1, Math.ceil(segmentDistance / UNIT_MOVE_SPEED * tickRate));
+      }, 0)
+      : 0;
 
     for (const assignment of plan.assignments) {
       const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
@@ -237,6 +303,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
       unit.attackApproach = null;
+      unit.path = null;
+      unit.pathIndex = 0;
       unit.lifeState = "Alive";
       // SimGame.update() derives facing from the actual per-tick displacement.
 
@@ -250,6 +318,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
           center: { ...plan.formationCenter },
           destination: { ...destination },
           offset: { ...assignment.offset },
+          route: formationRoute.waypoints.map((point) => ({ ...point })),
+          routeIndex: 0,
           elapsedTicks: 0,
           totalTicks: assemblyTicks,
           travelTicks
@@ -263,7 +333,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
         };
       } else {
         unit.formationMove = null;
-        game.setMoveTarget(unit.id, assignment.destination.x, assignment.destination.y);
+        setUnitNavigationPath(unit, individualRoutes.get(unit.id));
         unit.order = { type: "Move", destination: { ...assignment.destination }, formation: null };
       }
       unit.activity = "Moving";
@@ -284,6 +354,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64 } = {}) 
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
       unit.formationMove = null;
+      unit.path = null;
+      unit.pathIndex = 0;
       unit.order = null;
       unit.activity = "Idle";
       unit.lifeState = "Alive";
@@ -309,7 +381,7 @@ export function createLegacySimulation(game, {
 
   const simulation = createFixedTickSimulation({
     initialState: { tick: 0 },
-    applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize }),
+    applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
       () => {
         game.update(stepSeconds);
@@ -363,6 +435,10 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       maxHp: entity.maxHp,
       ...(Object.hasOwn(entity, "target") ? { target: entity.target ? { x: entity.target.x, y: entity.target.y } : null } : {}),
       ...(Object.hasOwn(entity, "resource") ? { resource: entity.resource } : {}),
+      ...(Object.hasOwn(entity, "path") ? {
+        path: entity.path ? entity.path.map((point) => ({ ...point })) : null,
+        pathIndex: entity.pathIndex ?? 0
+      } : {}),
       ...(Object.hasOwn(entity, "order") ? {
         order: entity.order ? {
           ...entity.order,
@@ -384,7 +460,8 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
         start: { ...entity.formationMove.start },
         center: { ...entity.formationMove.center },
         destination: { ...entity.formationMove.destination },
-        offset: { ...entity.formationMove.offset }
+        offset: { ...entity.formationMove.offset },
+        route: (entity.formationMove.route ?? []).map((point) => ({ ...point }))
       } : null } : {}),
       ...(Object.hasOwn(entity, "attackApproach") ? { attackApproach: entity.attackApproach ? { ...entity.attackApproach } : null } : {})
     }));
