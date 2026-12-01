@@ -22,9 +22,9 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
-The proposed ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md); Issue #1 remains the approval gate. The owner has confirmed three partial directions: Food and Wood only as active 0.1 resources, offline one-human-versus-one-AI play on one fixed authored scenario, and Villager targets of 25 HP, attack 3 and 17-second Town Center training. These do not approve the full roster, other unit/building values or the complete 0.1 scope.
+The proposed ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md); Issue #1 remains the approval gate. The owner has confirmed four partial directions: all four resources (Food, Wood, Gold and Stone) are active and usable in 0.1; offline one-human-versus-one-AI play on one fixed authored scenario; Villager targets of 25 HP, attack 3 and 17-second Town Center training; and the six round-2 starting/world rules. These do not approve the full roster, exact gathering methods, resource costs, other unit/building values or the complete 0.1 scope.
 
-The current reviewed art provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated work-action animations and matching resource-world art for woodcutting, mining and hunting are not confirmed. For any selected activity, record original art, an approved temporary placeholder, or deferral. UI icons and reserved HUD slots are presentation only and do not activate Gold or Stone in the simulation.
+The current reviewed art provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated work-action animations and matching resource-world art for woodcutting, mining and hunting are not confirmed. For any selected activity, record original art, an approved temporary placeholder, or deferral. All four HUD resource slots correspond to active 0.1 gameplay resources. The UI art remains presentation only; authoritative resource availability, gathering, storage and spending are defined by simulation/content data.
 
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
@@ -372,7 +372,7 @@ The initial roadmap cannot be considered a complete source audit until these mis
 - **Target rules profile:** AoC 1.0c, Definitive Edition-inspired, or an explicitly original EoA profile. This is the most important product decision because the existing stat tables disagree across versions.
 - **Code license:** repository currently has no license. Choose before accepting outside code contributions.
 - **Art/audio source:** original assets, commissioned assets, public-domain or explicitly compatible licensed asset packs. Record attribution and modifications.
-- **Victory rules and scenario:** confirm exact Town Center win/loss behavior, starting units/resources and map size. 64×64 tiles is a proposed test-map starting point, not a proven AoE2 requirement.
+- **Victory rules and scenario:** confirm exact Town Center win/loss behavior, starting units, starting quantities of Food/Wood/Gold/Stone and map size. 64×64 tiles is a proposed test-map starting point, not a proven AoE2 requirement.
 - **Multiplayer:** assumed post-0.1; confirm if the product goal differs.
 
 ## 10. Repository administration notes
@@ -391,7 +391,7 @@ The connected GitHub actions used for this planning run can create issues and ap
 
 - GitHub Issues remain the implementation source of truth; the M0–M5 dependency structure is active.
 - PR #35 is merged to `main`. Its final CI run (#128) passed **104/104 tests**. It adds deterministic A* path planning and improves Villager screen-space hit testing and selection-ring placement. This is a delivered slice, not completion of Issue #11's broader navigation requirements.
-- Issue #1 remains open. Approved partial decisions are Food/Wood only, offline one-human-versus-one-AI on a fixed authored scenario, and Villager targets of 25 HP, attack 3 and 17-second Town Center training. The rules-profile recommendation, final roster, complete scope, Town Center victory rule and other balance values remain unapproved.
+- Issue #1 remains open. Approved partial decisions are all four resources (Food, Wood, Gold and Stone) active and usable in 0.1; offline one-human-versus-one-AI on a fixed authored scenario; Villager targets of 25 HP, attack 3 and 17-second Town Center training; and the six round-2 starting/world rules. The rules-profile recommendation, final roster, complete scope, Town Center victory rule and other balance values remain unapproved.
 - Decision 0001 records round-1 proposals that remain unapproved (candidate Villager/Sword/Bow roster, foraging Food, depletable-tree Wood, explicit attack orders, FIFO queues and Town Center victory). The six round-2 starting/world rules are now **owner-approved design rules**: start with Town Center only; Villagers construct over time and multiple builders speed completion; completed Houses add population capacity; grid/footprint placement rejects overlap and unsuitable terrain; the AI uses the same rules as the player without economic cheats; and the authored map has balanced mirrored starts. All associated numeric values remain open.
 - Issues #2 and #6 remain open gates for evidence provenance and clean-room asset/code policy. Historical unit-stat tables are comparison material only and are not an approved runtime data source.
 - Issue #5's simulation/command/presentation architecture decision is accepted; this does not mean every gameplay system has been implemented.
