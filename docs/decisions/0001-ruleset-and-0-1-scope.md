@@ -1,6 +1,6 @@
 # Decision 0001 — Ruleset reference and 0.1 scope
 
-> Status: **PROPOSED — awaiting owner approval**
+> Status: **PARTIALLY APPROVED — remaining 0.1 ruleset decisions open**
 > Last reconciled: 2026-12-01
 > Related issue: [#1 — Choose the EoA ruleset, reference edition and 0.1 gameplay scope](https://github.com/japiohopman/EoA/issues/1)
 
@@ -52,24 +52,32 @@ These values apply to the Villager only. They do not approve any other unit's st
 
 The 17-second training target is an EoA owner decision, not a value copied from the historical unit-stat CSVs. The historical comparison row lists a 25-second Villager training time; see the [unit-stat baseline review](../research/unit-stat-baseline-review.md). Do not silently substitute the historical value for the owner target. The target must ultimately be enforced by the authoritative simulation/production queue, with tests, not by a UI-only countdown.
 
-## 3. Proposed 0.1 match and gameplay scope
+### Starting setup and world rules
 
-The following remains a proposal until Issue #1 approves it:
+**Approved by the owner on 2026-12-01:** the six round-2 design rules recorded in detail below are accepted as EoA design principles:
 
-- One human player and one rule-based AI opponent.
-- One authored, fixed isometric scenario rather than a random-map generator.
-- Two sides with equivalent starts and fair access to resources.
-- The AI follows the same resource costs, population rules, movement, construction, production, visibility and combat rules as the human.
-- A small initial building set, proposed as Town Center, House and Barracks.
-- Resource gathering with an individual carried inventory, return travel and deposit at a valid drop-off.
-- Building placement against legal terrain and complete footprints, followed by construction over simulation time.
-- Production queues with visible progress.
-- Population and housing capacity.
-- Target-based combat with simulation-tick attack timing.
-- A basic, readable selection and command loop.
+- The Town Center is the only starting building; other buildings are built during the match.
+- Villagers construct buildings over simulation time. Multiple builders can work on one building, and additional builders make it complete faster.
+- Completed Houses increase population capacity.
+- Buildings use tile-grid placement and defined logical footprints; overlap and unsuitable terrain are rejected.
+- The AI follows the same gameplay and economy rules as the human; no hidden economic bonuses.
+- The fixed authored scenario uses balanced, mirrored/equivalent starts and comparable resource access.
+
+This approval does **not** set starting quantities, population numbers, construction rates, building costs/footprints or other numeric balance values.
+
+## 3. Remaining proposed 0.1 match and gameplay scope
+
+The owner-approved baseline above fixes the match format, active resources, Villager targets and round-2 starting/world principles. The following gameplay features and scope choices still need approval in Issue #1:
+
+- The exact 0.1 unit roster and the gameplay roles assigned to the available Bow and Sword visual families.
+- The complete building roster beyond the approved Town-Center-only start; House is the approved population-expansion building, while the initial military building and its product remain to be confirmed.
+- The Food and Wood work loops, including gatherable objects, carried inventory, return travel, deposit rules and any work-action art/placeholder policy.
+- Whether production queues, their FIFO behavior and their queue/cancellation rules are in 0.1.
+- The combat command/targeting model and the attack/cooldown rules for the final selected roster.
+- The exact selection and command-control subset included in 0.1.
 - Per-player visibility/exploration rules and versioned local save/load, if retained in the final 0.1 scope.
 
-Exact map dimensions, starts, initial resource quantities, population capacity, gather rates and production queue capacity are still to be set in the EoA profile and validated by tests. Existing prototype values are not automatically approved balance.
+The approved map principle is a single fixed authored scenario with balanced, mirrored/equivalent starts. Exact map dimensions and layout still need design. Starting Villager count, starting Food/Wood, Town Center baseline population allowance, House population bonus, costs, gather rates, carry capacities, construction work rate, building footprints and production timings remain numeric decisions. Existing prototype values are not automatically approved balance.
 
 ### Provisional design direction — round 1 (2026-12-01)
 
