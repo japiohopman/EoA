@@ -1,0 +1,183 @@
+# Decision 0001 — Ruleset reference and 0.1 scope
+
+> Status: **PROPOSED — awaiting owner approval**
+> Last reconciled: 2026-12-01
+> Related issue: [#1 — Choose the EoA ruleset, reference edition and 0.1 gameplay scope](https://github.com/japiohopman/EoA/issues/1)
+
+This document is a durable proposal and decision log, not an approved complete ruleset. It distinguishes the few partial decisions already confirmed by the owner from every remaining proposal. Implementation must not treat an unchecked item or an example value as approved.
+
+## 1. Recommended product and rules direction
+
+**Recommendation:** use the modern Age of Empires II: Definitive Edition experience as a product-quality and interaction reference, while giving EoA its own original, edition-neutral 0.1 rules profile.
+
+Suggested profile identifier: **eoa-0.1**.
+
+Under this approach:
+
+- EoA aims for the readability, responsiveness, isometric presentation, familiar RTS interaction and cohesive match flow associated with a modern AoE2-style game.
+- Definitive Edition is a product/UX reference, not an authority to copy its exact balance, assets, interface artwork, sound, binary data or proprietary implementation.
+- EoA owns its own unit/building values, timings, economy, scenarios, victory condition and content definitions.
+- AoK, AoC, Forgotten Empires and African Kingdoms tables remain historical comparison material. They must not be mixed into one synthetic ruleset or promoted automatically into runtime data.
+- Every runtime value must have a clear unit, version and provenance: an EoA design decision, a verified external fact, an assumption or an unknown.
+
+This is the recommended direction only. Issue #1 must record explicit owner approval before it becomes the authoritative 0.1 rules contract.
+
+## 2. Partial decisions already confirmed
+
+The following points are confirmed and are deliberately narrower than approval of the complete proposal.
+
+### Active 0.1 resources
+
+**Approved:** Food and Wood are the only active resources in 0.1. Gold and Stone are deferred until the game has a real gameplay purpose and spending sink for them.
+
+A resource icon or reserved HUD slot does not activate that resource in the simulation. The Units counter is a UI value, not an economy resource. The actual source and gathering loop for Food still need an explicit scope decision.
+
+### Match format
+
+**Approved:** offline single-player only, with one human player against one AI on one fixed, authored scenario. Multiplayer, ranked play, matchmaking, lobbies and network compatibility are outside 0.1 and belong to a later phase.
+
+This does not by itself approve the scenario layout, starting quantities, AI difficulty, victory condition or full feature list.
+
+### Villager targets
+
+**Approved as owner-provided Villager targets for the current gameplay/UI direction:**
+
+| Property | Target |
+|---|---:|
+| Hit points | 25 HP |
+| Attack | 3 |
+| Town Center training duration | 17 seconds |
+
+These values apply to the Villager only. They do not approve any other unit's statistics, costs, attack type, armour, movement speed or production time, and they do not approve the complete 0.1 roster.
+
+The 17-second training target is an EoA owner decision, not a value copied from the historical unit-stat CSVs. The historical comparison row lists a 25-second Villager training time; see the [unit-stat baseline review](../research/unit-stat-baseline-review.md). Do not silently substitute the historical value for the owner target. The target must ultimately be enforced by the authoritative simulation/production queue, with tests, not by a UI-only countdown.
+
+## 3. Proposed 0.1 match and gameplay scope
+
+The following remains a proposal until Issue #1 approves it:
+
+- One human player and one rule-based AI opponent.
+- One authored, fixed isometric scenario rather than a random-map generator.
+- Two sides with equivalent starts and fair access to resources.
+- The AI follows the same resource costs, population rules, movement, construction, production, visibility and combat rules as the human.
+- A small initial building set, proposed as Town Center, House and Barracks.
+- Resource gathering with an individual carried inventory, return travel and deposit at a valid drop-off.
+- Building placement against legal terrain and complete footprints, followed by construction over simulation time.
+- Production queues with visible progress.
+- Population and housing capacity.
+- Target-based combat with simulation-tick attack timing.
+- A basic, readable selection and command loop.
+- Per-player visibility/exploration rules and versioned local save/load, if retained in the final 0.1 scope.
+
+Exact map dimensions, starts, initial resource quantities, population capacity, gather rates and production queue capacity are still to be set in the EoA profile and validated by tests. Existing prototype values are not automatically approved balance.
+
+## 4. Unit roster and current art inventory
+
+**The final 0.1 roster remains open.** The historical Villager/Spearman comparison is not a roster decision, and the presence of a sprite family does not itself approve a gameplay role.
+
+The reviewed visual families currently include:
+
+| Visual family | Reviewed presentation |
+|---|---|
+| Unarmed / Villager | Idle, Walk Forward and Death |
+| Bow-equipped | Idle, Walk Forward, Attack and Death |
+| Sword-equipped | Idle, Walk Forward, Attack and Death |
+
+The reviewed unit sheets use separate Body and Shadow layers and directional frames. The Villager baseline uses the Unarmed Idle and Walk presentation. Bow and Sword are possible art/gameplay candidates, but their final unit names, roles, costs, combat properties and inclusion in 0.1 have not been approved. No dedicated Spearman-specific visual family has been confirmed.
+
+### Work-action and resource-world art
+
+Dedicated work animations and matching resource-world visuals have not been confirmed for woodcutting, mining or hunting. Idle and Walk animations are not substitutes for those actions.
+
+For every gathering activity selected for 0.1, the project must explicitly choose one of:
+1. create original EoA work/resource art;
+2. define and approve a temporary placeholder; or
+3. defer that activity.
+
+The Food/Wood resource decision does not itself select which Food activity is in scope. Role labels such as Shepherd, Forager, Miner and Hunter may be prepared as UI vocabulary without activating the corresponding mechanics or resources.
+
+## 5. Proposed building roles and production
+
+The initial building candidates are:
+
+| Building | Proposed role | Approval |
+|---|---|---|
+| Town Center | Starting base, Villager production, resource drop-off and population support | Proposed |
+| House | Increases population capacity when completed | Proposed |
+| Barracks | Produces the combat unit(s) selected for 0.1 | Proposed; roster unresolved |
+
+Do not encode Spearman as the Barracks product until Issue #1 selects that unit. The Villager's 17-second Town Center training target is the only production duration currently specified by the owner.
+
+Building placement must validate the full footprint and legal terrain. Construction progress and production progress belong to the simulation, not to animation playback or presentation timers.
+
+## 6. Economy and HUD boundary
+
+Food and Wood are the only approved active 0.1 resources. Gold and Stone remain deferred. UI art may reserve room for future resource slots, but inactive slots must not imply that the economy supports those resources.
+
+Any resource sheet or atlas is presentation input only. It must not be treated as the source of truth for resource definitions, quantities, costs or simulation rules. Those belong in the versioned content definitions and simulation.
+
+The project's data-driven content proposal is tracked separately in [Issue #8](https://github.com/japiohopman/EoA/issues/8); the scalable sprite manifest/loading pipeline is tracked in [Issue #36](https://github.com/japiohopman/EoA/issues/36). Content definitions and sprite manifests have distinct responsibilities: definitions reference stable sprite IDs, while the asset manifest describes files, clips, frames, anchors and loading bundles.
+
+## 7. Victory condition — still open
+
+A Town-Center-based win/loss condition has been proposed:
+
+- destroy the opponent's Town Center to win;
+- lose your own Town Center to lose.
+
+This is an EoA scenario rule, not a claim about all standard AoE2 victory modes. **It remains unapproved** until the owner confirms the exact condition and any exceptions in Issue #1.
+
+## 8. Proposed exclusions for 0.1
+
+The following are proposed exclusions, subject to owner approval:
+
+- Age advancement and a full technology tree.
+- Civilization selection, civilization bonuses and unique technologies.
+- Large additional unit classes, siege and naval gameplay.
+- Gold/Stone economy and trade.
+- Advanced formations, control groups, patrol, stance systems and complex command queues.
+- Campaigns, a mission editor and random-map generation.
+- Multiplayer, ranked play, matchmaking, lobbies and AoC protocol compatibility.
+- Large-scale mod/content-editor support.
+
+Excluding advanced controls does not mean the initial interface can be unfinished: selection, commands, feedback and responsive desktop usability still need to be coherent.
+
+## 9. Historical unit-stat research and safe interpretation
+
+The repository contains AoK, AoC, Forgotten Empires and African Kingdoms unit-stat tables. Their Villager and Spearman base rows were compared and are identical across those four snapshots for the fields recorded in the research note. This is a historical comparison only, not a current Definitive Edition export and not an approved EoA balance table.
+
+In particular:
+- The historical Villager row lists 25 HP and attack 3, which happen to match the owner's current Villager targets.
+- The historical row lists 25 seconds of training time, which does **not** match the owner's 17-second EoA target.
+- Historical Spearman data does not approve Spearman as an EoA unit.
+- Bonus classes differ by edition; do not merge them into a universal definition.
+
+A repository comparison found that the reviewed unit-stat material is content-equivalent to corresponding OpenAge reverse-engineering files. Provenance and licensing remain open under Issues #2 and #6. Do not copy or redistribute those tables as independently researched EoA data until those reviews are resolved. See the [unit-stat baseline review](../research/unit-stat-baseline-review.md).
+
+## 10. Versioning and implementation rules
+
+- The proposed profile identifier is eoa-0.1. A scenario and save must identify the exact profile/content version they require.
+- Keep immutable unit/building/resource definitions separate from mutable match state such as current HP, position, order, inventory, cooldown and queue progress.
+- Use stable IDs and typed references rather than making display names or sprite filenames act as identifiers.
+- Treat JSON as the proposed canonical format for game content, with schema validation at load/build boundaries; see Issue #8 for the implementation contract. Do not maintain parallel authoritative JSON and YAML copies.
+- Keep simulation mechanics in typed code/systems. Content data provides values and capability references; it must not become arbitrary executable gameplay logic.
+- Sprite metadata, atlas pages, frame layout, anchors and load bundles belong to the separate asset manifest/pipeline in Issue #36.
+- Validate definitions and references once at content load/build time, not on every rendered frame.
+- Every inherited or researched value must retain evidence, edition/version and confidence. Every new balance value must be labelled as an EoA design decision.
+
+The complete simulation/rendering architecture is governed by the accepted architecture notes and their issues; this ruleset proposal does not reopen those decisions.
+
+## 11. Approval checklist
+
+Only the partial decisions explicitly confirmed by the owner are checked. All other items remain proposals:
+
+- [ ] Approve the DE-inspired product/UX reference.
+- [ ] Approve an original, edition-neutral eoa-0.1 rules profile.
+- [x] Food and Wood only as active 0.1 resources; defer Gold and Stone.
+- [x] Offline single-player: one human versus one AI on one fixed authored scenario; multiplayer is post-0.1.
+- [x] Villager targets: 25 HP, attack 3 and 17-second Town Center training.
+- [ ] Approve the complete 0.1 unit roster and the gameplay roles of the Bow/Sword visual families.
+- [ ] Approve the initial building set and Barracks production role.
+- [ ] Approve the remaining 0.1 gameplay scope and exclusions.
+- [ ] Approve the Town-Center-based victory/defeat condition.
+- [ ] Approve all remaining numeric rules and balance values through the versioned profile.
