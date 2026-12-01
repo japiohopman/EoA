@@ -340,7 +340,7 @@ function drawUnit(unit) {
     gameContext.strokeStyle = "#f2dc83";
     gameContext.lineWidth = 1.8;
     gameContext.beginPath();
-    gameContext.ellipse(point.x, point.y + 2 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
+    gameContext.ellipse(point.x, point.y - 6 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
     gameContext.stroke();
   }
 
