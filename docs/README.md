@@ -20,18 +20,22 @@ This directory contains project-level documentation. GitHub Issues remain the ac
 
 ## Decision and evidence records
 
-The following broader decisions remain open. Do not treat proposals in the roadmap as approved rules or architecture:
+The following records separate confirmed partial owner decisions from proposals that still need approval:
 
-- [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1)
+- [Decision 0001 — ruleset reference and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md) — proposed DE-inspired product reference and original, edition-neutral eoa-0.1 profile. Food/Wood, offline one-human-versus-one-AI on one fixed authored scenario, and the Villager targets (25 HP, attack 3, 17-second Town Center training) are partial decisions only; the remaining rules and roster are open.
+- [Unit-stat baseline review](research/unit-stat-baseline-review.md) — historical Villager/Spearman data compared across four AoE2-era tables, with the owner's separate Villager targets distinguished from historical values. Not an approved balance database.
+- [Issue #1 — reference edition and 0.1 ruleset](https://github.com/japiohopman/EoA/issues/1) — owner approval and remaining scope questions.
 - [Issue #2 — evidence ledger and reverse-engineering provenance](https://github.com/japiohopman/EoA/issues/2)
 - [Issue #5 — simulation, presentation and command boundaries](https://github.com/japiohopman/EoA/issues/5)
 - [Issue #6 — clean-room license, provenance and asset policy](https://github.com/japiohopman/EoA/issues/6)
 - [Issue #7 — automated test, type-check and build gates](https://github.com/japiohopman/EoA/issues/7)
+- [Issue #8 — typed, data-driven game content definitions](https://github.com/japiohopman/EoA/issues/8)
 - [Issue #12 — isometric renderer and browser build pipeline](https://github.com/japiohopman/EoA/issues/12)
 - [Issue #19 — first controllable Villager slice](https://github.com/japiohopman/EoA/issues/19)
 - [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
+- [Issue #36 — scalable sprite asset catalog and loading pipeline](https://github.com/japiohopman/EoA/issues/36)
 
-As additional decisions are approved, record their final form in dedicated documents under `docs/decisions/`, `docs/architecture/` or `docs/research/` and link them here.
+Proposals are not accepted requirements until the owner approves them in the relevant issue. Record final decisions under `docs/decisions/`, architecture notes under `docs/architecture/`, and evidence reviews under `docs/research/`.
 
 ## Documentation rules
 
