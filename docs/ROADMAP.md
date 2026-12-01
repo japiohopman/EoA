@@ -1,6 +1,6 @@
 # EoA — Project Roadmap and 0.1 Plan
 
-> Status: initial planning baseline — 2026-11-28  
+> Status: planning baseline started 2026-11-28; planning status reconciled 2026-12-01  
 > Scope: repository inventory, first-pass product direction, issue map and release gates  
 > This document is a planning artifact. It does not authorize implementation before the M0 gates are reviewed.
 
@@ -22,7 +22,9 @@ The first release is intentionally narrow. It should feel coherent and polished 
 
 ### 0.1 target (proposed; Issue #1 must ratify)
 
-The actual 0.1 unit roster remains open pending Issue #1. Current reviewed art provides Unarmed Idle/Walk for the Villager plus Bow and Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated woodcutting, mining and hunting action animations and their matching resource-world sprites are not currently available. For any such activity selected for 0.1, plan original art, an explicit temporary placeholder, or deferral. The owner-described resource UI includes Wood, Stone ore, Meat/Food, Units, Gold and an overlay, but only Food and Wood are approved active 0.1 resources; the UI file itself was not yet present on GitHub when checked.
+The proposed ruleset and scope are recorded in [Decision 0001](decisions/0001-ruleset-and-0-1-scope.md); Issue #1 remains the approval gate. The owner has confirmed three partial directions: Food and Wood only as active 0.1 resources, offline one-human-versus-one-AI play on one fixed authored scenario, and Villager targets of 25 HP, attack 3 and 17-second Town Center training. These do not approve the full roster, other unit/building values or the complete 0.1 scope.
+
+The current reviewed art provides Unarmed Idle/Walk for the Villager and Bow/Sword Idle/Walk/Attack families; no Spearman-specific visual family is confirmed. Dedicated work-action animations and matching resource-world art for woodcutting, mining and hunting are not confirmed. For any selected activity, record original art, an approved temporary placeholder, or deferral. UI icons and reserved HUD slots are presentation only and do not activate Gold or Stone in the simulation.
 
 - One human player versus one rule-based AI.
 - One authored isometric scenario.
@@ -387,19 +389,17 @@ The connected GitHub actions used for this planning run can create issues and ap
 
 ## 11. Current planning status
 
-- GitHub Issues remain the implementation source of truth; the M0–M5 dependency structure is still active.
-- PR #27 (roadmap/contributor documentation) is merged.
-- PR #28 (proposed 0.1 ruleset) remains Draft. Food/Wood and offline one-human-versus-one-AI on one fixed authored scenario are approved; the edition-neutral rules profile, final roster/exclusions, victory rule and numerical balance remain open.
-- PR #29 (isolated Art Lab) is merged. It previews 11 Idle/Walk/Attack/Death clip variants, 16 directions, Body/Shadow pairs and verified grids.
-- PR #30 (unit gameplay-state and animation-presentation boundary) is merged. It settles the unit activity/life-state versus animation-presentation direction only.
-- PR #31 (first HUD, terrain and control presentation slice) is merged to `main` as `32f8cfb`. This includes the CSS resource sprite strip, three-panel bottom HUD, minimap, manifest-backed terrain preview and initial drag-box controls.
-- PR #32 (simulation/command/presentation architecture) is merged to `main` as `1a711a6`; ADR 0002 is accepted and issue #5 is closed as completed. PR #34 begins the first fixed-tick/command runtime migration.
-- PR #33 (larger exploration viewport and live unit sprite animation) is merged to `main` as `a6821a7`. It uses a 64×64 renderer smoke-test map, starts at the player Town Center with a close zoom, animates existing Idle/Walk Body/Shadow sheets across 16 directions and keeps the full-map view as an explicit overview. It does not implement Fog of War or approve the final 0.1 scenario/roster; Attack/Death clips remain asset-ready but are not yet wired to live gameplay states.
-- PR #34 (fixed-tick command queue and first Move/Stop bridge) is open. It adds a 20 Hz simulation clock, deterministic command ordering, immutable authoritative snapshots/checksum and a contained `SimGame` adapter; the latest CI run passes 57 tests. Gathering, construction, training, AI, combat and pathfinding are still on the legacy path.
-- M0 issues #1, #2 and #6 remain open. Architecture issue #5 is complete; the remaining ruleset, evidence and asset-provenance gates continue to constrain final gameplay/content decisions. Incremental fixed-tick infrastructure can proceed under #9 without freezing the unresolved roster or asset policy.
-- M1 issues #7–#12 remain open where their broader acceptance criteria are incomplete. PR #34 adds a first formation-aware Move path; issue #19 remains open until deterministic pathfinding, terrain validation, GroupID-backed content definitions and the complete controllable unit slice are finished.
-- Fog of War remains issue #20 and depends on the map model, deterministic simulation and selection/command visibility boundary. It must use logical world/tile visibility and remain independent of camera zoom.
-
+- GitHub Issues remain the implementation source of truth; the M0–M5 dependency structure is active.
+- PR #35 is merged to `main`. Its final CI run (#128) passed **104/104 tests**. It adds deterministic A* path planning and improves Villager screen-space hit testing and selection-ring placement. This is a delivered slice, not completion of Issue #11's broader navigation requirements.
+- Issue #1 remains open. Approved partial decisions are Food/Wood only, offline one-human-versus-one-AI on a fixed authored scenario, and Villager targets of 25 HP, attack 3 and 17-second Town Center training. The rules-profile recommendation, final roster, complete scope, Town Center victory rule and other balance values remain unapproved.
+- Issues #2 and #6 remain open gates for evidence provenance and clean-room asset/code policy. Historical unit-stat tables are comparison material only and are not an approved runtime data source.
+- Issue #5's simulation/command/presentation architecture decision is accepted; this does not mean every gameplay system has been implemented.
+- Issue #8 remains open for typed, data-driven unit/building/resource/player definitions. The current proposed direction is canonical JSON with schema validation, stable IDs and runtime state kept separate from immutable definitions.
+- Issue #12 remains open for the browser build and renderer decision. Canvas 2D versus PixiJS/WebGL and the TypeScript/Vite migration must be decided through the tracked technical spike, not assumed by the ruleset proposal.
+- Issue #19 remains open: the first complete, controllable Villager slice still depends on the world, command, navigation and renderer contracts.
+- Issue #36 is open for a scalable sprite catalog, atlas and loading pipeline. It is separate from the gameplay content schema in Issue #8; the asset pipeline must support large manifests without loading every sheet into memory at once.
+- Issue #17 remains open for authoritative Town Center/Barracks production queues. The 17-second Villager target belongs in simulation ticks and must be covered by tests, not implemented as a presentation-only progress bar.
+- PR #28 was based on a much older mainline and is not safe to merge as-is. Its useful decision/research content is being refreshed on a clean branch against current `main`; the replacement pull request is the review target.
 
 ## Formation implementation note
 
