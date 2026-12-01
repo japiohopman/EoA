@@ -73,7 +73,7 @@ The owner-approved baseline above fixes the match format, active resources, Vill
 
 - The exact 0.1 unit roster and the gameplay roles assigned to the available Bow and Sword visual families.
 - The complete building roster beyond the approved Town-Center-only start; House is the approved population-expansion building, while the initial military building and its product remain to be confirmed.
-- The four resource work loops, including gatherable objects, carried inventory, return travel, deposit rules and work-action art/placeholder policy. The owner's round-3 choices are recorded as proposals below; exact source quantities, cargo capacity, drop-off rules and building costs remain unapproved.
+- The four resource work loops follow the owner-approved principles in economy round 3: berry Food gathering, finite/depletable tree Wood, a required Mining Camp before Gold/Stone mining, a universal Town Center drop-off plus specialized Mill/Lumber Camp/Mining Camp drop-offs, and limited Villager cargo with return-and-deposit. Exact source quantities, cargo capacity/mixing, depletion details, rates, art and costs remain open.
 - Whether production queues, their FIFO behavior and their queue/cancellation rules are in 0.1.
 - The combat command/targeting model and the attack/cooldown rules for the final selected roster.
 - The exact selection and command-control subset included in 0.1.
@@ -88,13 +88,13 @@ The owner responded positively to the recommended starting direction. The indivi
 | Topic | Working proposal | Status |
 |---|---|---|
 | Initial combat roster | Villager, Sword melee unit and Bow ranged unit | Proposed; names/roles/stats still need confirmation |
-| Food gathering | Foraging from berries/food bushes | Proposed; requires appropriate resource-world art |
-| Wood gathering | Chop trees; depleted trees are eventually removed | Proposed; requires tree depletion/felling rules and art |
+| Food gathering | Foraging from berries/food bushes | Approved in economy round 3; source quantity, depletion/regrowth and art details remain open |
+| Wood gathering | Chop finite trees; depleted trees are removed as usable sources | Approved in economy round 3; yield, depletion threshold, stump visuals and regrowth details remain open |
 | Combat response | Units attack only after an explicit player attack order | Proposed; automatic defensive behavior is not included in this first rule |
 | Production | Each building has a FIFO queue; multiple units can be queued and produced one at a time | Proposed; queue capacity and cancellation/refund rules remain open |
 | Victory | Destroy the opposing Town Center to win | Proposed; not yet approved |
 
-These round-1 proposals originally described a basic Food/Wood gathering loop, before the owner approved all four active resources. They remain a partial, unapproved gameplay proposal; the later economy round-3 proposal adds candidate Gold/Stone mining and the carrying/drop-off loop. None of the round-1 or round-3 collection/combat/production/victory proposals is approved yet.
+The round-1 combat roster, attack-order behavior, FIFO queue and Town Center victory condition remain unapproved proposals. The Food and Wood gathering methods in that first round were clarified and approved in economy round 3. Round 3 also approved the Gold/Stone Mining Camp prerequisite, specialized drop-off roles and carrying/return/deposit principles.
 
 ### Approved starting setup and world rules — round 2 (2026-12-01)
 
@@ -122,28 +122,28 @@ These round-1 proposals originally described a basic Food/Wood gathering loop, b
 
 The following are deliberately **not** decided here: starting Villager count; starting quantities of all four resources; Town Center baseline population allowance; population added by each House; House and Barracks costs/footprints; construction work rate and multi-builder scaling; exact terrain/occupancy restrictions; queue capacity; and AI difficulty levels. These belong in later design rounds and the versioned EoA profile, not in this approval as invented numbers.
 
-### Provisional design direction — economy round 3 (2026-12-01)
+### Approved resource collection and logistics — economy round 3 (2026-12-01)
 
-Jaap selected the following options in economy round 3. These are **owner-selected working proposals only**. They have been recorded for review and are not yet approved design rules:
+Jaap explicitly approved all five selected options as **EoA design rules**. The principles are fixed; numeric values and implementation edge cases remain open:
 
 | Topic | Selected proposal | Status / open details |
 |---|---|---|
-| Food source | Villagers gather Food from berries/berry bushes. | Proposed; source quantity, depletion/regrowth and exact gathering behavior remain open. |
-| Wood source | Villagers chop finite trees; a tree is eventually removed as a usable source when depleted. | Proposed; amount of Wood per tree, depletion threshold, stump/visual aftermath and regrowth policy remain open. |
-| Gold and Stone | Villagers must have a Mining Camp built before they can mine either resource. | Proposed; mine placement/proximity, mine reserves, depletion and the Mining Camp's exact rules remain open. |
-| Drop-off | The Town Center can accept all four resources. Specialized drop-off buildings can also accept their associated resource and shorten walking routes. | Proposed; candidate mapping is Mill → Food, Lumber Camp → Wood, Mining Camp → Gold/Stone. Exact building roster, placement rules and costs remain open. |
-| Carrying | Each Villager carries a limited amount of gathered resources, returns to an eligible drop-off and deposits the cargo before it enters the player's stockpile. | Proposed; capacity, cargo mixing, gathering batch size and exact deposit behavior remain open. |
+| Food source | Villagers gather Food from berries/berry bushes. | Approved; source quantity, depletion/regrowth and exact gathering behavior remain open. |
+| Wood source | Villagers chop finite trees; a depleted tree is removed as an available Wood source. | Approved; amount of Wood per tree, depletion threshold, stump/visual aftermath and regrowth policy remain open. |
+| Gold and Stone | Villagers must have a Mining Camp built before they can mine either resource. | Approved; mine placement/proximity, mine reserves, depletion and detailed Mining Camp rules remain open. |
+| Drop-off | The Town Center accepts all four resources. Specialized drop-off buildings accept their associated resources: Mill → Food, Lumber Camp → Wood, Mining Camp → Gold/Stone. | Approved functional roles; exact placement rules, costs, footprints and construction details remain open. |
+| Carrying | Each Villager carries a limited amount of gathered resources, returns to an eligible drop-off and deposits the cargo before it enters the player's stockpile. | Approved; capacity, cargo mixing, gathering batch size and exact deposit behavior remain open. |
 
-#### Gameplay consequences to account for
+#### Approved gameplay consequences
 
-- The Town Center remains the only starting building. It provides a universal drop-off, so the opening economy does not require the player to build three specialized depots before collecting resources.
-- Because mining requires a Mining Camp, Gold and Stone have an intentional construction prerequisite and a meaningful early-game investment. Whether that camp must be adjacent to a mine or merely within a defined work radius is still open.
-- Specialized drop-offs reward thoughtful placement: a Mill near berries, a Lumber Camp near a forest and a Mining Camp near ore can reduce Villager return travel. These are candidate roles, not yet approval of the complete building roster.
+- The Town Center remains the only starting building and provides a universal drop-off. The opening economy therefore does not require a Mill, Lumber Camp or Mining Camp before the player can deliver resources.
+- Gold and Stone mining cannot start until the player has constructed a Mining Camp. Exact mine proximity or work-radius behavior is not prescribed yet.
+- Mill, Lumber Camp and Mining Camp have approved specialized drop-off roles. A Mill can be placed near berries, a Lumber Camp near a forest and a Mining Camp near ore to reduce Villager return travel.
 - Limited carrying capacity makes distance matter. Gathering, walking back, unloading and resuming work must be represented by the simulation; gathered cargo must not be added instantly to the shared stockpile.
 - Finite trees make wood access a map-level planning concern. The fixed balanced map must provide equivalent starting forest access and enough usable Wood for both players.
-- The round-3 proposals require visible resource nodes and work-action presentation. Missing gathering/mining animations or world sprites need original EoA art or a separately approved temporary placeholder; they must not be silently represented as completed art.
+- These activities require visible resource nodes and work-action presentation. Missing berry-gathering, woodcutting and mining animations or world sprites need original EoA art or a separately approved temporary placeholder; this is an implementation/art dependency, not an unapproved gameplay rule.
 
-These proposals do not establish numerical values or settle berry/mine depletion, resource regeneration, cargo mixing, exact depot radius, work rates or the exact specialized building roster.
+These approved principles do not set numerical values or settle berry/mine depletion, resource regeneration, cargo mixing, exact depot radius or work rates.
 
 ## 4. Unit roster and current art inventory
 
@@ -179,9 +179,9 @@ The initial building candidates are:
 | Town Center | Starting base, Villager production, resource drop-off and population support | Proposed |
 | House | Increases population capacity when completed | Proposed |
 | Barracks | Produces the combat unit(s) selected for 0.1 | Proposed; roster unresolved |
-| Mill | Candidate specialized Food drop-off near berry bushes | Proposed in economy round 3; roster/cost open |
-| Lumber Camp | Candidate specialized Wood drop-off near forests | Proposed in economy round 3; roster/cost open |
-| Mining Camp | Required prerequisite before mining Gold or Stone; also candidate ore drop-off | Proposed in economy round 3; roster/cost/placement open |
+| Mill | Specialized Food drop-off, especially near berry bushes | Approved functional role; cost, footprint and construction values open |
+| Lumber Camp | Specialized Wood drop-off, especially near forests | Approved functional role; cost, footprint and construction values open |
+| Mining Camp | Required prerequisite before Gold/Stone mining; specialized drop-off for both ores | Approved functional role; cost, footprint and mine-proximity rules open |
 
 Do not encode Spearman as the Barracks product until Issue #1 selects that unit. The Villager's 17-second Town Center training target is the only production duration currently specified by the owner.
 
@@ -191,7 +191,7 @@ Building placement must validate the full footprint and legal terrain. Construct
 
 **All four resources are approved active 0.1 resources: Food, Wood, Gold and Stone.** Each must exist in the authoritative economy and be obtainable and spendable through approved gameplay rules. This corrects and supersedes the earlier Food/Wood-only restriction.
 
-The collection and delivery rules selected in economy round 3 are recorded above as proposals only. They are not yet approved. Exact costs and the assignment of resource costs to units/buildings/technologies remain open. No resource should be implemented as a cosmetic counter with no gameplay source or spending use.
+The collection and delivery principles selected in economy round 3 are approved and recorded above. Exact costs and the assignment of resource costs to units/buildings/technologies remain open. No resource should be implemented as a cosmetic counter with no gameplay source or spending use.
 
 The Units counter is population/status, not a fifth resource. Any resource sheet or atlas is presentation input only; it is not the source of truth for resource definitions, quantities, costs or simulation rules. Those belong in the versioned content definitions and simulation.
 
