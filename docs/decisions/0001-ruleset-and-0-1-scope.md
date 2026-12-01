@@ -94,7 +94,7 @@ The owner responded positively to the recommended starting direction. The indivi
 | Production | Each building has a FIFO queue; multiple units can be queued and produced one at a time | Proposed; queue capacity and cancellation/refund rules remain open |
 | Victory | Destroy the opposing Town Center to win | Proposed; not yet approved |
 
-These proposals give the first playable match a simple loop: gather Food and Wood, expand the base, train units, issue attack orders and destroy the opposing Town Center. They do not yet define unit balance, starting quantities, AI strategy or every edge case.
+These round-1 proposals originally described a basic Food/Wood gathering loop, before the owner approved all four active resources. They remain a partial, unapproved gameplay proposal; the later economy round-3 proposal adds candidate Gold/Stone mining and the carrying/drop-off loop. None of the round-1 or round-3 collection/combat/production/victory proposals is approved yet.
 
 ### Approved starting setup and world rules — round 2 (2026-12-01)
 
@@ -111,7 +111,7 @@ These proposals give the first playable match a simple loop: gather Food and Woo
 
 #### Consequences and dependencies
 
-- Starting with only a Town Center means the opening workforce must be able to gather and construct the first House. Starting Villager count and starting Food/Wood therefore need to be chosen together.
+- Starting with only a Town Center means the opening workforce must be able to gather and construct the first House. Starting Villager count and starting stockpiles of all four resources therefore need to be chosen together; Food and Wood must support the opening build, while initial Gold and Stone amounts should be chosen consistently with the intended early mining progression.
 - Because Houses add capacity, the Town Center (or a shared match rule) needs a **baseline population allowance** so the starting workforce and initial training are possible. No exact cap is approved yet.
 - The opening build order should be testable: gather enough Wood, place a House, assign one or more Villagers to complete it, then expand with the military/economic buildings that are approved for 0.1.
 - Multi-builder construction must advance through simulation ticks, not animation speed or render frames. The approved rule is that additional builders speed up completion; diminishing returns, maximum effective builders, interruption, repair and cancellation remain separate details.
