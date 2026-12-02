@@ -30,10 +30,14 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
   }
 });
 
-test("HUD uses a compact top bar, 15–18% bottom panel and a 5 by 3 action grid", () => {
-  assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) clamp\(112px, 17vh, 184px\)/);
+test("HUD uses a compact top bar and derives bottom height from three square action rows", () => {
+  assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) calc\(14\.43vw \+ 42px\)/);
+  assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) calc\(16\.22vw \+ 31px\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.command-grid\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);[^}]*grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/s);
+  assert.ok(!css.includes("17vh"));
+  assert.ok(!css.includes(" 112px;"));
   assert.match(css, /\.nav-tool img\s*\{[^}]*width:\s*23px;[^}]*height:\s*23px;/s);
   assert.match(css, /--wood-dark:\s*#392719/);
 });
