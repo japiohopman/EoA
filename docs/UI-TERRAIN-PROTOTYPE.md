@@ -127,3 +127,8 @@ The first HUD's permanent explanatory copy was removed:
 - the top bar is 42 px high on the baseline layout (38 px on short viewports), and menu SVGs are constrained to fixed 23 px boxes; UI colors now use a warmer wood/leather/parchment/bronze direction.
 
 This is still a UI/prototype interaction slice. The direct resource assignment uses the existing legacy SimGame.assignResource() path; it is not the final deterministic carrying/deposit implementation tracked by economy issues #14/#15. Repair and Enter Building icons are shown disabled until their actual commands exist. The final renderer choice remains open in Issue #12.
+
+
+## Square action-grid height rule — 2026-12-02
+
+The previous 15–18% screen-height target is superseded. The bottom HUD must now be sized from the actual width of the left action panel: five equal square columns by three equal square rows, plus the necessary gaps, inner/outer padding and panel borders. The centre selection panel receives the same height and uses its remaining space for entity identity and the HP/status display. At narrow viewports, recalculate from the narrow layout's column proportions instead of shrinking the grid into rectangular buttons. The short-viewport rule must not reintroduce a fixed 112 px HUD row.
