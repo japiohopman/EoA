@@ -33,6 +33,7 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
 test("HUD uses a compact top bar and derives bottom height from three square action rows", () => {
   assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) calc\(14\.43vw \+ 42px\)/);
   assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) calc\(16\.22vw \+ 31px\)/);
+  assert.match(css, /@media \(max-width: 1050px\) and \(max-height: 620px\)[\s\S]*?grid-template-rows:\s*38px minmax\(0, 1fr\) calc\(16\.22vw \+ 31px\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.command-grid\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);[^}]*grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/s);
