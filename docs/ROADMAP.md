@@ -238,16 +238,17 @@ This is a parallel research lane. DRS/DAT parsing is not a dependency for the fi
 
 ### M1 — Deterministic engine and first browser vertical slice
 
-Issues: #7, #8, #9, #10, #11, #12 and #19.
+Issues: #7, #8, #9, #10, #11, #12, #19 and #38.
 
 Recommended order:
 1. #7 — automated test/typecheck/build gates;
-2. #8 — versioned typed content definitions;
-3. #9 — fixed-tick deterministic simulation and command queue;
-4. #10 — tile world and authored scenario data;
-5. #12 — renderer/build pipeline spike and browser shell;
-6. #11 — deterministic pathfinding and collision;
-7. #19 — select one Villager and issue a move command.
+2. #38 — complete the compact RTS HUD and contextual UI shell with representative fixture states. This is a UI-first review gate before economy/combat features are connected to the panels; it can use the current browser shell and must remain independent of the final renderer decision;
+3. #8 — versioned typed content definitions;
+4. #9 — fixed-tick deterministic simulation and command queue;
+5. #10 — tile world and authored scenario data;
+6. #12 — renderer/build pipeline spike and browser shell;
+7. #11 — deterministic pathfinding and collision;
+8. #19 — select one Villager and issue a move command.
 
 First visible vertical slice:
 - browser loads a scenario;
@@ -261,7 +262,9 @@ This proves the architecture end-to-end before adding the economy and combat.
 
 ### M2 — Economy and construction loop
 
-Issues: #13, #14, #15, #16, #17.
+Issues: #13, #14, #15, #16 and #17.
+
+**UI sequencing gate:** do not wire the expanding economy/construction feature set into new permanent HUD layouts until Issue #38's compact UI shell has been reviewed and accepted. Schema/simulation foundations may progress independently; player-facing panels should build on the approved shell.
 
 Recommended order:
 1. #13 — tile-aware building placement/footprints;
@@ -401,6 +404,7 @@ The connected GitHub actions used for this planning run can create issues and ap
 - Issue #19 remains open: the first complete, controllable Villager slice still depends on the world, command, navigation and renderer contracts.
 - Issue #36 is open for a scalable sprite catalog, atlas and loading pipeline. It is separate from the gameplay content schema in Issue #8; the asset pipeline must support large manifests without loading every sheet into memory at once.
 - Issue #17 remains open for authoritative Town Center/Barracks production queues. The 17-second Villager target belongs in simulation ticks and must be covered by tests, not implemented as a presentation-only progress bar.
+- Issue #38 is the newly prioritized M1 UI-first task: a complete compact RTS HUD with a 15–18% bottom panel target, 5×3 contextual action palette, selected-entity information and persistent minimap. It must be reviewed before the economy/construction UI is expanded. The final renderer choice remains Issue #12.
 - PR #28 was closed as superseded because it was based on a much older mainline. Its useful decision/research content has been refreshed on a clean branch against current `main`; [PR #37](https://github.com/japiohopman/EoA/pull/37) is the sole active review target for this documentation.
 
 ## Formation implementation note
