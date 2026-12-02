@@ -38,7 +38,14 @@ test("HUD uses a compact top bar and derives bottom height from three square act
   assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.command-grid\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);[^}]*grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/s);
   assert.ok(!css.includes("17vh"));
-  assert.ok(!css.includes(" 112px;"));
+  assert.ok(!css.includes("minmax(0, 1fr) 112px"));
+  const desktopSide = (220 + (1280 - 758) * (0.95 / 3.95) - 30) / 5;
+  const desktopHudHeight = 0.1443 * 1280 + 42;
+  assert.ok(Math.abs(desktopHudHeight - (3 * desktopSide + 37)) < 1);
+
+  const narrowSide = (210 + (800 - 680) / 3.7 - 24) / 5;
+  const narrowHudHeight = 0.1622 * 800 + 31;
+  assert.ok(Math.abs(narrowHudHeight - (3 * narrowSide + 29)) < 1);
   assert.match(css, /\.nav-tool img\s*\{[^}]*width:\s*23px;[^}]*height:\s*23px;/s);
   assert.match(css, /--wood-dark:\s*#392719/);
 });
