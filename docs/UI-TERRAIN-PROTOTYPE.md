@@ -124,6 +124,6 @@ The first HUD's permanent explanatory copy was removed:
 - the previous map instruction area is now a compact hover label for the object beneath the pointer;
 - selecting a Villager and clicking a berry/tree/Gold/Stone resource node directly assigns the matching existing prototype resource task;
 - the 5×3 action palette uses square image buttons with the agreed first-row positions and Stop at row 2 column 5. Actions without a supported prototype behavior remain disabled rather than pretending to work.
-- the top bar and menu SVGs have fixed compact dimensions; UI colors now use a warmer wood/leather/parchment/bronze direction.
+- the top bar is 42 px high on the baseline layout (38 px on short viewports), and menu SVGs are constrained to fixed 23 px boxes; UI colors now use a warmer wood/leather/parchment/bronze direction.
 
 This is still a UI/prototype interaction slice. The direct resource assignment uses the existing legacy SimGame.assignResource() path; it is not the final deterministic carrying/deposit implementation tracked by economy issues #14/#15. Repair and Enter Building icons are shown disabled until their actual commands exist. The final renderer choice remains open in Issue #12.
