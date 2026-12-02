@@ -465,13 +465,12 @@ body { min-width: 760px; min-height: 520px; }
 
 @media (max-height: 620px) {
   #game-shell { grid-template-rows: 38px minmax(0, 1fr) calc(14.43vw + 42px); }
-  @media (max-width: 1050px) {
-    #game-shell { grid-template-rows: 38px minmax(0, 1fr) calc(16.22vw + 31px); }
-  }
   #top-hud { height: 38px; min-height: 38px; }
   .nav-tool { flex-basis: 27px; width: 27px; height: 27px; }
   .nav-tool img { width: 20px; height: 20px; }
-  #bottom-hud { padding: 5px; gap: 5px; }
-  .command-grid { gap: 3px; padding: 5px; }
   .entity-portrait { flex-basis: 48px; width: 48px; height: 48px; }
+}
+
+@media (max-width: 1050px) and (max-height: 620px) {
+  #game-shell { grid-template-rows: 38px minmax(0, 1fr) calc(16.22vw + 31px); }
 }
