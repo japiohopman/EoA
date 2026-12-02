@@ -488,7 +488,7 @@ function entityRole(entity) {
       tree: "Woodcutter",
       gold: "Miner",
       stone: "Miner"
-    })[entity.resource] ?? "Villager";
+    })[entity.resource] ?? (entity.activity && entity.activity !== "Idle" ? entity.activity : "Idle");
   }
   if (game.units.some((unit) => unit.id === entity.id)) {
     const family = getPrototypeVisualFamily(entity);
