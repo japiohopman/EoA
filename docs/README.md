@@ -32,6 +32,7 @@ The following records separate confirmed partial owner decisions from proposals 
 - [Issue #19 — first controllable Villager slice](https://github.com/japiohopman/EoA/issues/19)
 - [Issue #25 — documentation structure and contributor workflow](https://github.com/japiohopman/EoA/issues/25)
 - [Issue #36 — scalable sprite asset catalog and loading pipeline](https://github.com/japiohopman/EoA/issues/36)
+- [Issue #38 — compact RTS HUD and contextual UI shell](https://github.com/japiohopman/EoA/issues/38) — UI-first layout, selected-entity panel and action palette before economy/gameplay expansion.
 
 Proposals are not accepted requirements until the owner approves them in the relevant issue. Record final decisions under `docs/decisions/`, architecture notes under `docs/architecture/`, and evidence reviews under `docs/research/`.
 
