@@ -31,7 +31,7 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
 });
 
 test("HUD uses a compact top bar, 15–18% bottom panel and a 5 by 3 action grid", () => {
-  assert.match(css, /grid-template-rows:\s*46px minmax\(0, 1fr\) clamp\(112px, 17vh, 184px\)/);
+  assert.match(css, /grid-template-rows:\s*42px minmax\(0, 1fr\) clamp\(112px, 17vh, 184px\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.nav-tool img\s*\{[^}]*width:\s*23px;[^}]*height:\s*23px;/s);
