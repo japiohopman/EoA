@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, css, main] = await Promise.all([
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../src/style.css", import.meta.url), "utf8"),
+  readFile(new URL("../src/main.js", import.meta.url), "utf8")
+]);
+
+test("HUD contains only the contextual action, selection and minimap surfaces", () => {
+  assert.match(html, /id="hover-info"/);
+  assert.match(html, /id="command-grid"/);
+  assert.match(html, /id="selection-panel"/);
+  assert.match(html, /id="minimap"/);
+
+  for (const obsolete of [
+    "INTERACTION",
+    "COMMAND",
+    "STATUS &amp; NOTIFICATIONS",
+    "EVENT LOG",
+    "CLICK TO MOVE",
+    "minimap-legend",
+    "event-log",
+    "scenario-status",
+    "map-hint",
+    "world-loading"
+  ]) {
+    assert.ok(!html.includes(obsolete), `obsolete HUD content remains: ${obsolete}`);
+  }
+});
+
+test("HUD uses a compact top bar, 15–18% bottom panel and a 5 by 3 action grid", () => {
+  assert.match(css, /grid-template-rows:\s*46px minmax\(0, 1fr\) clamp\(112px, 17vh, 184px\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
+  assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.nav-tool img\s*\{[^}]*width:\s*23px;[^}]*height:\s*23px;/s);
+  assert.match(css, /--wood-dark:\s*#392719/);
+});
+
+test("world hover identifies units, buildings and resource nodes", () => {
+  assert.match(main, /function updateHover\(pointer\)/);
+  assert.match(main, /function entityLabel\(entity\)/);
+  assert.match(main, /function resourceNodeLabel\(node\)/);
+  assert.match(main, /hoverInfo\.classList\.toggle\("is-visible", Boolean\(label\)\)/);
+});
+
+test("a selected Villager can click a resource node directly without a gather-mode button", () => {
+  assert.match(main, /const selectedVillagers = state\.selectedIds\.filter/);
+  assert.match(main, /game\.assignResource\(id, node\.id\)/);
+  assert.match(main, /berries: "Berry Bush"/);
+  assert.match(main, /tree: "Tree"/);
+  assert.match(main, /gold: "Gold Ore"/);
+  assert.match(main, /stone: "Stone Ore"/);
+  assert.ok(!main.includes("Voedsel verzamelen"));
+  assert.ok(!main.includes("Hout verzamelen"));
+});
