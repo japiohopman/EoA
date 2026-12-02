@@ -51,6 +51,8 @@ const state = {
   buildMode: null,
   gatherMode: null,
   attackMode: false,
+  hoveredTarget: null,
+  hoverWorld: null,
   manualCamera: false,
   cameraInitialized: false,
   presentationTime: 0,
@@ -60,7 +62,6 @@ const state = {
   lastTime: performance.now(),
   lastSelectionKey: "",
   imageCache: new Map(),
-  events: []
 };
 
 const naturePlacements = [
@@ -95,20 +96,13 @@ function assetUrl(path) {
 }
 
 async function loadTerrain() {
-  const loading = document.querySelector("#world-loading");
   try {
     const response = await fetch(TERRAIN_ROOT + "manifest.json");
     if (!response.ok) throw new Error(`Manifest request failed (${response.status}).`);
     state.manifest = await response.json();
     state.cells = buildTerrainCells(state.manifest, cornerMap, MAP_SIZE, "size_192");
-    loading.classList.add("is-hidden");
-    addEvent("Terreinmanifest geladen · 64 × 32 px isometrische tiles.");
-    addEvent("Kaart opgebouwd met gras, aarde en watertransities.");
   } catch (error) {
-    loading.textContent = "Terrein kon niet worden geladen: " + error.message;
-    loading.classList.add("is-error");
-    console.error(error);
-    addEvent("Terrein laden mislukt. Controleer public/assets/isometric-terrain-nature-tiles/.");
+    console.error("Terrain manifest could not be loaded.", error);
   }
 }
 
@@ -234,27 +228,25 @@ function drawNatureProp(name, col, row) {
 
 function drawResourceNode(node) {
   const point = worldPoint(node.x, node.y);
-  const marker = {
-    berries: { color: "#b9a34f", label: "FOOD" },
-    tree: { color: "#7b9b57", label: "WOOD" },
-    gold: { color: "#e5c25b", label: "GOLD" },
-    stone: { color: "#b7c0b7", label: "STONE" }
+  const color = {
+    berries: "#9b6b42",
+    tree: "#71874c",
+    gold: "#d5ad4c",
+    stone: "#a6aaa6"
   }[node.type];
-  if (!marker) return;
+  if (!color) return;
 
-  const radius = Math.max(6, 8 * state.zoom);
+  const hovered = state.hoveredTarget?.kind === "resource"
+    && state.hoveredTarget.id === node.id;
+  const radius = Math.max(4, 5.5 * state.zoom);
   gameContext.save();
-  gameContext.fillStyle = "#1b2018d9";
-  gameContext.strokeStyle = marker.color;
-  gameContext.lineWidth = 1.4;
+  gameContext.fillStyle = hovered ? "#3c291ddd" : "#241b13bb";
+  gameContext.strokeStyle = hovered ? "#f5d79d" : color;
+  gameContext.lineWidth = hovered ? 2 : 1.2;
   gameContext.beginPath();
-  gameContext.arc(point.x, point.y + 4 * state.zoom, radius, 0, Math.PI * 2);
+  gameContext.arc(point.x, point.y + 3 * state.zoom, radius, 0, Math.PI * 2);
   gameContext.fill();
   gameContext.stroke();
-  gameContext.fillStyle = "#f3ecd5";
-  gameContext.font = `bold ${Math.max(7, 8 * state.zoom)}px system-ui`;
-  gameContext.textAlign = "center";
-  gameContext.fillText(marker.label, point.x, point.y - 9 * state.zoom);
   gameContext.restore();
 }
 
@@ -369,16 +361,14 @@ function drawWorldObjects() {
 }
 
 function drawBuildPreview() {
-  if (!state.buildMode) return;
+  if (!state.buildMode || !state.hoverWorld) return;
+  const tile = { x: Math.round(state.hoverWorld.x), y: Math.round(state.hoverWorld.y) };
+  const point = worldPoint(tile.x, tile.y);
   gameContext.save();
-  gameContext.fillStyle = "rgba(231, 205, 124, .16)";
-  gameContext.strokeStyle = "#e7cd7c";
-  gameContext.lineWidth = 1.2;
-  gameContext.fillRect(12, 12, 214, 27);
-  gameContext.strokeRect(12, 12, 214, 27);
-  gameContext.fillStyle = "#f4e3b2";
-  gameContext.font = "12px system-ui";
-  gameContext.fillText("Klik op de kaart om een huis te plaatsen", 21, 30);
+  gameContext.fillStyle = "rgba(224, 192, 139, .14)";
+  gameContext.strokeStyle = "#e5c28c";
+  gameContext.lineWidth = 1.4;
+  drawDiamond(gameContext, point.x, point.y + 16 * state.zoom, 64 * state.zoom, 32 * state.zoom, "rgba(224,192,139,.14)", "#e5c28c");
   gameContext.restore();
 }
 
@@ -412,12 +402,12 @@ function drawMinimap() {
   const width = miniCanvas.clientWidth;
   const height = miniCanvas.clientHeight;
   miniContext.clearRect(0, 0, width, height);
-  miniContext.fillStyle = "#171b15";
+  miniContext.fillStyle = "#35271b";
   miniContext.fillRect(0, 0, width, height);
 
   if (!state.cells.length) return;
 
-  const rect = { left: 9, top: 7, width: width - 18, height: height - 14 };
+  const rect = { left: 0, top: 0, width, height };
   for (const cell of state.cells) {
     const points = [
       miniPoint(cell.col, cell.row, rect),
@@ -470,153 +460,272 @@ function drawMinimap() {
 }
 
 function addEvent(message) {
-  const time = Math.floor(game.time || 0);
-  state.events.unshift({ time, message });
-  state.events = state.events.slice(0, 6);
-  renderEvents();
-}
-
-function renderEvents() {
-  const list = document.querySelector("#event-log");
-  list.replaceChildren();
-  for (const event of state.events) {
-    const item = document.createElement("li");
-    const time = document.createElement("span");
-    time.className = "event-time";
-    time.textContent = `${String(Math.floor(event.time / 60)).padStart(2, "0")}:${String(event.time % 60).padStart(2, "0")}`;
-    item.append(time, document.createTextNode(event.message));
-    list.append(item);
-  }
+  // Keep diagnostics available to developers without putting an event stream in the HUD.
+  console.debug("[EoA]", message);
 }
 
 function dispatchPlayerCommand(type, fields) {
   const result = simulation.enqueuePlayerCommand(type, fields);
-  if (!result.accepted) addEvent(`Opdracht ${type} niet in wachtrij geplaatst: ${result.reason}`);
+  if (!result.accepted) addEvent(`Command ${type} rejected: ${result.reason}`);
   return result.accepted;
 }
 
-function commandButton(label, callback, secondary = false) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "command-button" + (secondary ? " secondary" : "");
-  button.textContent = label;
-  button.addEventListener("click", callback);
-  document.querySelector("#command-grid").append(button);
+function entityLabel(entity) {
+  if (entity.type === "villager") return "Villager";
+  if (entity.type === "town-center") return "Town Center";
+  if (entity.type === "house") return "House";
+  if (entity.type === "barracks") return "Barracks";
+  const family = getPrototypeVisualFamily(entity);
+  if (family === "Bow") return "Bow";
+  if (family === "Sword") return "Sword";
+  return entity.type.charAt(0).toUpperCase() + entity.type.slice(1);
 }
 
-function setMapHint(message) {
-  document.querySelector("#map-hint").textContent = message;
+function entityRole(entity) {
+  if (entity.type === "villager") {
+    return ({
+      berries: "Forager",
+      tree: "Woodcutter",
+      gold: "Miner",
+      stone: "Miner"
+    })[entity.resource] ?? "Villager";
+  }
+  if (game.units.some((unit) => unit.id === entity.id)) {
+    const family = getPrototypeVisualFamily(entity);
+    return family === "Bow" ? "Ranged unit" : family === "Sword" ? "Melee unit" : "Unit";
+  }
+  return "";
+}
+
+function entityIcon(entity) {
+  if (entity.type === "villager") return "./public/assets/icons/units/villager.svg";
+  const family = getPrototypeVisualFamily(entity);
+  if (family === "Bow") return "./public/assets/icons/units/bow.svg";
+  if (family === "Sword") return "./public/assets/icons/units/sword.svg";
+  return "./public/assets/UI/actions/buildings.svg";
+}
+
+function makeActionButton(label, icon, callback, disabled = false) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "action-slot";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.disabled = disabled;
+
+  const image = document.createElement("img");
+  image.src = icon;
+  image.alt = "";
+  image.draggable = false;
+  button.append(image);
+  if (callback && !disabled) button.addEventListener("click", callback);
+  return button;
+}
+
+function renderActionGrid(commands, actions) {
+  commands.replaceChildren();
+  commands.hidden = !actions.some(Boolean);
+  if (commands.hidden) return;
+
+  for (let slot = 0; slot < 15; slot += 1) {
+    const action = actions[slot];
+    if (!action) {
+      const empty = document.createElement("span");
+      empty.className = "action-slot-empty";
+      empty.setAttribute("aria-hidden", "true");
+      commands.append(empty);
+      continue;
+    }
+    commands.append(makeActionButton(action.label, action.icon, action.callback, action.disabled));
+  }
 }
 
 function renderInteractionPanel() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
-  const info = document.querySelector("#selection-info");
+  const info = document.querySelector("#selection-panel");
   const commands = document.querySelector("#command-grid");
   info.replaceChildren();
-  commands.replaceChildren();
 
   if (!selected.length) {
-    info.innerHTML = "<strong>Geen selectie</strong><span>Selecteer een eenheid of gebouw in de speelwereld.</span>";
-    commands.innerHTML = '<div class="command-empty">Selecteer een object om de beschikbare opdrachten te zien.</div>';
+    renderActionGrid(commands, []);
     return;
   }
 
+  const actions = Array(15).fill(null);
+  const selectedUnits = selected.filter((entity) =>
+    game.units.some((unit) => unit.id === entity.id && unit.team === "player")
+  );
+
+  const stopAction = {
+    label: "Stop",
+    icon: "./public/assets/UI/actions/stop.svg",
+    callback: () => dispatchPlayerCommand("StopUnits", {
+      unitIds: selectedUnits.map((unit) => unit.id)
+    })
+  };
+
   if (selected.length > 1) {
-    info.innerHTML = `<strong>${selected.length} eenheden geselecteerd</strong><span data-selection-status>Rechtsklik op de kaart om de groep te verplaatsen.</span>`;
-    commandButton("Stop opdracht", () => {
-      const unitIds = state.selectedIds.filter((id) =>
-        game.units.some((unit) => unit.id === id && unit.team === "player")
-      );
-      if (dispatchPlayerCommand("StopUnits", { unitIds })) {
-        addEvent("Stopopdracht in wachtrij geplaatst.");
-      }
-    }, true);
+    const hasMilitary = selectedUnits.some((unit) =>
+      ["Bow", "Sword"].includes(getPrototypeVisualFamily(unit))
+    );
+    if (hasMilitary) {
+      actions[5] = {
+        label: "Attack",
+        icon: "./public/assets/UI/actions/attack.svg",
+        callback: () => {
+          state.attackMode = true;
+          state.buildMode = null;
+          state.gatherMode = null;
+        }
+      };
+    }
+    if (selectedUnits.length) actions[9] = stopAction;
+
+    const portraits = document.createElement("div");
+    portraits.className = "selection-units";
+    for (const unit of selectedUnits) {
+      const portrait = document.createElement("span");
+      portrait.className = "unit-portrait";
+      portrait.title = entityLabel(unit);
+      portrait.setAttribute("role", "img");
+      portrait.setAttribute("aria-label", entityLabel(unit));
+      const image = document.createElement("img");
+      image.src = entityIcon(unit);
+      image.alt = "";
+      portrait.append(image);
+      portraits.append(portrait);
+    }
+    info.append(portraits);
+    renderActionGrid(commands, actions);
     return;
   }
 
   const entity = selected[0];
   const isUnit = game.units.some((unit) => unit.id === entity.id);
-  const visualFamily = getPrototypeVisualFamily(entity);
-  const title = visualFamily === "Sword" ? "Sword test unit"
-    : visualFamily === "Bow" ? "Bow test unit"
-    : entity.type === "town-center" ? "Town Center"
-    : entity.type === "villager" ? "Villager"
-    : entity.type.charAt(0).toUpperCase() + entity.type.slice(1);
-  info.innerHTML = `<strong>${title}</strong><span data-selection-status>${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}</span>`;
+  const card = document.createElement("div");
+  card.className = "entity-card";
 
-  if (isUnit) {
-    if (["Sword", "Bow"].includes(getPrototypeVisualFamily(entity))) {
-      commandButton("Aanvallen", () => {
-        state.attackMode = true;
-        state.gatherMode = null;
-        state.buildMode = null;
-        setMapHint("Klik op een vijandelijke eenheid om het aanvalsdoel te kiezen.");
-      });
-    }
-    commandButton("Verplaatsen", () => {
-      state.attackMode = false;
-      state.gatherMode = null;
-      state.buildMode = null;
-      setMapHint("Rechtsklik op de kaart om de geselecteerde eenheid te verplaatsen.");
-    });
-    if (entity.type === "villager") {
-      commandButton("Voedsel verzamelen", () => {
-        state.attackMode = false;
-        state.gatherMode = "berries";
-        state.buildMode = null;
-        setMapHint("Klik op een voedselbron om de Villager daar te laten verzamelen.");
-      });
-      commandButton("Hout verzamelen", () => {
-        state.attackMode = false;
-        state.gatherMode = "tree";
-        state.buildMode = null;
-        setMapHint("Klik op een houtbron om de Villager daar te laten verzamelen.");
-      });
-      commandButton("Huis bouwen", () => {
-        state.attackMode = false;
+  const portrait = document.createElement("div");
+  portrait.className = "entity-portrait";
+  const image = document.createElement("img");
+  image.src = entityIcon(entity);
+  image.alt = "";
+  portrait.append(image);
+
+  const details = document.createElement("div");
+  details.className = "entity-details";
+
+  const name = document.createElement("div");
+  name.className = "entity-name";
+  name.textContent = entityLabel(entity);
+  details.append(name);
+
+  const role = entityRole(entity);
+  if (role && role !== entityLabel(entity)) {
+    const roleText = document.createElement("div");
+    roleText.className = "entity-role";
+    roleText.textContent = role;
+    details.append(roleText);
+  }
+
+  const health = document.createElement("div");
+  health.className = "entity-health";
+  const healthValue = document.createElement("span");
+  healthValue.className = "entity-health-value";
+  healthValue.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
+  const track = document.createElement("span");
+  track.className = "entity-health-track";
+  const fill = document.createElement("span");
+  fill.className = "entity-health-fill";
+  fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
+  track.append(fill);
+  health.append(healthValue, track);
+  details.append(health);
+  card.append(portrait, details);
+  info.append(card);
+
+  if (isUnit && entity.type === "villager") {
+    actions[0] = {
+      label: "Buildings",
+      icon: "./public/assets/UI/actions/buildings.svg",
+      callback: () => {
         state.buildMode = "house";
+        state.attackMode = false;
         state.gatherMode = null;
-        setMapHint("Klik op een vrije plek op de kaart om een huis te plaatsen.");
-      });
-    }
-    commandButton("Stop", () => {
-      state.gatherMode = null;
-      state.buildMode = null;
-      if (dispatchPlayerCommand("StopUnits", { unitIds: [entity.id] })) {
-        setMapHint("Stopopdracht in wachtrij geplaatst.");
       }
-    }, true);
-    return;
+    };
+    actions[1] = {
+      label: "Military Buildings",
+      icon: "./public/assets/UI/actions/military-buildings.svg",
+      callback: () => {
+        state.buildMode = "barracks";
+        state.attackMode = false;
+        state.gatherMode = null;
+      }
+    };
+    actions[2] = {
+      label: "Repair",
+      icon: "./public/assets/UI/actions/repair.svg",
+      disabled: true
+    };
+    actions[4] = {
+      label: "Enter Building",
+      icon: "./public/assets/UI/actions/enter-building.svg",
+      disabled: true
+    };
+    actions[9] = stopAction;
+  } else if (isUnit) {
+    actions[2] = {
+      label: "Repair",
+      icon: "./public/assets/UI/actions/repair.svg",
+      disabled: true
+    };
+    actions[4] = {
+      label: "Enter Building",
+      icon: "./public/assets/UI/actions/enter-building.svg",
+      disabled: true
+    };
+    if (["Bow", "Sword"].includes(getPrototypeVisualFamily(entity))) {
+      actions[5] = {
+        label: "Attack",
+        icon: "./public/assets/UI/actions/attack.svg",
+        callback: () => {
+          state.attackMode = true;
+          state.buildMode = null;
+          state.gatherMode = null;
+        }
+      };
+    }
+    actions[9] = stopAction;
+  } else if (entity.type === "town-center") {
+    actions[0] = {
+      label: "Train Villager",
+      icon: "./public/assets/icons/units/villager.svg",
+      callback: () => {
+        const unit = game.train("villager");
+        if (unit) {
+          state.selectedIds = [unit.id];
+          state.lastSelectionKey = "";
+          updateHud();
+        } else {
+          addEvent("Villager training unavailable.");
+        }
+      }
+    };
   }
 
-  if (entity.type === "town-center") {
-    commandButton("Villager trainen", () => {
-      const unit = game.train("villager");
-      if (unit) {
-        state.selectedIds = [unit.id];
-        addEvent("Nieuwe Villager getraind.");
-        state.lastSelectionKey = "";
-      } else {
-        addEvent("Villager trainen niet mogelijk: onvoldoende voedsel of populatieruimte.");
-      }
-    });
-  } else {
-    commands.innerHTML = '<div class="command-empty">Geen opdrachten beschikbaar voor dit gebouw.</div>';
-  }
+  renderActionGrid(commands, actions);
 }
 
 function updateSelectionStatus() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
-  const status = document.querySelector("#selection-info [data-selection-status]");
-  if (!status || !selected.length) return;
-
-  if (selected.length === 1) {
-    const entity = selected[0];
-    const isUnit = game.units.some((unit) => unit.id === entity.id);
-    status.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP · ${isUnit ? "Eenheid" : "Gebouw"}`;
-  } else {
-    status.textContent = "Rechtsklik op de kaart om de groep te verplaatsen.";
-  }
+  if (selected.length !== 1) return;
+  const entity = selected[0];
+  const value = document.querySelector("#selection-panel .entity-health-value");
+  const fill = document.querySelector("#selection-panel .entity-health-fill");
+  if (!value || !fill) return;
+  value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
+  fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
 }
 
 function updateHud() {
@@ -631,97 +740,19 @@ function updateHud() {
     renderInteractionPanel();
   }
   updateSelectionStatus();
-  if (game.status !== "playing") {
-    document.querySelector("#scenario-status").textContent = game.status === "victory" ? "Scenario voltooid" : "Scenario verloren";
-  }
 }
 
-function handleWorldClick(event) {
-  const rect = gameCanvas.getBoundingClientRect();
-  const world = screenToWorld(
-    event.clientX - rect.left,
-    event.clientY - rect.top,
+function worldFromPointer(pointer) {
+  return screenToWorld(
+    pointer.x,
+    pointer.y,
     camera,
     { width: gameCanvas.clientWidth, height: gameCanvas.clientHeight },
     state.zoom
   );
+}
 
-  if (state.attackMode && event.button === 0) {
-    let target = null;
-    let targetDistance = 1.8;
-    for (const candidate of game.units) {
-      if (candidate.team === "player" || candidate.hp <= 0 || candidate.lifeState === "Dying") continue;
-      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
-      if (distance < targetDistance) {
-        target = candidate;
-        targetDistance = distance;
-      }
-    }
-    const unitIds = state.selectedIds.filter((id) =>
-      game.units.some((unit) => unit.id === id && unit.team === "player")
-    );
-    state.attackMode = false;
-    if (target && unitIds.length) {
-      if (dispatchPlayerCommand("AttackUnits", { unitIds, targetId: target.id })) {
-        addEvent(`Aanval opgedragen op vijandelijke eenheid #${target.id}.`);
-      }
-    } else {
-      addEvent("Geen vijandelijke eenheid dichtbij de gekozen plek.");
-    }
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · Kies Aanvallen om een doelwit te markeren.");
-    return;
-  }
-
-  if (event.button === 2) {
-    state.attackMode = false;
-    const destination = { x: Math.round(world.x), y: Math.round(world.y) };
-    const unitIds = state.selectedIds.filter((id) =>
-      game.units.some((unit) => unit.id === id && unit.team === "player")
-    );
-    if (unitIds.length) {
-      if (dispatchPlayerCommand("MoveUnits", { unitIds, destination })) {
-        addEvent(`Verplaatsingsopdracht voor ${unitIds.length} eenheid(en) in wachtrij geplaatst.`);
-      }
-    }
-    state.gatherMode = null;
-    state.buildMode = null;
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: volledig overzicht");
-    return;
-  }
-
-  if (state.buildMode) {
-    const tile = { x: Math.round(world.x), y: Math.round(world.y) };
-    if (tile.x >= 0 && tile.y >= 0 && tile.x < MAP_SIZE && tile.y < MAP_SIZE) {
-      const building = game.buildHouse(tile.x, tile.y);
-      if (building) addEvent("Huis geplaatst.");
-      else addEvent("Bouwen niet mogelijk op deze plek of met de huidige voorraad.");
-    }
-    state.buildMode = null;
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
-    return;
-  }
-
-  if (state.gatherMode) {
-    const node = game.resourceNodes.find((candidate) =>
-      candidate.type === state.gatherMode && Math.hypot(candidate.x - world.x, candidate.y - world.y) < 1.8
-    );
-    if (node) {
-      let assigned = 0;
-      for (const id of state.selectedIds) if (game.assignResource(id, node.id)) assigned += 1;
-      if (assigned) addEvent(`Verzamelopdracht gegeven · ${node.type === "berries" ? "voedsel" : "hout"}.`);
-      else addEvent("Deze eenheid kan deze bron niet verzamelen.");
-    } else {
-      addEvent("Klik dichter bij de gekozen grondstoffenbron.");
-    }
-    state.gatherMode = null;
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
-    return;
-  }
-
-  // Unit sprites extend well above their logical ground position. Hit-test
-  // the visible body in screen space so players can click the sprite itself,
-  // without changing the unit's world/grid coordinates.
-  const pointer = pointerPosition(event);
+function findEntityAtPointer(pointer, world) {
   let nearest = null;
   let nearestScore = Infinity;
   for (const entity of [...game.units, ...game.buildings]) {
@@ -744,11 +775,123 @@ function handleWorldClick(event) {
       nearestScore = score;
     }
   }
+  return nearest;
+}
 
+function findResourceNodeAt(world) {
+  let closest = null;
+  let closestDistance = 1.1;
+  for (const node of game.resourceNodes) {
+    if (node.amount <= 0) continue;
+    const distance = Math.hypot(node.x - world.x, node.y - world.y);
+    if (distance < closestDistance) {
+      closest = node;
+      closestDistance = distance;
+    }
+  }
+  return closest;
+}
+
+function resourceNodeLabel(node) {
+  return ({
+    berries: "Berry Bush",
+    tree: "Tree",
+    gold: "Gold Ore",
+    stone: "Stone Ore"
+  })[node.type] ?? "Resource";
+}
+
+function updateHover(pointer) {
+  const world = worldFromPointer(pointer);
+  state.hoverWorld = world;
+  const selectedVillager = state.selectedIds.some((id) =>
+    game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
+  );
+  const resource = selectedVillager ? findResourceNodeAt(world) : null;
+  const entity = resource ? null : findEntityAtPointer(pointer, world);
+  const hovered = resource
+    ? { kind: "resource", id: resource.id }
+    : entity ? { kind: "entity", id: entity.id } : null;
+  const label = resource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
+
+  state.hoveredTarget = hovered;
+  const hoverInfo = document.querySelector("#hover-info");
+  hoverInfo.textContent = label;
+  hoverInfo.classList.toggle("is-visible", Boolean(label));
+}
+
+function handleWorldClick(event) {
+  const pointer = pointerPosition(event);
+  const world = worldFromPointer(pointer);
+
+  if (state.attackMode && event.button === 0) {
+    let target = null;
+    let targetDistance = 1.8;
+    for (const candidate of game.units) {
+      if (candidate.team === "player" || candidate.hp <= 0 || candidate.lifeState === "Dying") continue;
+      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
+      if (distance < targetDistance) {
+        target = candidate;
+        targetDistance = distance;
+      }
+    }
+    const unitIds = state.selectedIds.filter((id) =>
+      game.units.some((unit) => unit.id === id && unit.team === "player")
+    );
+    state.attackMode = false;
+    if (target && unitIds.length) {
+      dispatchPlayerCommand("AttackUnits", { unitIds, targetId: target.id });
+    }
+    return;
+  }
+
+  if (event.button === 2) {
+    state.attackMode = false;
+    const destination = { x: Math.round(world.x), y: Math.round(world.y) };
+    const unitIds = state.selectedIds.filter((id) =>
+      game.units.some((unit) => unit.id === id && unit.team === "player")
+    );
+    if (unitIds.length) dispatchPlayerCommand("MoveUnits", { unitIds, destination });
+    state.gatherMode = null;
+    state.buildMode = null;
+    gameCanvas.style.cursor = "crosshair";
+    return;
+  }
+
+  if (state.buildMode && event.button === 0) {
+    const tile = { x: Math.round(world.x), y: Math.round(world.y) };
+    if (tile.x >= 0 && tile.y >= 0 && tile.x < MAP_SIZE && tile.y < MAP_SIZE) {
+      const building = state.buildMode === "barracks"
+        ? game.buildBarracks(tile.x, tile.y)
+        : game.buildHouse(tile.x, tile.y);
+      if (!building) addEvent(`Could not place ${state.buildMode} at the selected tile.`);
+    }
+    state.buildMode = null;
+    gameCanvas.style.cursor = "crosshair";
+    return;
+  }
+
+  if (event.button !== 0) return;
+
+  const selectedVillagers = state.selectedIds.filter((id) =>
+    game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
+  );
+  const node = selectedVillagers.length ? findResourceNodeAt(world) : null;
+  if (node) {
+    let assigned = 0;
+    for (const id of selectedVillagers) {
+      if (game.assignResource(id, node.id)) assigned += 1;
+    }
+    if (assigned) {
+      state.lastSelectionKey = "";
+      updateHud();
+    }
+    return;
+  }
+
+  const nearest = findEntityAtPointer(pointer, world);
   if (nearest) {
     state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
-    const label = nearest.type === "town-center" ? "Town Center" : nearest.type;
-    addEvent(nearest.team === "player" ? `${label} geselecteerd.` : "Tegenstander gezien.");
   } else {
     state.selectedIds = [];
   }
@@ -774,14 +917,19 @@ function handleWorldPointerDown(event) {
 }
 
 function handleWorldPointerMove(event) {
+  const pointer = pointerPosition(event);
   const drag = state.pointerDown;
-  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag || drag.pointerId !== event.pointerId) {
+    updateHover(pointer);
+    return;
+  }
 
-  drag.current = pointerPosition(event);
+  drag.current = pointer;
   drag.dragging = Math.hypot(
     drag.current.x - drag.start.x,
     drag.current.y - drag.start.y
   ) >= 5;
+  updateHover(pointer);
 }
 
 function handleWorldPointerUp(event) {
@@ -809,9 +957,6 @@ function handleWorldPointerUp(event) {
         (unit) => worldPoint(unit.x, unit.y)
       );
       state.lastSelectionKey = "";
-      addEvent(state.selectedIds.length
-        ? `${state.selectedIds.length} eigen eenheden geselecteerd.`
-        : "Geen eigen eenheden binnen de selectierechthoek.");
       updateHud();
       return;
     }
@@ -826,7 +971,7 @@ function handleWorldPointerCancel(event) {
 
 function handleMinimapClick(event) {
   const bounds = miniCanvas.getBoundingClientRect();
-  const rect = { left: 9, top: 7, width: miniCanvas.clientWidth - 18, height: miniCanvas.clientHeight - 14 };
+  const rect = { left: 0, top: 0, width: miniCanvas.clientWidth, height: miniCanvas.clientHeight };
   const world = miniMapToWorld(
     event.clientX - bounds.left,
     event.clientY - bounds.top,
@@ -836,12 +981,18 @@ function handleMinimapClick(event) {
   camera.x = Math.max(0, Math.min(MAP_SIZE, world.x));
   camera.y = Math.max(0, Math.min(MAP_SIZE, world.y));
   state.manualCamera = true;
-  addEvent("Camerapositie gewijzigd via de minimap.");
 }
 
 gameCanvas.addEventListener("contextmenu", (event) => event.preventDefault());
 gameCanvas.addEventListener("pointerdown", handleWorldPointerDown);
 gameCanvas.addEventListener("pointermove", handleWorldPointerMove);
+gameCanvas.addEventListener("pointerleave", () => {
+  state.hoveredTarget = null;
+  state.hoverWorld = null;
+  const hoverInfo = document.querySelector("#hover-info");
+  hoverInfo.textContent = "";
+  hoverInfo.classList.remove("is-visible");
+});
 gameCanvas.addEventListener("pointerup", handleWorldPointerUp);
 gameCanvas.addEventListener("pointercancel", handleWorldPointerCancel);
 gameCanvas.addEventListener("wheel", (event) => {
@@ -872,7 +1023,7 @@ window.addEventListener("keydown", (event) => {
     state.buildMode = null;
     state.gatherMode = null;
     state.attackMode = false;
-    setMapHint("Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken");
+    gameCanvas.style.cursor = "crosshair";
   }
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { camera.x -= step; state.manualCamera = true; }
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { camera.x += step; state.manualCamera = true; }
@@ -893,8 +1044,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-document.querySelector("#scenario-status").textContent = "OEFENSTAND · vijand passief";
-addEvent("Oefenstand: AI en automatisch vechten staan uit. Sword en Bow zijn beschikbaar aan beide kanten; selecteer een unit, kies Aanvallen en klik op een oefendoel.");
 resize();
 loadTerrain();
 requestAnimationFrame(frame);
