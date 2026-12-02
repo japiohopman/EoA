@@ -576,6 +576,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
+          gameCanvas.style.cursor = "crosshair";
         }
       };
     }
@@ -652,6 +653,7 @@ function renderInteractionPanel() {
         state.buildMode = "house";
         state.attackMode = false;
         state.gatherMode = null;
+        gameCanvas.style.cursor = "copy";
       }
     };
     actions[1] = {
@@ -661,6 +663,7 @@ function renderInteractionPanel() {
         state.buildMode = "barracks";
         state.attackMode = false;
         state.gatherMode = null;
+        gameCanvas.style.cursor = "copy";
       }
     };
     actions[2] = {
@@ -693,6 +696,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
+          gameCanvas.style.cursor = "crosshair";
         }
       };
     }
@@ -807,12 +811,13 @@ function updateHover(pointer) {
   const selectedVillager = state.selectedIds.some((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
-  const resource = selectedVillager ? findResourceNodeAt(world) : null;
-  const entity = resource ? null : findEntityAtPointer(pointer, world);
-  const hovered = resource
+  const resource = findResourceNodeAt(world);
+  const entity = findEntityAtPointer(pointer, world);
+  const showResource = Boolean(resource && (selectedVillager || !entity));
+  const hovered = showResource
     ? { kind: "resource", id: resource.id }
     : entity ? { kind: "entity", id: entity.id } : null;
-  const label = resource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
+  const label = showResource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
 
   state.hoveredTarget = hovered;
   const hoverInfo = document.querySelector("#hover-info");
