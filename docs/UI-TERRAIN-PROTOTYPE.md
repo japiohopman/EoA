@@ -132,3 +132,11 @@ This is still a UI/prototype interaction slice. The direct resource assignment u
 ## Square action-grid height rule — 2026-12-02
 
 The previous 15–18% screen-height target is superseded. The bottom HUD must now be sized from the actual width of the left action panel: five equal square columns by three equal square rows, plus the necessary gaps, inner/outer padding and panel borders. The centre selection panel receives the same height and uses its remaining space for entity identity and the HP/status display. At narrow viewports, recalculate from the narrow layout's column proportions instead of shrinking the grid into rectangular buttons. The short-viewport rule must not reintroduce a fixed 112 px HUD row.
+
+
+## Review follow-ups — 2026-12-03
+
+- Rejected training, placement and simulation commands show a short-lived status cue only when an action fails; no persistent event log is restored.
+- Build-preview hover coordinates are recomputed from the last pointer position after camera pans, zoom changes, minimap navigation and viewport resizing, so the preview follows the same pointer position used by placement.
+- A hit on a unit or building takes priority over a nearby resource node when a Villager is selected. Clicking the resource itself still assigns the existing prototype gather target.
+- Each populated and empty action-grid slot explicitly uses a 1:1 aspect ratio; the 5×3 positions remain unchanged.
