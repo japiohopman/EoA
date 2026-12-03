@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#171d15" />
+    <meta name="theme-color" content="#392719" />
     <title>EoA — Isometric RTS Prototype</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
@@ -54,30 +54,19 @@
 
       <main id="world-viewport" aria-label="Speelwereld">
         <canvas id="game" aria-label="Isometrische speelwereld"></canvas>
-        <div id="map-hint" role="status" aria-live="polite">Rechtsklik: verplaatsen · Sleep: selecteren · +/-: zoomen · 0: kaart passend maken</div>
-        <div id="world-loading" role="status">Terrein laden…</div>
+        <div id="hover-info" role="status" aria-live="polite"></div>
+        <div id="command-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
       </main>
 
       <footer id="bottom-hud">
-        <section id="interaction-panel" class="hud-panel" aria-label="Interactie en commando's">
-          <div class="panel-heading"><span class="panel-heading-mark">I</span><span>INTERACTION</span><span class="panel-heading-meta">COMMAND</span></div>
-          <div id="selection-info">
-            <strong>Geen selectie</strong>
-            <span>Klik om één object te selecteren of sleep een kader rond eigen units.</span>
-          </div>
-          <div id="command-grid" class="command-grid"></div>
+        <section id="interaction-panel" class="hud-panel" aria-label="Acties">
+          <div id="command-grid" class="command-grid" aria-label="Contextuele acties" hidden></div>
         </section>
 
-        <section id="notification-panel" class="hud-panel" aria-label="Meldingen">
-          <div class="panel-heading"><span class="panel-heading-mark">!</span><span>STATUS &amp; NOTIFICATIONS</span><span class="panel-heading-meta">EVENT LOG</span></div>
-          <div class="notification-summary"><span class="status-dot"></span><span id="scenario-status">Village scenario · speler 1</span></div>
-          <ol id="event-log" aria-live="polite"></ol>
-        </section>
+        <section id="selection-panel" class="hud-panel" aria-label="Geselecteerde eenheid of gebouw"></section>
 
-        <section id="minimap-panel" class="hud-panel" aria-label="Minimap">
-          <div class="panel-heading"><span class="panel-heading-mark">⌖</span><span>MINIMAP</span><span class="panel-heading-meta">CLICK TO MOVE</span></div>
-          <canvas id="minimap" aria-label="Minimap — klik om de camera te verplaatsen"></canvas>
-          <div class="minimap-legend"><span><i class="legend-player"></i> Eigen</span><span><i class="legend-enemy"></i> Tegenstander</span><span><i class="legend-camera"></i> Camera</span></div>
+        <section id="minimap-panel" class="hud-panel" aria-label="Kaart">
+          <canvas id="minimap" aria-label="Kaart — klik om de camera te verplaatsen"></canvas>
         </section>
       </footer>
     </div>

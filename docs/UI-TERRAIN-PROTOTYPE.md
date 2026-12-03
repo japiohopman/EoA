@@ -5,7 +5,7 @@
 - Top navigation with resource/status slots in this order: Wood → Food → Gold → Stone → Units.
 - The current age is centred in the navigation; the starting display is **DARK AGE**.
 - Five SVG menu icons on the right, ordered from the right edge leftwards: Menu, Diplomacy, Chat, Technology Tree, Objectives.
-- Bottom HUD with three panels: left interaction/commands, centre status and notifications, right minimap.
+- Initial three-panel HUD prototype (left interaction/commands, centre status/event log, right minimap); this original presentation was simplified in the UI cleanup on 2026-12-02 and is no longer the target layout.
 - Isometric world viewport between the top navigation and bottom HUD.
 - Runtime terrain manifest loading from `public/assets/isometric-terrain-nature-tiles/manifest.json`.
 - 64×32 (`size_192`) ground tiles with manifest-backed base variants and the declared 16-mask grass/dirt and grass/water transitions.
@@ -52,7 +52,7 @@ Do not recreate the sprite using JavaScript, canvas, or separately positioned fu
 - Left click: select an owned unit or building.
 - Drag with the left mouse button: select all owned units inside the visible rectangle.
 - Right click: move the selected unit/group.
-- Villager commands are selected in the left interaction panel; then click the requested resource or map location.
+- Select a Villager and left-click a resource node directly to assign the matching current prototype gather target; there is no intermediate text gather button. The current compatibility simulation still credits resources through its legacy path and does not yet implement the approved carrying/deposit economy.
 - Mouse wheel and keyboard: zoom.
 - `+` / `=`: zoom in; `-`: zoom out; `0`: fit the map.
 - WASD or arrow keys: pan.
@@ -111,3 +111,32 @@ The reverse-engineering basis is `reverse_engineering/game_mechanics/formations.
 - Training searches a free spawn position instead of stacking new units at the Town Center.
 
 The source uses verified `GroupID`/`LineID`, unit dimensions and a row-count algorithm. The current Bow/Sword metadata and 0.9-tile spacing are practice-only placeholders, one row per subformation is used, and obstacle-aware group pathfinding is not implemented. Do not treat this as full AoE2 formation parity or the approved 0.1 formation rules.
+
+
+## Compact contextual HUD cleanup — 2026-12-02
+
+The first HUD's permanent explanatory copy was removed:
+- no INTERACTION/COMMAND, STATUS & NOTIFICATIONS/EVENT LOG, or MINIMAP/CLICK TO MOVE headings;
+- no event-log list, practice-mode headline, initial terrain/map messages, minimap legend or permanent camera/selection instruction;
+- empty selection leaves both the action area and selection panel empty;
+- multiple selected units show square portraits only; one selected entity shows relevant identity, role and health;
+- the minimap uses the full right panel canvas without a heading or text legend;
+- the previous map instruction area is now a compact hover label for the object beneath the pointer;
+- selecting a Villager and clicking a berry/tree/Gold/Stone resource node directly assigns the matching existing prototype resource task;
+- the 5×3 action palette uses square image buttons with the agreed first-row positions and Stop at row 2 column 5. Actions without a supported prototype behavior remain disabled rather than pretending to work.
+- the top bar is 42 px high on the baseline layout (38 px on short viewports), and menu SVGs are constrained to fixed 23 px boxes; UI colors now use a warmer wood/leather/parchment/bronze direction.
+
+This is still a UI/prototype interaction slice. The direct resource assignment uses the existing legacy SimGame.assignResource() path; it is not the final deterministic carrying/deposit implementation tracked by economy issues #14/#15. Repair and Enter Building icons are shown disabled until their actual commands exist. The final renderer choice remains open in Issue #12.
+
+
+## Square action-grid height rule — 2026-12-02
+
+The previous 15–18% screen-height target is superseded. The bottom HUD must now be sized from the actual width of the left action panel: five equal square columns by three equal square rows, plus the necessary gaps, inner/outer padding and panel borders. The centre selection panel receives the same height and uses its remaining space for entity identity and the HP/status display. At narrow viewports, recalculate from the narrow layout's column proportions instead of shrinking the grid into rectangular buttons. The short-viewport rule must not reintroduce a fixed 112 px HUD row.
+
+
+## Review follow-ups — 2026-12-03
+
+- Rejected training, placement and simulation commands show a short-lived status cue only when an action fails; no persistent event log is restored.
+- Build-preview hover coordinates are recomputed from the last pointer position after camera pans, zoom changes, minimap navigation and viewport resizing, so the preview follows the same pointer position used by placement.
+- A hit on a unit or building takes priority over a nearby resource node when a Villager is selected. Clicking the resource itself still assigns the existing prototype gather target.
+- Each populated and empty action-grid slot explicitly uses a 1:1 aspect ratio; the 5×3 positions remain unchanged.
