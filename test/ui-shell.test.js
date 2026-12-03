@@ -13,6 +13,7 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
   assert.match(html, /id="command-grid"/);
   assert.match(html, /id="selection-panel"/);
   assert.match(html, /id="minimap"/);
+  assert.match(html, /id="command-feedback"[^>]*role="status"/);
 
   for (const obsolete of [
     "INTERACTION",
@@ -37,6 +38,8 @@ test("HUD uses a compact top bar and derives bottom height from three square act
   assert.match(css, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(css, /grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(css, /\.command-grid\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);[^}]*grid-template-rows:\s*repeat\(3, minmax\(0, 1fr\)\)/s);
+  assert.match(css, /\.action-slot\s*\{[^}]*width:\s*100%;[^}]*height:\s*auto;[^}]*aspect-ratio:\s*1\s*\/\s*1;/s);
+  assert.match(css, /\.action-slot-empty\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1;/s);
   assert.ok(!css.includes("17vh"));
   assert.ok(!css.includes("minmax(0, 1fr) 112px"));
   const desktopSide = (220 + (1280 - 758) * (0.95 / 3.95) - 30) / 5;
@@ -66,4 +69,25 @@ test("a selected Villager can click a resource node directly without a gather-mo
   assert.match(main, /stone: "Stone Ore"/);
   assert.ok(!main.includes("Voedsel verzamelen"));
   assert.ok(!main.includes("Hout verzamelen"));
+});
+
+
+test("rejected actions show a short-lived status cue without restoring an event log", () => {
+  assert.match(main, /function addEvent\(message\)[\s\S]*?feedback\.classList\.add\("is-visible"\)/);
+  assert.match(main, /window\.setTimeout\([\s\S]*?2600/);
+  assert.match(css, /#command-feedback\.is-visible\s*\{\s*display:\s*block;\s*\}/);
+});
+
+test("camera and zoom changes refresh the build preview from the last pointer position", () => {
+  assert.match(main, /lastPointer:\s*null/);
+  assert.match(main, /function refreshHoverFromLastPointer\(\)/);
+  assert.match(main, /refreshHoverFromLastPointer\(\);/);
+  assert.match(main, /function handleMinimapClick\(event\)[\s\S]*?refreshHoverFromLastPointer\(\);/);
+});
+
+test("a unit hit takes priority over a resource node when a Villager is selected", () => {
+  const clickHandler = main.slice(main.indexOf("function handleWorldClick(event)"), main.indexOf("function pointerPosition(event)"));
+  const entityHit = clickHandler.indexOf("const nearest = findEntityAtPointer(pointer, world);");
+  const resourceHit = clickHandler.indexOf("const node = selectedVillagers.length && !nearest ? findResourceNodeAt(world) : null;");
+  assert.ok(entityHit >= 0 && resourceHit > entityHit, "entity hit-testing must happen before resource assignment");
 });
