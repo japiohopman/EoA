@@ -53,6 +53,7 @@ const state = {
   attackMode: false,
   hoveredTarget: null,
   hoverWorld: null,
+  lastPointer: null,
   manualCamera: false,
   cameraInitialized: false,
   presentationTime: 0,
@@ -63,6 +64,8 @@ const state = {
   lastSelectionKey: "",
   imageCache: new Map(),
 };
+
+let feedbackTimer = null;
 
 const naturePlacements = [
   ["bush_large_r0", 3.2, 5.4], ["bush_large_r2", 5.1, 4.2],
@@ -133,12 +136,14 @@ function fitCamera() {
   camera.y = MAP_SIZE / 2;
   state.manualCamera = true;
   state.cameraInitialized = true;
+  refreshHoverFromLastPointer();
 }
 
 function resize() {
   resizeCanvas(gameCanvas, gameContext);
   resizeCanvas(miniCanvas, miniContext);
   if (!state.cameraInitialized) focusStartingArea();
+  refreshHoverFromLastPointer();
 }
 
 function worldPoint(col, row) {
@@ -460,8 +465,19 @@ function drawMinimap() {
 }
 
 function addEvent(message) {
-  // Keep diagnostics available to developers without putting an event stream in the HUD.
+  // Actual rejected actions get a short-lived cue; there is no permanent event log.
   console.debug("[EoA]", message);
+  const feedback = document.querySelector("#command-feedback");
+  if (!feedback) return;
+
+  feedback.textContent = message;
+  feedback.classList.add("is-visible");
+  window.clearTimeout(feedbackTimer);
+  feedbackTimer = window.setTimeout(() => {
+    feedback.textContent = "";
+    feedback.classList.remove("is-visible");
+    feedbackTimer = null;
+  }, 2600);
 }
 
 function dispatchPlayerCommand(type, fields) {
@@ -806,6 +822,7 @@ function resourceNodeLabel(node) {
 }
 
 function updateHover(pointer) {
+  state.lastPointer = { x: pointer.x, y: pointer.y };
   const world = worldFromPointer(pointer);
   state.hoverWorld = world;
   const selectedVillager = state.selectedIds.some((id) =>
@@ -825,9 +842,15 @@ function updateHover(pointer) {
   hoverInfo.classList.toggle("is-visible", Boolean(label));
 }
 
+function refreshHoverFromLastPointer() {
+  if (state.lastPointer) updateHover(state.lastPointer);
+}
+
 function handleWorldClick(event) {
   const pointer = pointerPosition(event);
   const world = worldFromPointer(pointer);
+  // Keep the build preview and the click target based on this exact pointer position.
+  updateHover(pointer);
 
   if (state.attackMode && event.button === 0) {
     let target = null;
@@ -881,7 +904,9 @@ function handleWorldClick(event) {
   const selectedVillagers = state.selectedIds.filter((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
-  const node = selectedVillagers.length ? findResourceNodeAt(world) : null;
+  // Entity hit-testing wins over a nearby resource node, so a unit can always be selected.
+  const nearest = findEntityAtPointer(pointer, world);
+  const node = selectedVillagers.length && !nearest ? findResourceNodeAt(world) : null;
   if (node) {
     let assigned = 0;
     for (const id of selectedVillagers) {
@@ -894,7 +919,6 @@ function handleWorldClick(event) {
     return;
   }
 
-  const nearest = findEntityAtPointer(pointer, world);
   if (nearest) {
     state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
   } else {
@@ -986,6 +1010,7 @@ function handleMinimapClick(event) {
   camera.x = Math.max(0, Math.min(MAP_SIZE, world.x));
   camera.y = Math.max(0, Math.min(MAP_SIZE, world.y));
   state.manualCamera = true;
+  refreshHoverFromLastPointer();
 }
 
 gameCanvas.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -994,6 +1019,7 @@ gameCanvas.addEventListener("pointermove", handleWorldPointerMove);
 gameCanvas.addEventListener("pointerleave", () => {
   state.hoveredTarget = null;
   state.hoverWorld = null;
+  state.lastPointer = null;
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = "";
   hoverInfo.classList.remove("is-visible");
@@ -1004,6 +1030,7 @@ gameCanvas.addEventListener("wheel", (event) => {
   event.preventDefault();
   state.zoom = Math.max(0.35, Math.min(2.4, state.zoom * (event.deltaY < 0 ? 1.08 : 0.92)));
   state.manualCamera = true;
+  refreshHoverFromLastPointer();
 }, { passive: false });
 miniCanvas.addEventListener("click", handleMinimapClick);
 
@@ -1020,6 +1047,7 @@ window.addEventListener("keydown", (event) => {
     } else {
       fitCamera();
     }
+    refreshHoverFromLastPointer();
     return;
   }
 
@@ -1034,6 +1062,7 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { camera.x += step; state.manualCamera = true; }
   if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") { camera.y -= step; state.manualCamera = true; }
   if (event.key === "ArrowDown" || event.key.toLowerCase() === "s") { camera.y += step; state.manualCamera = true; }
+  refreshHoverFromLastPointer();
 });
 
 window.addEventListener("resize", resize);
