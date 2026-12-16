@@ -10,6 +10,7 @@ import {
   worldToScreen
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
+import { createSoundController } from "./client/audio/sound-controller.js";
 import { getZoomKeyboardAction } from "./controls.js";
 import {
   getIsometricFacingSuffix,
@@ -26,6 +27,7 @@ const gameContext = gameCanvas.getContext("2d");
 const miniCanvas = document.querySelector("#minimap");
 const miniContext = miniCanvas.getContext("2d");
 const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+const soundController = createSoundController();
 
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
@@ -34,9 +36,18 @@ const MAP_SIZE = 64;
 const DEFAULT_GAMEPLAY_ZOOM = 1.15;
 const START_CAMERA = Object.freeze({ x: 10, y: 10 });
 const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: MAP_SIZE });
+const pendingMoveAcknowledgements = new Map();
 const tickAccumulator = createFixedTickAccumulator(() => {
   const result = simulation.step();
   for (const commandResult of result.commandResults) {
+    const pendingMove = pendingMoveAcknowledgements.get(commandResult.sequence);
+    if (pendingMove) {
+      pendingMoveAcknowledgements.delete(commandResult.sequence);
+      const includesVillager = pendingMove.unitIds.some((id) =>
+        game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
+      );
+      if (commandResult.accepted && includesVillager) soundController.play("villager.move.accepted");
+    }
     if (!commandResult.accepted) {
       addEvent(`Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
     }
@@ -106,6 +117,16 @@ async function loadTerrain() {
     state.cells = buildTerrainCells(state.manifest, cornerMap, MAP_SIZE, "size_192");
   } catch (error) {
     console.error("Terrain manifest could not be loaded.", error);
+  }
+}
+
+async function loadSoundManifest() {
+  try {
+    const response = await fetch("./public/assets/sounds/sound-manifest.json");
+    if (!response.ok) throw new Error(`Sound manifest request failed (${response.status}).`);
+    soundController.configure(await response.json());
+  } catch (error) {
+    console.warn("Sound manifest could not be loaded; voice feedback stays muted.", error);
   }
 }
 
@@ -483,6 +504,11 @@ function addEvent(message) {
 function dispatchPlayerCommand(type, fields) {
   const result = simulation.enqueuePlayerCommand(type, fields);
   if (!result.accepted) addEvent(`Command ${type} rejected: ${result.reason}`);
+  if (result.accepted && type === "MoveUnits" && Number.isSafeInteger(result.command?.sequence)) {
+    pendingMoveAcknowledgements.set(result.command.sequence, {
+      unitIds: Array.isArray(fields.unitIds) ? [...fields.unitIds] : []
+    });
+  }
   return result.accepted;
 }
 
@@ -921,6 +947,9 @@ function handleWorldClick(event) {
 
   if (nearest) {
     state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
+    if (nearest.team === "player" && nearest.type === "villager") {
+      soundController.play("villager.selected", { entityId: nearest.id });
+    }
   } else {
     state.selectedIds = [];
   }
@@ -935,6 +964,7 @@ function pointerPosition(event) {
 
 function handleWorldPointerDown(event) {
   if (event.button !== 0) return;
+  soundController.unlock();
   const point = pointerPosition(event);
   state.pointerDown = {
     pointerId: event.pointerId,
@@ -1080,4 +1110,5 @@ function frame(now) {
 
 resize();
 loadTerrain();
+loadSoundManifest();
 requestAnimationFrame(frame);

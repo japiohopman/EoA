@@ -151,19 +151,23 @@ The current tree contains **32 SVG files**: action/navigation icons under `publi
 
 For the game-data workflow, keep JSON canonical. A spreadsheet can make bulk balancing easier, but export into validated JSON and never edit the same live value independently in both formats. Issue #8 owns the content schema; Issue #36 owns sprite catalog/loading metadata.
 
-### Sound library — present, not yet integrated
+### Sound library and first voice-feedback integration
 
 The current repository tree contains **4,088 audio files** below `public/assets/sounds/`, arranged in `units/`, `env/`, `generic/`, `miscellaneous/` and `campain/`. The `campain` spelling is the existing directory name; do not rename paths until the sound manifest and references exist.
 
-**Owner-provided provenance:** Jaap has described the current sound library as generated with ElevenLabs from prompts, rather than extracted from AoE2 source files or personally recorded/composed. This is a useful provenance statement, not a completed release clearance. Record the ElevenLabs plan/terms applicable at generation time, generation date, prompt/voice or model metadata where available, and a stable ID for each file before distribution. A folder name that resembles an Age of Empires campaign or unit category is not proof of the file's source.
+**Owner-provided provenance:** Jaap has described the current sound library as generated with ElevenLabs from prompts, rather than extracted from AoE2 source files or personally recorded/composed. This remains an owner-provided provenance statement, not an independent release clearance. Record the applicable ElevenLabs plan/terms at generation time, generation date, prompt/voice or model metadata where available, and stable asset IDs before distribution. A folder name that resembles an Age of Empires unit or campaign category is not proof of the file's source.
 
-No event-driven sound playback is currently wired into the live interaction path. The next audio slice should start small:
-- selected Villager acknowledged selection;
-- accepted Move order acknowledged once;
-- accepted resource/work order acknowledged once;
-- optional work/footstep ambience only after the core responses are stable.
+The first live audio integration is deliberately small:
+- Selecting a friendly Villager plays the English acknowledgement registered as `villager.selected`.
+- A `MoveUnits` response is played only after the fixed-tick simulation returns an accepted result, and only when that command contained at least one player Villager.
+- Both events use the local sound manifest and stable event IDs; paths are not embedded in the input handler.
+- Playback is unlocked by the first explicit pointer gesture, has per-event/per-unit cooldowns, and replaces an active voice instead of layering several speech clips.
+- A rejected move never plays an acknowledgement. Missing/failed audio loading leaves gameplay and controls unaffected.
 
-Playback should subscribe to accepted client-facing command/event results; rejected commands must not trigger an acknowledgement. Add a short per-unit/per-event cooldown and avoid overlapping repeated confirmations. Audio is presentation-only: it must never change simulation ticks, commands, resources, state hashes or unit activity. Browser autoplay restrictions must be handled through the initial user interaction. Keep event IDs and file references in a validated sound manifest rather than hard-coding paths in `main.js`.
+The first voice uses the current English “yes” acknowledgement entry in `units/Taunts/English`. It is a provisional generic response, not a finalized civilization-specific voice set. Replacing it with dedicated Villager lines and adding Gather/Build/Attack/Stop responses remains future work. Do not select audio from the large AoE2-named generic sound folders until each file's provenance/rights are confirmed under Issue #6.
+
+Audio is presentation-only: it cannot change simulation state, command results, resource totals, simulation ticks or state hashes. The audio controller accepts an injectable player and has automated tests for gesture unlock, local manifest validation, cooldown, single-voice playback and event dispatch. Browser autoplay rejection is handled as a non-fatal playback failure.
+
 
 ## Reference-guided paint-over workflow — 2026-11-30
 
