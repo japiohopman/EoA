@@ -34,11 +34,13 @@ export function resolveStaticFilePath(root, requestUrl) {
     return { ok: false, status: 400, reason: "Malformed request URL encoding." };
   }
 
-  if (pathname.includes("\\0") || pathname.includes("\\\\")) {
+  if (pathname.includes(String.fromCharCode(0)) || pathname.includes(String.fromCharCode(92))) {
     return { ok: false, status: 400, reason: "Request path contains an invalid character." };
   }
 
-  const relativePath = pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, "");
+  const relativePath = pathname === "/"
+    ? "index.html"
+    : pathname.startsWith("/") ? pathname.slice(1) : pathname;
   const rootPath = resolve(root);
   const filePath = resolve(rootPath, relativePath);
   const rootPrefix = rootPath.endsWith(sep) ? rootPath : rootPath + sep;
