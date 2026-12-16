@@ -12,7 +12,7 @@ The project has moved beyond the first static prototype into a working browser v
 - The compact 5×3 action HUD from [PR #39](https://github.com/japiohopman/EoA/pull/39) is merged. Full contextual RTS command behavior remains in [Issue #26](https://github.com/japiohopman/EoA/issues/26).
 - Practice-only Bow/Sword attack and death presentation exists. It does not establish the final 0.1 roster, combat rules or balance.
 - The four-resource carrying/depositing loop, time-based construction, authoritative production queues, complete combat, fair AI, Fog of War and save/load remain unfinished.
-- The repository contains 32 SVG files and 4,088 audio files. Audio is not yet wired to gameplay events; see [the art and audio pipeline](docs/ART-PIPELINE.md).
+- The repository contains 32 SVG files and 4,088 audio files. The first event-driven voice feedback now covers friendly Villager selection and simulation-accepted Villager move commands; the broader audio library and per-asset provenance audit remain unfinished. See [the art and audio pipeline](docs/ART-PIPELINE.md).
 - GitHub Actions runs JavaScript syntax checks and the Node test suite. A production build, TypeScript check and formatter are not configured yet.
 
 EoA follows a clean-room direction. Do not add proprietary executable code or game assets. The provenance and licensing status of imported reverse-engineering material and all distributable assets remain under review in [Issue #2](https://github.com/japiohopman/EoA/issues/2) and [Issue #6](https://github.com/japiohopman/EoA/issues/6). The owner has described the sound library as generated with ElevenLabs from prompts; record the applicable generation terms and per-asset provenance before release.

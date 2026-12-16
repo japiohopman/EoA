@@ -23,6 +23,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check src/main.js
+          node --check server.js
+          node --check src/client/audio/sound-controller.js
+          node --check src/server/static-path.js
           node --check src/terrain.js
           node --check src/selection.js
           node --check src/controls.js
