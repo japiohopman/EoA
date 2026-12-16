@@ -109,12 +109,16 @@ test("presentation-only selected IDs are not included in the authoritative snaps
  assert.deepEqual(snapshot,createLegacySimulationSnapshot(game,0));
 });
 
-test("resource assignments are represented as separate order and activity fields",()=>{
+test("fixed-tick resource tasks expose separate order, task, inventory and activity fields",()=>{
  const game=makeGame();
- game.units[0].resource="berries";
+ game.units[0].resourceTask={
+  nodeId:30,resourceType:"food",state:"MovingToResource",dropOffId:null,blockedReason:null
+ };
+ game.units[0].inventory={resourceType:null,amount:0,capacity:10};
  game.units[0].target={x:1,y:1};
  syncLegacyUnitStates(game);
  assert.equal(game.units[0].order.type,"Gather");
+ assert.equal(game.units[0].order.taskState,"MovingToResource");
  assert.equal(game.units[0].activity,"Moving");
 });
 
@@ -328,4 +332,117 @@ test("training spawn search rejects occupied unit positions",()=>{
  const third=game.train("villager");
  const positions=[first,second,third].map(unit=>`${unit.x.toFixed(2)},${unit.y.toFixed(2)}`);
  assert.equal(new Set(positions).size,3);
+});
+
+function makeResourceGame() {
+ const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+ game.units=[
+  {id:1,type:"villager",x:8,y:8,hp:30,maxHp:30,team:"player",target:null,resource:null}
+ ];
+ game.buildings=[
+  {id:10,type:"town-center",x:10,y:10,hp:400,maxHp:400,team:"player"}
+ ];
+ game.resourceNodes=[
+  {id:30,type:"berries",x:6,y:7,amount:80},
+  {id:31,type:"tree",x:14,y:4,amount:80},
+  {id:32,type:"gold",x:4,y:14,amount:80},
+  {id:33,type:"stone",x:14,y:13,amount:80}
+ ];
+ game.resources={food:100,wood:100,gold:100,stone:100};
+ game.enemyResources={food:0,wood:0,gold:0,stone:0};
+ return game;
+}
+
+test("GatherResources is queued and does not change stockpile before a deposit",()=>{
+ const game=makeResourceGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const before=game.resources.food;
+ const result=simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:30});
+ assert.equal(result.accepted,true);
+ assert.equal(game.units[0].resourceTask,undefined);
+ const tick=simulation.step();
+ assert.equal(tick.commandResults[0].accepted,true);
+ assert.equal(game.units[0].resourceTask.state,"MovingToResource");
+ assert.equal(game.resources.food,before);
+});
+
+test("Villager gathers into carried inventory and deposits exactly once at the Town Center",()=>{
+ const game=makeResourceGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const before=game.resources.food;
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:30}).accepted,true);
+
+ let sawCargo=false;
+ let sawStockpileUnchangedWhileCarrying=false;
+ let deposited=false;
+ for(let tick=0;tick<600;tick++){
+  simulation.step();
+  const villager=game.units.find(unit=>unit.id===1);
+  if(villager?.inventory?.amount>0){
+   sawCargo=true;
+   if(game.resources.food===before) sawStockpileUnchangedWhileCarrying=true;
+  }
+  if(game.resources.food>before){deposited=true;break;}
+ }
+ assert.equal(sawCargo,true);
+ assert.equal(sawStockpileUnchangedWhileCarrying,true);
+ assert.equal(deposited,true);
+ assert.ok(Math.abs(game.resources.food-before-10)<1e-8);
+ assert.equal(game.units[0].inventory.amount,0);
+ assert.equal(game.units[0].inventory.resourceType,null);
+});
+
+test("Gold and Stone commands require a player Mining Camp",()=>{
+ const game=makeResourceGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:32}).accepted,true);
+ const rejected=simulation.step().commandResults[0];
+ assert.equal(rejected.accepted,false);
+ assert.match(rejected.reason,/Mining Camp/);
+ assert.equal(game.units[0].resourceTask,undefined);
+
+ game.buildings.push({id:40,type:"mining-camp",x:15,y:15,hp:200,maxHp:200,team:"player"});
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:32}).accepted,true);
+ assert.equal(simulation.step().commandResults[0].accepted,true);
+ assert.equal(game.units[0].resourceTask.state,"MovingToResource");
+});
+
+test("Stop preserves cargo; a new resource order deposits that cargo before retasking",()=>{
+ const game=makeResourceGame();
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ const villager=game.units[0];
+ const foodBefore=game.resources.food;
+ const woodBefore=game.resources.wood;
+
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:30}).accepted,true);
+ simulation.step();
+ for(let tick=0;tick<250 && !(villager.inventory?.amount>0);tick++) simulation.step();
+ assert.ok(villager.inventory.amount>0);
+ const carried=villager.inventory.amount;
+
+ assert.equal(simulation.enqueuePlayerCommand("StopUnits",{unitIds:[1]}).accepted,true);
+ simulation.step();
+ assert.equal(villager.resourceTask,null);
+ assert.equal(villager.inventory.amount,carried);
+ assert.equal(game.resources.food,foodBefore);
+
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:31}).accepted,true);
+ simulation.step();
+ assert.equal(villager.resourceTask.state,"Returning");
+ for(let tick=0;tick<400 && game.resources.food===foodBefore;tick++) simulation.step();
+ assert.ok(Math.abs(game.resources.food-foodBefore-carried)<1e-8);
+ assert.equal(game.resources.wood,woodBefore);
+ assert.equal(villager.inventory.amount,0);
+ assert.equal(villager.resourceTask.state,"MovingToResource");
+});
+
+test("multi-selected Villagers reserve distinct adjacent resource work positions",()=>{
+ const game=makeResourceGame();
+ game.units.push({id:2,type:"villager",x:8,y:9,hp:30,maxHp:30,team:"player",target:null,resource:null});
+ const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
+ assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1,2],nodeId:30}).accepted,true);
+ simulation.step();
+ const positions=game.units.map(unit=>unit.target ?? unit.path?.[0] ?? null);
+ assert.ok(positions[0] && positions[1]);
+ assert.notDeepEqual(positions[0],positions[1]);
 });

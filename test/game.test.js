@@ -62,16 +62,24 @@ test("a house increases population capacity", () => {
   assert.equal(game.populationCap(), initialCap + 5);
 });
 
-test("a villager can gather from a resource node", () => {
-  const game = new SimGame();
+test("the legacy SimGame update never adds resources directly from a Villager target", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   const villager = game.units[0];
   const berries = game.resourceNodes.find((node) => node.type === "berries");
+  villager.resource = "berries";
   villager.x = berries.x;
   villager.y = berries.y;
-  assert.equal(game.assignResource(villager.id, berries.id), true);
   const foodBefore = game.resources.food;
   game.update(0.5);
-  assert.ok(game.resources.food > foodBefore);
+  assert.equal(game.resources.food, foodBefore);
+});
+
+test("Mining Camp prototype placement spends its temporary wood cost", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const woodBefore = game.resources.wood;
+  const camp = game.buildMiningCamp(15, 15);
+  assert.equal(camp.type, "mining-camp");
+  assert.equal(game.resources.wood, woodBefore - 50);
 });
 
 test("victory occurs after the enemy town center is destroyed", () => {
