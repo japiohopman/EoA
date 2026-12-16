@@ -118,9 +118,9 @@ Dedicated Villager work animations and matching resource-world sprites are not y
 
 For each activity selected for 0.1, decide between creating original EoA art, using an explicitly temporary placeholder, or deferring the activity. Idle/Walk animations do not substitute for the missing work-action presentation.
 
-### Resource/status UI sheet — owner-described, pending repository sync
+### Resource/status UI sheet — present in main
 
-Jaap described a local asset at `public/assets/UI/resorce-ui.webp` (filename spelling as supplied). Its layout is **2 columns × 3 rows**:
+The committed image is `public/assets/ui/resorce-ui.webp` (the existing filename spelling is retained). Its owner-described layout is **2 columns × 3 rows**:
 
 | Position | Cell content |
 |---|---|
@@ -133,10 +133,37 @@ Jaap described a local asset at `public/assets/UI/resorce-ui.webp` (filename spe
 
 Resource icons are aligned to the left, leaving space on the right for numeric quantities. The Units cell is a UI/status slot rather than a resource; the panel/window is an overlay element rather than another resource.
 
-**Verification status:** the file was not found on GitHub `main` when this note was written. Its layout is recorded from the owner's description only; file dimensions, exact cell bounds, transparency and slicing still need to be verified after it is committed/pushed.
+The sheet is now present in the repository. Exact source-image cell bounds, transparency and slicing metadata should still be verified before it is treated as a reusable atlas. All four resources (Food, Wood, Gold and Stone) are approved as active 0.1 gameplay resources; the image is presentation only and does not define economy logic.
 
-The UI's Stone and Gold cells do not change the approved 0.1 resource decision: Food and Wood are the only active 0.1 resources so far. The other cells may be reserved for a later profile or kept hidden/disabled in the first release. The Meat/Food image does not decide the Food-gathering mechanic by itself.
+### SVG, sprite-sheet and game-data responsibilities
 
+Use one clear source-of-truth boundary:
+
+| Format | Use it for | Do not use it as |
+|---|---|---|
+| SVG | HUD/navigation icons, action buttons, cursor symbols and compact interface graphics | Animated character or terrain frame storage |
+| PNG directional sheets / atlases | Units, buildings, terrain, trees, bushes, ore nodes, animals, Body/Shadow layers and animation frames | The source of unit costs, HP, damage or simulation rules |
+| Versioned JSON | Immutable unit, building, resource, civilization and scenario definitions (stable IDs, costs, HP, work/training time and capabilities) | Mutable match state or sprite-file inventory |
+| Sprite/audio manifests | File paths, stable asset IDs, clips, frame grids, directions, anchors, Body/Shadow pairing, event-to-sound references and lazy-load bundles | Gameplay balance or authoritative simulation behavior |
+| CSV / spreadsheet | Human-friendly balancing, comparison and bulk authoring input that can be reviewed and exported | A second runtime authority alongside JSON |
+
+The current tree contains **32 SVG files**: action/navigation icons under `public/assets/UI/` and older/general UI, pointer and unit icons under `public/assets/icons/`. Some concepts overlap between the newer and legacy folders. Before deleting or renaming anything, create a stable icon ID map and check every runtime reference. Standardize `viewBox`, explicit `fill`/ `stroke`, colour tokens, naming and accessibility metadata. Avoid relying on misspelled or invalid colour values such as `current-color`; use valid SVG/CSS colour syntax and verify the actual rendered result.
+
+For the game-data workflow, keep JSON canonical. A spreadsheet can make bulk balancing easier, but export into validated JSON and never edit the same live value independently in both formats. Issue #8 owns the content schema; Issue #36 owns sprite catalog/loading metadata.
+
+### Sound library — present, not yet integrated
+
+The current repository tree contains **4,088 audio files** below `public/assets/sounds/`, arranged in `units/`, `env/`, `generic/`, `miscellaneous/` and `campain/`. The `campain` spelling is the existing directory name; do not rename paths until the sound manifest and references exist.
+
+**Owner-provided provenance:** Jaap has described the current sound library as generated with ElevenLabs from prompts, rather than extracted from AoE2 source files or personally recorded/composed. This is a useful provenance statement, not a completed release clearance. Record the ElevenLabs plan/terms applicable at generation time, generation date, prompt/voice or model metadata where available, and a stable ID for each file before distribution. A folder name that resembles an Age of Empires campaign or unit category is not proof of the file's source.
+
+No event-driven sound playback is currently wired into the live interaction path. The next audio slice should start small:
+- selected Villager acknowledged selection;
+- accepted Move order acknowledged once;
+- accepted resource/work order acknowledged once;
+- optional work/footstep ambience only after the core responses are stable.
+
+Playback should subscribe to accepted client-facing command/event results; rejected commands must not trigger an acknowledgement. Add a short per-unit/per-event cooldown and avoid overlapping repeated confirmations. Audio is presentation-only: it must never change simulation ticks, commands, resources, state hashes or unit activity. Browser autoplay restrictions must be handled through the initial user interaction. Keep event IDs and file references in a validated sound manifest rather than hard-coding paths in `main.js`.
 
 ## Reference-guided paint-over workflow — 2026-11-30
 
@@ -173,7 +200,7 @@ This remains a prototype rendering slice. The 64×64 map is a smoke-test world s
 
 **Important distinction:** the sprite sheets have not been deleted. They remain present in both `main` and the PR #33 feature branch. Each of the eleven reviewed clip folders contains 32 images: Body and Shadow for all 16 directions.
 
-| Clip family | Grid / frames | Asset status | Live-game status on the PR #34 practice branch |
+| Clip family | Grid / frames | Asset status | Live-game status in the merged browser practice mode |
 |---|---:|---|---|
 | Idle Unarmed | 4×4 / 16 | Present, 16 directions, Body/Shadow | Wired and animated |
 | Walk Forward Unarmed | 6×4 / 24 | Present, 16 directions, Body/Shadow | Wired and animated |
@@ -189,6 +216,6 @@ This remains a prototype rendering slice. The 64×64 map is a smoke-test world s
 
 The Art Lab can preview Idle, Walk, Attack and Death independently, in all 16 directions. That proves the assets can be previewed; it does not mean the live game has those behavior states connected.
 
-The merged PR #33 renderer initially selected only Idle and Walk. PR #34 adds a passive browser practice mode that can issue an explicit `AttackUnits` command for test-only Sword/Bow entities. The fixed-tick adapter selects the corresponding one-shot Attack clip, applies temporary test damage at a fixed-tick impact point, transitions a defeated target to `Dying`, selects the matching Death sheet and removes it after a tick-counted interval. The legacy automatic nearby-damage loop and enemy AI are disabled in this browser practice mode. This is a visual/command-flow harness only: it does not establish final combat balance, AI, projectile travel, attack classes or the approved 0.1 unit roster.
+The merged PR #33 renderer initially selected only Idle and Walk. The later merged practice-mode work adds a passive browser path that can issue an explicit `AttackUnits` command for test-only Sword/Bow entities. The fixed-tick adapter selects the corresponding one-shot Attack clip, applies temporary test damage at a fixed-tick impact point, transitions a defeated target to `Dying`, selects the matching Death sheet and removes it after a tick-counted interval. The legacy automatic nearby-damage loop and enemy AI are disabled in this browser practice mode. This is a visual/command-flow harness only: it does not establish final combat balance, AI, projectile travel, attack classes or the approved 0.1 unit roster.
 
 **Required next integration:** replace the test-only Sword/Bow profiles and contained adapter with the approved #1/#8 data definitions and the full #18 combat model. Keep the current authority rule: attack timing/damage and death cleanup remain simulation-owned; animation never causes damage or decides when a unit dies.

@@ -1,24 +1,27 @@
 # EoA
 
-EoA is an original, browser-based isometric real-time strategy game project inspired by the core experience of **Age of Empires II**. The goal is to build a modern, playable RTS with the familiar economy, unit commands, construction, production and combat loop — not to emulate a specific commercial executable or promise exact compatibility with an unspecified edition.
+EoA is an original, browser-based isometric real-time strategy game inspired by the core experience of **Age of Empires II**. The goal is a modern, polished RTS with familiar economy, unit commands, construction, production and combat — not an emulator or a promise of exact compatibility with a particular commercial edition.
 
-The current code is an **early vertical-slice prototype**, not yet a complete RTS. The proposed 0.1 scope is documented in [the roadmap](docs/ROADMAP.md) and still needs the explicit ruleset and architecture decisions tracked in Issues [#1](https://github.com/japiohopman/EoA/issues/1) and [#5](https://github.com/japiohopman/EoA/issues/5).
+The project has moved beyond the first static prototype into a working browser vertical slice, but it is **not yet a complete or balanced RTS**. The proposed 0.1 rules and unresolved decisions are tracked in [Issue #1](https://github.com/japiohopman/EoA/issues/1) and the [project roadmap](docs/ROADMAP.md).
 
 ## Current status
 
-- Browser-based prototype using a small Node.js static server and Canvas rendering.
-- Basic map, units and experimental gameplay actions are present.
-- The prototype still has important shortcuts: for example, gathering is not yet a complete carry-and-deposit loop, buildings do not yet have a full construction process, and combat is not yet driven by an approved deterministic ruleset.
-- The game rules, engine architecture, reference edition and release scope are still being formalized. See [the project roadmap](docs/ROADMAP.md).
-- There is not yet a configured production build, TypeScript check, formatter or GitHub Actions CI workflow.
+- A Canvas 2D browser shell renders an isometric 64×64 smoke-test world, terrain, a minimap and a compact contextual HUD.
+- Unarmed/Villager, Bow and Sword visual families use directional Idle/Walk sprite sheets with Body/Shadow layers. The current renderer selects between 16 directions.
+- Basic unit selection, hover information, drag selection, movement commands and direct Villager resource-target clicks are present. These are still a prototype path, not the finished command/economy model.
+- The compact 5×3 action HUD from [PR #39](https://github.com/japiohopman/EoA/pull/39) is merged. Full contextual RTS command behavior remains in [Issue #26](https://github.com/japiohopman/EoA/issues/26).
+- Practice-only Bow/Sword attack and death presentation exists. It does not establish the final 0.1 roster, combat rules or balance.
+- The four-resource carrying/depositing loop, time-based construction, authoritative production queues, complete combat, fair AI, Fog of War and save/load remain unfinished.
+- The repository contains 32 SVG files and 4,088 audio files. Audio is not yet wired to gameplay events; see [the art and audio pipeline](docs/ART-PIPELINE.md).
+- GitHub Actions runs JavaScript syntax checks and the Node test suite. A production build, TypeScript check and formatter are not configured yet.
 
-EoA follows a clean-room direction. Do not add proprietary executable code or game assets. The provenance and licensing status of existing reverse-engineering material is still being reviewed under [Issue #2](https://github.com/japiohopman/EoA/issues/2) and [Issue #6](https://github.com/japiohopman/EoA/issues/6); that material must not be assumed to be cleared for reuse.
+EoA follows a clean-room direction. Do not add proprietary executable code or game assets. The provenance and licensing status of imported reverse-engineering material and all distributable assets remain under review in [Issue #2](https://github.com/japiohopman/EoA/issues/2) and [Issue #6](https://github.com/japiohopman/EoA/issues/6). The owner has described the sound library as generated with ElevenLabs from prompts; record the applicable generation terms and per-asset provenance before release.
 
 ## Get started
 
 ### Requirements
 
-- A currently supported Node.js LTS release. **Node.js 26 LTS is the recommended version for a new setup**; the minimum supported version has not yet been pinned in `package.json`.
+- A currently supported Node.js LTS release. The minimum supported version has not yet been pinned in `package.json`.
 - Git.
 
 See the [official Node.js release status](https://nodejs.org/en/about/previous-releases) when choosing or updating a runtime.
@@ -43,7 +46,7 @@ Run the existing Node.js test suite from the repository root:
 npm test
 ```
 
-The test suite covers the current prototype and the small DRS/DAT inspection utilities. Passing these tests does not establish full RTS gameplay correctness.
+The test suite covers the current prototype, simulation/command helpers, renderer-facing utilities and DRS/DAT inspection tools. Passing tests do not establish full RTS gameplay correctness.
 
 ## Research utilities
 
