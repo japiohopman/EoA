@@ -60,13 +60,16 @@ test("world hover identifies units, buildings and resource nodes", () => {
   assert.match(main, /hoverInfo\.classList\.toggle\("is-visible", Boolean\(label\)\)/);
 });
 
-test("a selected Villager can click a resource node directly without a gather-mode button", () => {
+test("selected Villagers send a fixed-tick GatherResources order from a visible resource marker", () => {
   assert.match(main, /const selectedVillagers = state\.selectedIds\.filter/);
-  assert.match(main, /game\.assignResource\(id, node\.id\)/);
+  assert.match(main, /dispatchPlayerCommand\("GatherResources", \{[\s\S]*?unitIds: selectedVillagers,[\s\S]*?nodeId: node\.id/);
+  assert.match(main, /function findResourceNodeAt\(pointer\)/);
+  assert.match(main, /const hitRadius = Math\.max\(15, 13 \* state\.zoom\)/);
   assert.match(main, /berries: "Berry Bush"/);
   assert.match(main, /tree: "Tree"/);
   assert.match(main, /gold: "Gold Ore"/);
   assert.match(main, /stone: "Stone Ore"/);
+  assert.ok(!main.includes("game.assignResource("));
   assert.ok(!main.includes("Voedsel verzamelen"));
   assert.ok(!main.includes("Hout verzamelen"));
 });
@@ -85,17 +88,22 @@ test("camera and zoom changes refresh the build preview from the last pointer po
   assert.match(main, /function handleMinimapClick\(event\)[\s\S]*?refreshHoverFromLastPointer\(\);/);
 });
 
-test("a unit hit takes priority over a resource node when a Villager is selected", () => {
+test("selected Villagers send a GatherResources command from a visible resource marker", () => {
   const clickHandler = main.slice(main.indexOf("function handleWorldClick(event)"), main.indexOf("function pointerPosition(event)"));
+  const resourceHit = clickHandler.indexOf("const node = selectedVillagers.length ? findResourceNodeAt(pointer) : null;");
+  const command = clickHandler.indexOf('dispatchPlayerCommand("GatherResources"');
   const entityHit = clickHandler.indexOf("const nearest = findEntityAtPointer(pointer, world);");
-  const resourceHit = clickHandler.indexOf("const node = selectedVillagers.length && !nearest ? findResourceNodeAt(world) : null;");
-  assert.ok(entityHit >= 0 && resourceHit > entityHit, "entity hit-testing must happen before resource assignment");
+  assert.ok(resourceHit >= 0 && command > resourceHit && entityHit > command);
+  assert.match(main, /function findResourceNodeAt\(pointer\)/);
+  assert.match(main, /const hitRadius = Math\.max\(15, 13 \* state\.zoom\)/);
 });
 
-test("Villager voice feedback is tied to selection and simulation-accepted MoveUnits commands", () => {
+test("voice feedback uses Web Audio and accepted fixed-tick commands", () => {
   assert.match(main, /soundController\.play\("villager\.selected", \{ entityId: nearest\.id \}\)/);
   assert.match(main, /pendingMoveAcknowledgements\.set\(result\.command\.sequence/);
-  assert.match(main, /if \(commandResult\.accepted && includesVillager\) soundController\.play\("villager\.move\.accepted"\)/);
+  assert.match(main, /pendingGatherAcknowledgements\.set\(result\.command\.sequence/);
+  assert.match(main, /soundController\.play\("villager\.move\.accepted"\)/);
+  assert.match(main, /soundController\.play\("villager\.gather\.accepted"\)/);
   assert.match(main, /soundController\.unlock\(\)/);
-  assert.match(main, /loadSoundManifest\(\)/);
+  assert.match(main, /await soundController\.configure\(await response\.json\(\)\)/);
 });

@@ -14,6 +14,13 @@
       ],
       "cooldownMs": 900,
       "volume": 0.68
+    },
+    "villager.gather.accepted": {
+      "files": [
+        "./public/assets/sounds/units/Taunts/English/01%20yes.mp3"
+      ],
+      "cooldownMs": 900,
+      "volume": 0.68
     }
   }
 }

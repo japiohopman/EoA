@@ -159,14 +159,14 @@ The current repository tree contains **4,088 audio files** below `public/assets/
 
 The first live audio integration is deliberately small:
 - Selecting a friendly Villager plays the English acknowledgement registered as `villager.selected`.
-- A `MoveUnits` response is played only after the fixed-tick simulation returns an accepted result, and only when that command contained at least one player Villager.
+- `MoveUnits` and `GatherResources` responses are played only after the fixed-tick simulation returns an accepted result; rejected commands never play a response.
 - Both events use the local sound manifest and stable event IDs; paths are not embedded in the input handler.
-- Playback is unlocked by the first explicit pointer gesture, has per-event/per-unit cooldowns, and replaces an active voice instead of layering several speech clips.
+- Playback uses Web Audio buffers: the AudioContext is resumed synchronously by the first explicit pointer gesture, then decoded buffers can play from later fixed-tick callbacks. It has per-event/per-unit cooldowns and replaces an active voice instead of layering several speech clips.
 - A rejected move never plays an acknowledgement. Missing/failed audio loading leaves gameplay and controls unaffected.
 
 The first voice uses the current English “yes” acknowledgement entry in `units/Taunts/English`. It is a provisional generic response, not a finalized civilization-specific voice set. Replacing it with dedicated Villager lines and adding Gather/Build/Attack/Stop responses remains future work. Do not select audio from the large AoE2-named generic sound folders until each file's provenance/rights are confirmed under Issue #6.
 
-Audio is presentation-only: it cannot change simulation state, command results, resource totals, simulation ticks or state hashes. The audio controller accepts an injectable player and has automated tests for gesture unlock, local manifest validation, cooldown, single-voice playback and event dispatch. Browser autoplay rejection is handled as a non-fatal playback failure. The local static server now decodes percent-escaped spaces in asset paths and serves MP3/WAV/OGG/M4A/FLAC with audio MIME types.
+Audio is presentation-only: it cannot change simulation state, command results, resource totals, simulation ticks or state hashes. The audio controller accepts an injectable AudioContext/fetcher and has automated tests for buffer fetch/decode, gesture-based AudioContext resume, cooldown and single-voice playback. These tests do not replace a manual browser speaker check. Browser autoplay rejection is handled as a non-fatal playback failure. The local static server now decodes percent-escaped spaces in asset paths and serves MP3/WAV/OGG/M4A/FLAC with audio MIME types.
 
 
 ## Reference-guided paint-over workflow — 2026-11-30

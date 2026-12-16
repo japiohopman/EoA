@@ -32,11 +32,21 @@ export function syncLegacyUnitStates(game) {
       };
       continue;
     }
-    if (unit.resource) {
-      const node = game.resourceNodes.find((candidate) => candidate.type === unit.resource);
-      const atNode = node && Math.hypot(node.x - unit.x, node.y - unit.y) < 0.8;
-      unit.activity = atNode && !unit.target ? "Gathering" : unit.target ? "Moving" : "Gathering";
-      unit.order = { type: "Gather", resourceType: unit.resource, targetNodeId: node?.id ?? null };
+    if (unit.resourceTask) {
+      const task = unit.resourceTask;
+      const inventory = unit.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
+      unit.inventory = inventory;
+      unit.resource = task.resourceType ?? inventory.resourceType ?? null;
+      unit.activity = task.state === "Gathering" ? "Gathering"
+        : task.state === "Blocked" ? "Idle" : "Moving";
+      unit.order = {
+        type: "Gather",
+        resourceType: task.resourceType,
+        targetNodeId: task.nodeId,
+        taskState: task.state,
+        carriedResource: inventory.resourceType,
+        carriedAmount: inventory.amount
+      };
     } else if (unit.target) {
       const finalPoint = Array.isArray(unit.path) && unit.path.length > 0
         ? unit.path[unit.path.length - 1]
@@ -232,10 +242,339 @@ export function processPrototypeAttacks(game, tick) {
   game.units = game.units.filter((unit) => unit.lifeState !== "Dead");
 }
 
+const RESOURCE_KEY_BY_NODE_TYPE = Object.freeze({
+  berries: "food",
+  tree: "wood",
+  gold: "gold",
+  stone: "stone"
+});
+const RESOURCE_GATHER_RATE_PER_SECOND = 8; // EoA prototype tuning; final balance remains open.
+const RESOURCE_CARRY_CAPACITY = 10; // EoA prototype tuning; final balance remains open.
+const RESOURCE_WORK_RADIUS = 1.45;
+const RESOURCE_DROPOFF_RADIUS = 1.45;
+const ADJACENT_WORK_OFFSETS = Object.freeze([
+  { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 },
+  { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }, { x: -1, y: -1 }
+]);
+
+function resourceKeyForNode(node) {
+  return RESOURCE_KEY_BY_NODE_TYPE[node?.type] ?? null;
+}
+
+function dropOffAccepts(building, resourceType) {
+  if (building.type === "town-center") return true;
+  if (building.type === "mill") return resourceType === "food";
+  if (building.type === "lumber-camp") return resourceType === "wood";
+  if (building.type === "mining-camp") return resourceType === "gold" || resourceType === "stone";
+  return false;
+}
+
+function hasMiningCamp(game, team) {
+  return (game.buildings ?? []).some((building) =>
+    building.team === team && building.type === "mining-camp" && building.hp > 0
+  );
+}
+
+function reservedCellsToArray(reservedCells) {
+  return [...reservedCells].map((key) => {
+    const [x, y] = key.split(",").map(Number);
+    return { x, y };
+  });
+}
+
+function findAdjacentRoute(game, unit, target, mapSize, ignoredUnitIds, reservedCells = new Set()) {
+  const grid = createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds);
+  const candidates = ADJACENT_WORK_OFFSETS.map((offset, index) => ({
+    x: Math.round(target.x + offset.x),
+    y: Math.round(target.y + offset.y),
+    index
+  })).filter((point) => point.x >= 0 && point.y >= 0 && point.x < mapSize && point.y < mapSize)
+    .sort((a, b) => {
+      const distanceA = Math.hypot(a.x - unit.x, a.y - unit.y);
+      const distanceB = Math.hypot(b.x - unit.x, b.y - unit.y);
+      return distanceA - distanceB || a.index - b.index;
+    });
+
+  let best = null;
+  for (const candidate of candidates) {
+    const key = `${candidate.x},${candidate.y}`;
+    if (reservedCells.has(key)) continue;
+    const route = planWorldPath(grid, unit, candidate, {
+      blockedCells: reservedCellsToArray(reservedCells)
+    });
+    if (!route.found) continue;
+    if (!best || route.distance < best.route.distance - 1e-8
+      || (Math.abs(route.distance - best.route.distance) <= 1e-8 && candidate.index < best.index)) {
+      best = { position: { x: candidate.x, y: candidate.y }, route, index: candidate.index, key };
+    }
+  }
+  if (best) reservedCells.add(best.key);
+  return best;
+}
+
+function setTaskRoute(unit, route) {
+  setUnitNavigationPath(unit, route.route);
+  unit.formationMove = null;
+}
+
+function findDropoffRoute(game, unit, resourceType, mapSize, ignoredUnitIds, reservedCells = new Set()) {
+  const buildings = (game.buildings ?? []).filter((building) =>
+    building.team === unit.team && building.hp > 0 && dropOffAccepts(building, resourceType)
+  );
+  let best = null;
+  for (const building of buildings.sort((a, b) => a.id - b.id)) {
+    const trialReservations = new Set(reservedCells);
+    const approach = findAdjacentRoute(game, unit, building, mapSize, ignoredUnitIds, trialReservations);
+    if (!approach) continue;
+    if (!best || approach.route.distance < best.approach.route.distance - 1e-8
+      || (Math.abs(approach.route.distance - best.approach.route.distance) <= 1e-8 && building.id < best.building.id)) {
+      best = { building, approach, reservations: trialReservations };
+    }
+  }
+  if (best) {
+    reservedCells.clear();
+    for (const key of best.reservations) reservedCells.add(key);
+  }
+  return best;
+}
+
+function clearResourceTask(unit) {
+  unit.resourceTask = null;
+  unit.resource = null;
+  unit.target = null;
+  unit.path = null;
+  unit.pathIndex = 0;
+  unit.activity = "Idle";
+  unit.order = null;
+}
+
+function assignGatherCommand(game, selection, node, mapSize) {
+  if (selection.units.some((unit) => unit.type !== "villager")) {
+    return { accepted: false, reason: "Only Villagers can receive a gather order." };
+  }
+  const resourceType = resourceKeyForNode(node);
+  if (!resourceType || !(node.amount > 0)) {
+    return { accepted: false, reason: "The selected resource node is empty or unsupported." };
+  }
+  if ((resourceType === "gold" || resourceType === "stone") && !hasMiningCamp(game, "player")) {
+    return { accepted: false, reason: "Build a Mining Camp before mining Gold or Stone." };
+  }
+
+  const ignoredUnitIds = new Set(selection.units.map((unit) => unit.id));
+  const reservedCells = new Set();
+  const assignments = [];
+  for (const unit of [...selection.units].sort((a, b) => a.id - b.id)) {
+    const inventory = unit.inventory ?? {
+      resourceType: null,
+      amount: 0,
+      capacity: RESOURCE_CARRY_CAPACITY
+    };
+    if (!Number.isFinite(inventory.amount) || inventory.amount < 0
+      || !Number.isFinite(inventory.capacity) || inventory.capacity <= 0) {
+      return { accepted: false, reason: `Villager ${unit.id} has invalid carried inventory.` };
+    }
+
+    if (inventory.amount > 0) {
+      if (!inventory.resourceType) {
+        return { accepted: false, reason: `Villager ${unit.id} has carried resources without a resource type.` };
+      }
+      const dropoff = findDropoffRoute(game, unit, inventory.resourceType, mapSize, ignoredUnitIds, reservedCells);
+      if (!dropoff) {
+        return { accepted: false, reason: `No eligible drop-off is reachable for Villager ${unit.id}'s carried resources.` };
+      }
+      assignments.push({ unit, inventory, returning: true, dropoff });
+    } else {
+      const route = findAdjacentRoute(game, unit, node, mapSize, ignoredUnitIds, reservedCells);
+      if (!route) return { accepted: false, reason: `No clear route to the selected ${node.type} resource node.` };
+      assignments.push({ unit, inventory, returning: false, route });
+    }
+  }
+
+  for (const assignment of assignments) {
+    const { unit, inventory } = assignment;
+    unit.inventory = inventory;
+    unit.resource = resourceType;
+    unit.resourceTask = {
+      nodeId: node.id,
+      resourceType,
+      state: assignment.returning ? "Returning" : "MovingToResource",
+      dropOffId: assignment.returning ? assignment.dropoff.building.id : null,
+      blockedReason: null
+    };
+    if (assignment.returning) setTaskRoute(unit, assignment.dropoff.approach);
+    else setTaskRoute(unit, assignment.route);
+    unit.attackTargetId = null;
+    unit.attackStartedTick = null;
+    unit.attackImpactTick = null;
+    unit.attackNextTick = 0;
+    unit.attackImpactApplied = false;
+    unit.attackApproach = null;
+    unit.lifeState = "Alive";
+  }
+
+  return { accepted: true, resourceType, unitIds: assignments.map(({ unit }) => unit.id) };
+}
+
+function beginReturnToDropoff(game, unit, mapSize) {
+  const task = unit.resourceTask;
+  const inventory = unit.inventory;
+  if (!task || !inventory || inventory.amount <= 0 || !inventory.resourceType) return false;
+  const dropoff = findDropoffRoute(game, unit, inventory.resourceType, mapSize, new Set([unit.id]));
+  if (!dropoff) {
+    task.state = "Blocked";
+    task.blockedReason = "No eligible drop-off is reachable.";
+    unit.target = null;
+    unit.path = null;
+    unit.pathIndex = 0;
+    return false;
+  }
+  task.state = "Returning";
+  task.dropOffId = dropoff.building.id;
+  task.blockedReason = null;
+  setTaskRoute(unit, dropoff.approach);
+  return true;
+}
+
+function beginReturnToResource(game, unit, mapSize) {
+  const task = unit.resourceTask;
+  const node = game.resourceNodes.find((candidate) => candidate.id === task?.nodeId);
+  if (!task || !node || node.amount <= 0) {
+    clearResourceTask(unit);
+    return false;
+  }
+  const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
+  if (!route) {
+    task.state = "Blocked";
+    task.blockedReason = "No clear route back to the resource node.";
+    unit.target = null;
+    unit.path = null;
+    unit.pathIndex = 0;
+    return false;
+  }
+  task.state = "MovingToResource";
+  task.dropOffId = null;
+  task.blockedReason = null;
+  setTaskRoute(unit, route);
+  return true;
+}
+
+function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
+  const units = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
+  for (const unit of units) {
+    const task = unit.resourceTask;
+    if (!task || unit.type !== "villager" || unit.team !== "player" || unit.hp <= 0) continue;
+    const inventory = unit.inventory ?? {
+      resourceType: null,
+      amount: 0,
+      capacity: RESOURCE_CARRY_CAPACITY
+    };
+    unit.inventory = inventory;
+
+    if (task.state === "MovingToResource") {
+      const node = game.resourceNodes.find((candidate) => candidate.id === task.nodeId && candidate.amount > 0);
+      if (!node) {
+        if (inventory.amount > 0) beginReturnToDropoff(game, unit, mapSize);
+        else clearResourceTask(unit);
+        continue;
+      }
+      if (!unit.target && (!unit.path || unit.pathIndex >= unit.path.length)) {
+        if (Math.hypot(node.x - unit.x, node.y - unit.y) <= RESOURCE_WORK_RADIUS) {
+          task.state = "Gathering";
+        } else {
+          const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
+          if (route) setTaskRoute(unit, route);
+          else {
+            task.state = "Blocked";
+            task.blockedReason = "No clear route to the resource node.";
+          }
+        }
+      }
+    }
+
+    if (task.state === "Gathering") {
+      const node = game.resourceNodes.find((candidate) => candidate.id === task.nodeId && candidate.amount > 0);
+      if (!node) {
+        if (inventory.amount > 0) beginReturnToDropoff(game, unit, mapSize);
+        else clearResourceTask(unit);
+        continue;
+      }
+      if (Math.hypot(node.x - unit.x, node.y - unit.y) > RESOURCE_WORK_RADIUS) {
+        const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
+        if (route) setTaskRoute(unit, route);
+        else {
+          task.state = "Blocked";
+          task.blockedReason = "Villager cannot reach the resource node.";
+        }
+        continue;
+      }
+      if (inventory.amount > 0 && inventory.resourceType !== task.resourceType) {
+        beginReturnToDropoff(game, unit, mapSize);
+        continue;
+      }
+      inventory.resourceType = task.resourceType;
+      const gathered = Math.min(RESOURCE_GATHER_RATE_PER_SECOND * dt, node.amount, inventory.capacity - inventory.amount);
+      if (gathered > 0) {
+        node.amount -= gathered;
+        inventory.amount += gathered;
+      }
+      if (inventory.amount >= inventory.capacity - 1e-8 || node.amount <= 1e-8) {
+        beginReturnToDropoff(game, unit, mapSize);
+      }
+    }
+
+    if (task.state === "Returning") {
+      let dropoff = game.buildings.find((building) =>
+        building.id === task.dropOffId && building.team === unit.team && building.hp > 0
+        && dropOffAccepts(building, inventory.resourceType)
+      );
+      if (!dropoff) {
+        beginReturnToDropoff(game, unit, mapSize);
+        dropoff = game.buildings.find((building) => building.id === task.dropOffId);
+      }
+      if (!dropoff) continue;
+
+      if (!unit.target && (!unit.path || unit.pathIndex >= unit.path.length)
+        && Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) > RESOURCE_DROPOFF_RADIUS) {
+        const route = findAdjacentRoute(game, unit, dropoff, mapSize, new Set([unit.id]));
+        if (route) setTaskRoute(unit, route);
+        else {
+          task.state = "Blocked";
+          task.blockedReason = "No clear route to an eligible drop-off.";
+        }
+        continue;
+      }
+
+      if (Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) <= RESOURCE_DROPOFF_RADIUS
+        && inventory.amount > 0 && inventory.resourceType) {
+        game.resources[inventory.resourceType] = (game.resources[inventory.resourceType] ?? 0) + inventory.amount;
+        inventory.amount = 0;
+        inventory.resourceType = null;
+        const nextNode = game.resourceNodes.find((candidate) =>
+          candidate.id === task.nodeId && candidate.amount > 0
+        );
+        if (nextNode) beginReturnToResource(game, unit, mapSize);
+        else clearResourceTask(unit);
+      } else if (inventory.amount <= 0) {
+        clearResourceTask(unit);
+      }
+    }
+  }
+}
+
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
   if (!selection.accepted) return selection;
+
+  if (command.type === "GatherResources") {
+    const nodeId = command.nodeId ?? command.targetNodeId;
+    if (!Number.isSafeInteger(nodeId) || nodeId <= 0) {
+      return { accepted: false, reason: "Gather target node ID must be a positive integer." };
+    }
+    const node = game.resourceNodes.find((candidate) => candidate.id === nodeId);
+    if (!node) return { accepted: false, reason: "The selected resource node no longer exists." };
+    return assignGatherCommand(game, selection, node, mapSize);
+  }
 
   if (command.type === "MoveUnits") {
     const destination = command.destination;
@@ -297,6 +636,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
     for (const assignment of plan.assignments) {
       const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
       unit.resource = null;
+      unit.resourceTask = null;
       unit.attackTargetId = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
@@ -347,6 +687,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
     for (const unit of selection.units) {
       unit.target = null;
       unit.resource = null;
+      unit.resourceTask = null;
       unit.attackTargetId = null;
       unit.attackApproach = null;
       unit.attackStartedTick = null;
@@ -385,6 +726,7 @@ export function createLegacySimulation(game, {
     systems: [
       () => {
         game.update(stepSeconds);
+        processResourceTasks(game, stepSeconds, { mapSize });
         syncLegacyUnitStates(game);
         processPrototypeAttacks(game, simulation.tick);
       }
@@ -435,6 +777,10 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       maxHp: entity.maxHp,
       ...(Object.hasOwn(entity, "target") ? { target: entity.target ? { x: entity.target.x, y: entity.target.y } : null } : {}),
       ...(Object.hasOwn(entity, "resource") ? { resource: entity.resource } : {}),
+      ...(Object.hasOwn(entity, "inventory") ? { inventory: entity.inventory ? { ...entity.inventory } : null } : {}),
+      ...(Object.hasOwn(entity, "resourceTask") ? {
+        resourceTask: entity.resourceTask ? { ...entity.resourceTask } : null
+      } : {}),
       ...(Object.hasOwn(entity, "path") ? {
         path: entity.path ? entity.path.map((point) => ({ ...point })) : null,
         pathIndex: entity.pathIndex ?? 0

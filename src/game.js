@@ -21,7 +21,7 @@ export class SimGame {
       { id: 13, type: "house", x: 3, y: 3, hp: 180, maxHp: 180, team: "enemy" }
     ];
     this.resourceNodes = [
-      { id: 30, type: "berries", x: 3, y: 3, amount: 1200 },
+      { id: 30, type: "berries", x: 6, y: 7, amount: 1200 },
       { id: 31, type: "tree", x: 14, y: 4, amount: 1200 },
       { id: 32, type: "gold", x: 4, y: 14, amount: 800 },
       { id: 33, type: "stone", x: 14, y: 13, amount: 800 }
@@ -132,22 +132,18 @@ export class SimGame {
     return barracks;
   }
 
+  buildMiningCamp(x, y) {
+    // Temporary prototype cost so Gold/Stone mining can be tested before builder construction.
+    if (this.isOccupied(x, y) || !this.spend({ wood: 50 })) return null;
+    const camp = { id: this.nextId++, type: "mining-camp", x, y, hp: 200, maxHp: 200, team: "player" };
+    this.buildings.push(camp);
+    return camp;
+  }
+
   isOccupied(x, y) {
     return [...this.buildings, ...this.resourceNodes].some((entity) =>
       Math.abs(entity.x - x) <= 0.5 && Math.abs(entity.y - y) <= 0.5
     );
-  }
-
-  assignResource(entityId, nodeId) {
-    const unit = this.units.find((candidate) => candidate.id === entityId);
-    const node = this.resourceNodes.find((candidate) => candidate.id === nodeId);
-    if (!unit || !node || unit.type !== "villager") return false;
-    unit.resource = node.type;
-    unit.path = null;
-    unit.pathIndex = 0;
-    unit.formationMove = null;
-    unit.target = { x: node.x, y: node.y };
-    return true;
   }
 
   setMoveTarget(entityId, x, y) {
@@ -217,6 +213,10 @@ export class SimGame {
         const dy = target.y - unit.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 0.08) {
+          // Snap to the accepted waypoint; otherwise workers can stop just outside
+          // a resource/drop-off radius and continually re-plan the same final step.
+          unit.x = target.x;
+          unit.y = target.y;
           if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
             unit.target = { ...unit.path[unit.pathIndex] };
             unit.pathIndex += 1;
@@ -250,28 +250,8 @@ export class SimGame {
         unit.facing = { x: movedX / movedDistance, y: movedY / movedDistance };
       }
 
-      if (unit.type === "villager" && unit.resource) {
-        const node = this.resourceNodes.find((candidate) => candidate.type === unit.resource);
-        if (node && node.amount > 0 && Math.hypot(node.x - unit.x, node.y - unit.y) < 0.8) {
-          const gathered = Math.min(8 * dt, node.amount);
-          node.amount -= gathered;
-          if (unit.team === "player") {
-            const resource = node.type === "berries" ? "food"
-              : node.type === "tree" ? "wood"
-              : node.type === "gold" ? "gold"
-              : "stone";
-            this.resources[resource] += gathered;
-          } else {
-            const resource = node.type === "berries" ? "food"
-              : node.type === "tree" ? "wood"
-              : node.type === "gold" ? "gold"
-              : "stone";
-            this.enemyResources[resource] += gathered;
-          }
-        }
-      }
+      // The fixed-tick resource task system owns gathering and stockpile delivery.
     }
-
     this.resourceNodes = this.resourceNodes.filter((node) => node.amount > 0);
 
     if (this.aiEnabled) this.updateAi(dt);
@@ -312,8 +292,7 @@ export class SimGame {
     if (enemyVillagers.length < 3) {
       const villager = this.train("villager", "enemy");
       if (villager) {
-        const berries = this.resourceNodes.find((node) => node.type === "berries");
-        if (berries) this.assignResource(villager.id, berries.id);
+        // AI gathering will use the same fixed-tick GatherResources command in the AI migration.
       }
       return;
     }

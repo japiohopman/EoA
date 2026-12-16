@@ -27,7 +27,12 @@ const gameContext = gameCanvas.getContext("2d");
 const miniCanvas = document.querySelector("#minimap");
 const miniContext = miniCanvas.getContext("2d");
 const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
-const soundController = createSoundController();
+const soundController = createSoundController({
+  onError: (error, context) => {
+    console.warn("[EoA audio]", context, error);
+    addEvent(`Audio unavailable: ${error.message}`);
+  }
+});
 
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
@@ -37,6 +42,7 @@ const DEFAULT_GAMEPLAY_ZOOM = 1.15;
 const START_CAMERA = Object.freeze({ x: 10, y: 10 });
 const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: MAP_SIZE });
 const pendingMoveAcknowledgements = new Map();
+const pendingGatherAcknowledgements = new Map();
 const tickAccumulator = createFixedTickAccumulator(() => {
   const result = simulation.step();
   for (const commandResult of result.commandResults) {
@@ -46,7 +52,14 @@ const tickAccumulator = createFixedTickAccumulator(() => {
       const includesVillager = pendingMove.unitIds.some((id) =>
         game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
       );
-      if (commandResult.accepted && includesVillager) soundController.play("villager.move.accepted");
+      if (commandResult.accepted && includesVillager) void soundController.play("villager.move.accepted");
+    }
+    const pendingGather = pendingGatherAcknowledgements.get(commandResult.sequence);
+    if (pendingGather) {
+      pendingGatherAcknowledgements.delete(commandResult.sequence);
+      if (commandResult.accepted && pendingGather.unitIds.length) {
+        void soundController.play("villager.gather.accepted");
+      }
     }
     if (!commandResult.accepted) {
       addEvent(`Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
@@ -124,7 +137,7 @@ async function loadSoundManifest() {
   try {
     const response = await fetch("./public/assets/sounds/sound-manifest.json");
     if (!response.ok) throw new Error(`Sound manifest request failed (${response.status}).`);
-    soundController.configure(await response.json());
+    await soundController.configure(await response.json());
   } catch (error) {
     console.warn("Sound manifest could not be loaded; voice feedback stays muted.", error);
   }
@@ -264,15 +277,22 @@ function drawResourceNode(node) {
 
   const hovered = state.hoveredTarget?.kind === "resource"
     && state.hoveredTarget.id === node.id;
-  const radius = Math.max(4, 5.5 * state.zoom);
+  const radius = Math.max(10, 9 * state.zoom);
+  const markerY = point.y + 3 * state.zoom;
+  const letters = { berries: "F", tree: "W", gold: "G", stone: "S" };
   gameContext.save();
-  gameContext.fillStyle = hovered ? "#3c291ddd" : "#241b13bb";
+  gameContext.fillStyle = hovered ? "#3c291dee" : "#241b13ee";
   gameContext.strokeStyle = hovered ? "#f5d79d" : color;
-  gameContext.lineWidth = hovered ? 2 : 1.2;
+  gameContext.lineWidth = hovered ? 2.2 : 1.5;
   gameContext.beginPath();
-  gameContext.arc(point.x, point.y + 3 * state.zoom, radius, 0, Math.PI * 2);
+  gameContext.arc(point.x, markerY, radius, 0, Math.PI * 2);
   gameContext.fill();
   gameContext.stroke();
+  gameContext.fillStyle = "#f3e5c7";
+  gameContext.font = `bold ${Math.max(11, 12 * state.zoom)}px Georgia, serif`;
+  gameContext.textAlign = "center";
+  gameContext.textBaseline = "middle";
+  gameContext.fillText(letters[node.type] ?? "?", point.x, markerY + 0.5);
   gameContext.restore();
 }
 
@@ -504,10 +524,10 @@ function addEvent(message) {
 function dispatchPlayerCommand(type, fields) {
   const result = simulation.enqueuePlayerCommand(type, fields);
   if (!result.accepted) addEvent(`Command ${type} rejected: ${result.reason}`);
-  if (result.accepted && type === "MoveUnits" && Number.isSafeInteger(result.command?.sequence)) {
-    pendingMoveAcknowledgements.set(result.command.sequence, {
-      unitIds: Array.isArray(fields.unitIds) ? [...fields.unitIds] : []
-    });
+  if (result.accepted && Number.isSafeInteger(result.command?.sequence)) {
+    const pending = { unitIds: Array.isArray(fields.unitIds) ? [...fields.unitIds] : [] };
+    if (type === "MoveUnits") pendingMoveAcknowledgements.set(result.command.sequence, pending);
+    if (type === "GatherResources") pendingGatherAcknowledgements.set(result.command.sequence, pending);
   }
   return result.accepted;
 }
@@ -517,6 +537,7 @@ function entityLabel(entity) {
   if (entity.type === "town-center") return "Town Center";
   if (entity.type === "house") return "House";
   if (entity.type === "barracks") return "Barracks";
+  if (entity.type === "mining-camp") return "Mining Camp";
   const family = getPrototypeVisualFamily(entity);
   if (family === "Bow") return "Bow";
   if (family === "Sword") return "Sword";
@@ -525,12 +546,22 @@ function entityLabel(entity) {
 
 function entityRole(entity) {
   if (entity.type === "villager") {
-    return ({
-      berries: "Forager",
-      tree: "Woodcutter",
-      gold: "Miner",
-      stone: "Miner"
-    })[entity.resource] ?? (entity.activity && entity.activity !== "Idle" ? entity.activity : "Idle");
+    const task = entity.resourceTask;
+    const inventory = entity.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
+    if (task) {
+      const labels = {
+        MovingToResource: "Walking to resource",
+        Gathering: "Gathering",
+        Returning: "Returning to drop-off",
+        Blocked: `Blocked: ${task.blockedReason ?? "no route"}`
+      };
+      const carried = inventory.amount > 0
+        ? ` · ${inventory.resourceType} ${inventory.amount.toFixed(1)}/${inventory.capacity}`
+        : "";
+      return `${labels[task.state] ?? "Working"}${carried}`;
+    }
+    if (inventory.amount > 0) return `Carrying ${inventory.resourceType} ${inventory.amount.toFixed(1)}`;
+    return entity.activity && entity.activity !== "Idle" ? entity.activity : "Idle";
   }
   if (game.units.some((unit) => unit.id === entity.id)) {
     const family = getPrototypeVisualFamily(entity);
@@ -713,6 +744,16 @@ function renderInteractionPanel() {
       icon: "./public/assets/UI/actions/repair.svg",
       disabled: true
     };
+    actions[3] = {
+      label: "Mining Camp",
+      icon: "./public/assets/icons/units/miner.svg",
+      callback: () => {
+        state.buildMode = "mining-camp";
+        state.attackMode = false;
+        state.gatherMode = null;
+        gameCanvas.style.cursor = "copy";
+      }
+    };
     actions[4] = {
       label: "Enter Building",
       icon: "./public/assets/UI/actions/enter-building.svg",
@@ -769,9 +810,10 @@ function updateSelectionStatus() {
   const entity = selected[0];
   const value = document.querySelector("#selection-panel .entity-health-value");
   const fill = document.querySelector("#selection-panel .entity-health-fill");
-  if (!value || !fill) return;
-  value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
-  fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
+  if (value) value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
+  if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
+  const role = document.querySelector("#selection-panel .entity-role");
+  if (role && entity.type === "villager") role.textContent = entityRole(entity);
 }
 
 function updateHud() {
@@ -824,13 +866,15 @@ function findEntityAtPointer(pointer, world) {
   return nearest;
 }
 
-function findResourceNodeAt(world) {
+function findResourceNodeAt(pointer) {
   let closest = null;
-  let closestDistance = 1.1;
+  let closestDistance = Infinity;
+  const hitRadius = Math.max(15, 13 * state.zoom);
   for (const node of game.resourceNodes) {
     if (node.amount <= 0) continue;
-    const distance = Math.hypot(node.x - world.x, node.y - world.y);
-    if (distance < closestDistance) {
+    const marker = worldPoint(node.x, node.y);
+    const distance = Math.hypot(pointer.x - marker.x, pointer.y - (marker.y + 3 * state.zoom));
+    if (distance <= hitRadius && distance < closestDistance) {
       closest = node;
       closestDistance = distance;
     }
@@ -854,7 +898,7 @@ function updateHover(pointer) {
   const selectedVillager = state.selectedIds.some((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
-  const resource = findResourceNodeAt(world);
+  const resource = findResourceNodeAt(pointer);
   const entity = findEntityAtPointer(pointer, world);
   const showResource = Boolean(resource && (selectedVillager || !entity));
   const hovered = showResource
@@ -917,7 +961,9 @@ function handleWorldClick(event) {
     if (tile.x >= 0 && tile.y >= 0 && tile.x < MAP_SIZE && tile.y < MAP_SIZE) {
       const building = state.buildMode === "barracks"
         ? game.buildBarracks(tile.x, tile.y)
-        : game.buildHouse(tile.x, tile.y);
+        : state.buildMode === "mining-camp"
+          ? game.buildMiningCamp(tile.x, tile.y)
+          : game.buildHouse(tile.x, tile.y);
       if (!building) addEvent(`Could not place ${state.buildMode} at the selected tile.`);
     }
     state.buildMode = null;
@@ -930,20 +976,18 @@ function handleWorldClick(event) {
   const selectedVillagers = state.selectedIds.filter((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
-  // Entity hit-testing wins over a nearby resource node, so a unit can always be selected.
-  const nearest = findEntityAtPointer(pointer, world);
-  const node = selectedVillagers.length && !nearest ? findResourceNodeAt(world) : null;
+  // Resource markers are a deliberate contextual gather target while Villagers are selected.
+  const node = selectedVillagers.length ? findResourceNodeAt(pointer) : null;
   if (node) {
-    let assigned = 0;
-    for (const id of selectedVillagers) {
-      if (game.assignResource(id, node.id)) assigned += 1;
-    }
-    if (assigned) {
-      state.lastSelectionKey = "";
-      updateHud();
-    }
+    dispatchPlayerCommand("GatherResources", {
+      unitIds: selectedVillagers,
+      nodeId: node.id
+    });
+    state.lastSelectionKey = "";
+    updateHud();
     return;
   }
+  const nearest = findEntityAtPointer(pointer, world);
 
   if (nearest) {
     state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
