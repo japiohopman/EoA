@@ -23,6 +23,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check src/main.js
+          node --check src/game.js
           node --check server.js
           node --check src/client/audio/sound-controller.js
           node --check src/server/static-path.js
