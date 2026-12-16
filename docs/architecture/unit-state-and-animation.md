@@ -1,6 +1,6 @@
 # Unit state and animation architecture
 
-**Status:** Approved architectural direction for the unit behavior/presentation boundary. This document does not approve a full simulation implementation or close architecture issue #5.
+**Status:** Approved architectural direction for the unit behavior/presentation boundary. Architecture issue #5 is complete; this note does not claim the full simulation implementation is complete. Runtime follow-up is tracked in Issues #7, #9, #18 and #19.
 
 ## Purpose
 

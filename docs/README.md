@@ -11,7 +11,7 @@ This directory contains the durable project notes. GitHub Issues remain the impl
 
 ## Accepted architecture notes
 
-- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — authoritative gameplay activity/life state is separate from read-only animation presentation.
+- [Unit state and animation architecture](architecture/unit-state-and-animation.md) — authoritative gameplay activity/life state is separate from read-only animation presentation; architecture issue #5 is complete, while runtime systems continue in their implementation issues.
 - [Architecture overview](architecture/overview.md) — accepted module boundaries, state ownership, command flow, tick contract and incremental migration.
 - [ADR 0002 — simulation, command and presentation boundaries](decisions/0002-simulation-boundaries.md) — accepted in PR #32; this is an architecture decision, not approval of the roster, balance values or renderer choice.
 
