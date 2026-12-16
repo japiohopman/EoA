@@ -166,7 +166,7 @@ The first live audio integration is deliberately small:
 
 The first voice uses the current English “yes” acknowledgement entry in `units/Taunts/English`. It is a provisional generic response, not a finalized civilization-specific voice set. Replacing it with dedicated Villager lines and adding Gather/Build/Attack/Stop responses remains future work. Do not select audio from the large AoE2-named generic sound folders until each file's provenance/rights are confirmed under Issue #6.
 
-Audio is presentation-only: it cannot change simulation state, command results, resource totals, simulation ticks or state hashes. The audio controller accepts an injectable player and has automated tests for gesture unlock, local manifest validation, cooldown, single-voice playback and event dispatch. Browser autoplay rejection is handled as a non-fatal playback failure.
+Audio is presentation-only: it cannot change simulation state, command results, resource totals, simulation ticks or state hashes. The audio controller accepts an injectable player and has automated tests for gesture unlock, local manifest validation, cooldown, single-voice playback and event dispatch. Browser autoplay rejection is handled as a non-fatal playback failure. The local static server now decodes percent-escaped spaces in asset paths and serves MP3/WAV/OGG/M4A/FLAC with audio MIME types.
 
 
 ## Reference-guided paint-over workflow — 2026-11-30
