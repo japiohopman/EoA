@@ -158,14 +158,14 @@ test("fixed-tick gather and move orders replace a previously stored path", () =>
   game.resourceNodes = [{ id: 30, type: "berries", x: 8, y: 8, amount: 100 }];
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
 
-  unit.path = [{ x: 6, y: 6 }, { x: 7, y: 7 }];
+  unit.path = [{ x: 20, y: 18 }, { x: 23, y: 19 }];
   unit.pathIndex = 1;
   unit.formationMove = { id: "old", route: [] };
   assert.equal(simulation.enqueuePlayerCommand("GatherResources", { unitIds: [1], nodeId: 30 }).accepted, true);
   const gathered = simulation.step().commandResults[0];
   assert.equal(gathered.accepted, true);
   assert.equal(unit.resourceTask.state, "MovingToResource");
-  assert.notDeepEqual(unit.path, [{ x: 6, y: 6 }, { x: 7, y: 7 }]);
+  assert.notDeepEqual(unit.path, [{ x: 20, y: 18 }, { x: 23, y: 19 }]);
   assert.equal(unit.pathIndex, 1);
   assert.equal(unit.formationMove, null);
 

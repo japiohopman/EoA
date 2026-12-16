@@ -340,7 +340,8 @@ function makeResourceGame() {
   {id:1,type:"villager",x:8,y:8,hp:30,maxHp:30,team:"player",target:null,resource:null}
  ];
  game.buildings=[
-  {id:10,type:"town-center",x:10,y:10,hp:400,maxHp:400,team:"player"}
+  {id:10,type:"town-center",x:10,y:10,hp:400,maxHp:400,team:"player"},
+  {id:11,type:"town-center",x:60,y:60,hp:400,maxHp:400,team:"enemy"}
  ];
  game.resourceNodes=[
   {id:30,type:"berries",x:6,y:7,amount:80},
