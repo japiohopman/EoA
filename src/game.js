@@ -247,6 +247,7 @@ export class SimGame {
       }
 
       // The fixed-tick resource task system owns gathering and stockpile delivery.
+    }
     this.resourceNodes = this.resourceNodes.filter((node) => node.amount > 0);
 
     if (this.aiEnabled) this.updateAi(dt);
@@ -287,8 +288,7 @@ export class SimGame {
     if (enemyVillagers.length < 3) {
       const villager = this.train("villager", "enemy");
       if (villager) {
-        const berries = this.resourceNodes.find((node) => node.type === "berries");
-        if (berries) this.assignResource(villager.id, berries.id);
+        // AI gathering will use the same fixed-tick GatherResources command in the AI migration.
       }
       return;
     }
