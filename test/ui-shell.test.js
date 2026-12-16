@@ -60,13 +60,16 @@ test("world hover identifies units, buildings and resource nodes", () => {
   assert.match(main, /hoverInfo\.classList\.toggle\("is-visible", Boolean\(label\)\)/);
 });
 
-test("a selected Villager can click a resource node directly without a gather-mode button", () => {
+test("selected Villagers send a fixed-tick GatherResources order from a visible resource marker", () => {
   assert.match(main, /const selectedVillagers = state\.selectedIds\.filter/);
-  assert.match(main, /game\.assignResource\(id, node\.id\)/);
+  assert.match(main, /dispatchPlayerCommand\("GatherResources", \{[\s\S]*?unitIds: selectedVillagers,[\s\S]*?nodeId: node\.id/);
+  assert.match(main, /function findResourceNodeAt\(pointer\)/);
+  assert.match(main, /const hitRadius = Math\.max\(15, 13 \* state\.zoom\)/);
   assert.match(main, /berries: "Berry Bush"/);
   assert.match(main, /tree: "Tree"/);
   assert.match(main, /gold: "Gold Ore"/);
   assert.match(main, /stone: "Stone Ore"/);
+  assert.ok(!main.includes("game.assignResource("));
   assert.ok(!main.includes("Voedsel verzamelen"));
   assert.ok(!main.includes("Hout verzamelen"));
 });

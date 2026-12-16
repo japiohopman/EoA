@@ -384,7 +384,7 @@ test("Villager gathers into carried inventory and deposits exactly once at the T
   }
   if(game.resources.food>before){deposited=true;break;}
  }
- assert.equal(sawCargo,true);
+ assert.equal(sawCargo,true, JSON.stringify({ villager: game.units[0], berries: game.resourceNodes.find(node => node.id === 30), food: game.resources.food }));
  assert.equal(sawStockpileUnchangedWhileCarrying,true);
  assert.equal(deposited,true);
  assert.ok(Math.abs(game.resources.food-before-10)<1e-8);

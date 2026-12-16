@@ -152,28 +152,31 @@ test("MoveUnits rejects an unreachable destination without changing any selected
 });
 
 
-test("new direct gather and move orders clear a previously stored route", () => {
+test("fixed-tick gather and move orders replace a previously stored path", () => {
   const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
   const unit = game.units[0];
   game.resourceNodes = [{ id: 30, type: "berries", x: 8, y: 8, amount: 100 }];
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
 
   unit.path = [{ x: 6, y: 6 }, { x: 7, y: 7 }];
   unit.pathIndex = 1;
   unit.formationMove = { id: "old", route: [] };
-  assert.equal(game.assignResource(1, 30), true);
-  assert.equal(unit.path, null);
-  assert.equal(unit.pathIndex, 0);
+  assert.equal(simulation.enqueuePlayerCommand("GatherResources", { unitIds: [1], nodeId: 30 }).accepted, true);
+  const gathered = simulation.step().commandResults[0];
+  assert.equal(gathered.accepted, true);
+  assert.equal(unit.resourceTask.state, "MovingToResource");
+  assert.notDeepEqual(unit.path, [{ x: 6, y: 6 }, { x: 7, y: 7 }]);
+  assert.equal(unit.pathIndex, 1);
   assert.equal(unit.formationMove, null);
-  assert.deepEqual(unit.target, { x: 8, y: 8 });
 
-  unit.path = [{ x: 7, y: 7 }];
-  unit.pathIndex = 1;
-  unit.formationMove = { id: "old", route: [] };
-  game.setMoveTarget(1, 10, 10);
-  assert.equal(unit.path, null);
-  assert.equal(unit.pathIndex, 0);
-  assert.equal(unit.formationMove, null);
-  assert.deepEqual(unit.target, { x: 10, y: 10 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1], destination: { x: 10, y: 10 }
+  }).accepted, true);
+  const moved = simulation.step().commandResults[0];
+  assert.equal(moved.accepted, true);
+  assert.equal(unit.resourceTask, null);
+  assert.equal(unit.resource, null);
+  assert.notEqual(unit.target, null);
 });
 
 

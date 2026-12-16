@@ -213,6 +213,10 @@ export class SimGame {
         const dy = target.y - unit.y;
         const distance = Math.hypot(dx, dy);
         if (distance < 0.08) {
+          // Snap to the accepted waypoint; otherwise workers can stop just outside
+          // a resource/drop-off radius and continually re-plan the same final step.
+          unit.x = target.x;
+          unit.y = target.y;
           if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
             unit.target = { ...unit.path[unit.pathIndex] };
             unit.pathIndex += 1;
