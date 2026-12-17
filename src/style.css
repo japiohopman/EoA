@@ -569,3 +569,30 @@ body { min-width: 760px; min-height: 520px; }
   font-size: 13px;
   font-weight: 700;
 }
+
+
+.match-result-card button {
+  justify-self: center;
+  min-width: 132px;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 1px solid #d5b87c;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #8b6c43, #63482b);
+  color: #fff0cf;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.match-result-card button:hover {
+  background: linear-gradient(180deg, #a17d4b, #755430);
+}
+
+.match-result-card button:focus-visible {
+  outline: 2px solid #fff0cf;
+  outline-offset: 3px;
+}
