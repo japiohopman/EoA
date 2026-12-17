@@ -150,6 +150,7 @@ function applyAttackOrder(game, envelope, target, targetType) {
     unit.pathIndex = 0;
     unit.attackTargetId = targetType === "unit" ? target.id : null;
     unit.attackTargetBuildingId = targetType === "building" ? target.id : null;
+    unit.attackLastTargetPosition = { x: target.x, y: target.y };
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
@@ -194,6 +195,68 @@ function applyAttackBuildingCommand(game, envelope) {
   return applyAttackOrder(game, envelope, target, "building");
 }
 
+export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = {}) {
+  if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("AI tick must be a non-negative integer.");
+  if (!Number.isSafeInteger(decisionIntervalTicks) || decisionIntervalTicks <= 0) {
+    throw new RangeError("AI decision interval must be a positive number of ticks.");
+  }
+  if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return;
+
+  const availablePlayerUnits = (game.units ?? []).filter((candidate) =>
+    candidate.team === "player" && candidate.hp > 0 && candidate.lifeState !== "Dying"
+  );
+  const availablePlayerBuildings = (game.buildings ?? []).filter((candidate) =>
+    candidate.team === "player" && candidate.hp > 0 && !candidate.construction
+  );
+
+  for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
+    if (unit.team !== "enemy" || unit.hp <= 0 || !getPrototypeAttackProfile(unit)) continue;
+
+    const currentTarget = unit.attackTargetBuildingId
+      ? availablePlayerBuildings.find((candidate) => candidate.id === unit.attackTargetBuildingId)
+      : availablePlayerUnits.find((candidate) => candidate.id === unit.attackTargetId);
+    if (currentTarget) continue;
+
+    const nearestUnit = [...availablePlayerUnits].sort((a, b) =>
+      Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y)
+      || a.id - b.id
+    )[0];
+    const target = nearestUnit ?? [...availablePlayerBuildings].sort((a, b) =>
+      Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y)
+      || a.id - b.id
+    )[0];
+    if (!target) continue;
+
+    const targetType = nearestUnit ? "unit" : "building";
+    const profile = getPrototypeAttackProfile(unit);
+    const angle = Math.atan2(unit.y - target.y, unit.x - target.x);
+    const approachRadius = profile.range * 0.72;
+    unit.resource = null;
+    unit.resourceTask = null;
+    unit.constructionTask = null;
+    unit.target = null;
+    unit.formationMove = null;
+    unit.path = null;
+    unit.pathIndex = 0;
+    unit.attackTargetId = targetType === "unit" ? target.id : null;
+    unit.attackTargetBuildingId = targetType === "building" ? target.id : null;
+    unit.attackLastTargetPosition = { x: target.x, y: target.y };
+    unit.attackApproach = {
+      x: target.x + Math.cos(angle) * approachRadius,
+      y: target.y + Math.sin(angle) * approachRadius
+    };
+    unit.attackStartedTick = null;
+    unit.attackImpactTick = null;
+    unit.attackNextTick = 0;
+    unit.attackImpactApplied = false;
+    unit.order = targetType === "unit"
+      ? { type: "Attack", targetId: target.id }
+      : { type: "Attack", targetId: target.id, targetType: "building" };
+    unit.activity = "Moving";
+    unit.lifeState = "Alive";
+  }
+}
+
 export function processPrototypeAttacks(game, tick) {
   if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("Combat tick must be a non-negative integer.");
 
@@ -203,7 +266,8 @@ export function processPrototypeAttacks(game, tick) {
       if (tick - (unit.deathStartedTick ?? tick) >= 50) unit.lifeState = "Dead";
       continue;
     }
-    if (unit.team !== "player" || (!unit.attackTargetId && !unit.attackTargetBuildingId) || unit.hp <= 0) continue;
+    if ((unit.team !== "player" && unit.team !== "enemy")
+      || (!unit.attackTargetId && !unit.attackTargetBuildingId) || unit.hp <= 0) continue;
 
     const targetType = unit.attackTargetBuildingId ? "building" : "unit";
     const target = targetType === "building"
@@ -232,6 +296,17 @@ export function processPrototypeAttacks(game, tick) {
     const dy = target.y - unit.y;
     const distance = Math.hypot(dx, dy);
 
+    const lastTargetPosition = unit.attackLastTargetPosition;
+    if (!lastTargetPosition
+      || Math.hypot(target.x - lastTargetPosition.x, target.y - lastTargetPosition.y) > 0.15) {
+      const angle = Math.atan2(unit.y - target.y, unit.x - target.x);
+      const approachRadius = profile.range * 0.72;
+      unit.attackApproach = {
+        x: target.x + Math.cos(angle) * approachRadius,
+        y: target.y + Math.sin(angle) * approachRadius
+      };
+      unit.attackLastTargetPosition = { x: target.x, y: target.y };
+    }
     const approach = unit.attackApproach ?? {
       x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
       y: target.y - (dy / Math.max(distance, 1e-8)) * profile.range * 0.72
@@ -879,12 +954,18 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
 
 export function createLegacySimulation(game, {
   tickRate = 20,
-  mapSize = 64
+  mapSize = 64,
+  opponentAiEnabled = false,
+  aiDecisionIntervalTicks = 20
 } = {}) {
   if (!game || typeof game.update !== "function" || typeof game.setMoveTarget !== "function") {
     throw new TypeError("A compatible SimGame instance is required.");
   }
   if (!Number.isFinite(tickRate) || tickRate <= 0) throw new RangeError("Tick rate must be positive.");
+  if (typeof opponentAiEnabled !== "boolean") throw new TypeError("Opponent AI enabled must be a boolean.");
+  if (!Number.isSafeInteger(aiDecisionIntervalTicks) || aiDecisionIntervalTicks <= 0) {
+    throw new RangeError("AI decision interval must be a positive number of ticks.");
+  }
 
   const stepSeconds = 1 / tickRate;
   let nextPlayerSequence = 1;
@@ -894,15 +975,18 @@ export function createLegacySimulation(game, {
     initialState: { tick: 0 },
     applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
-      () => {
+      (_state, tick) => {
         game.update(stepSeconds);
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
+        if (opponentAiEnabled) processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
         syncLegacyUnitStates(game);
-        processPrototypeAttacks(game, simulation.tick);
+        processPrototypeAttacks(game, tick);
       }
     ],
-    snapshot: (state) => createLegacySimulationSnapshot(game, state.tick, { tickRate, mapSize })
+    snapshot: (state) => createLegacySimulationSnapshot(game, state.tick, {
+      tickRate, mapSize, opponentAiEnabled, aiDecisionIntervalTicks
+    })
   });
 
   function enqueuePlayerCommand(type, fields) {
@@ -934,7 +1018,12 @@ export function createLegacySimulation(game, {
   });
 }
 
-export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapSize = 64 } = {}) {
+export function createLegacySimulationSnapshot(game, tick, {
+  tickRate = 20,
+  mapSize = 64,
+  opponentAiEnabled = false,
+  aiDecisionIntervalTicks = 20
+} = {}) {
   const orderEntities = (entities) => [...entities]
     .sort((a, b) => a.id - b.id)
     .map((entity) => ({
@@ -975,6 +1064,9 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
       ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
       ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
+      ...(Object.hasOwn(entity, "attackLastTargetPosition") ? {
+        attackLastTargetPosition: entity.attackLastTargetPosition ? { ...entity.attackLastTargetPosition } : null
+      } : {}),
       ...(Object.hasOwn(entity, "attackStartedTick") ? { attackStartedTick: entity.attackStartedTick } : {}),
       ...(Object.hasOwn(entity, "attackImpactTick") ? { attackImpactTick: entity.attackImpactTick } : {}),
       ...(Object.hasOwn(entity, "attackNextTick") ? { attackNextTick: entity.attackNextTick } : {}),
@@ -999,7 +1091,11 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
 
   return {
     tick,
-    configuration: { tickRate, mapSize },
+    configuration: {
+      tickRate,
+      mapSize,
+      ...(opponentAiEnabled ? { opponentAiEnabled, aiDecisionIntervalTicks } : {})
+    },
     time: game.time,
     status: game.status,
     resources: orderedResources(game.resources),
