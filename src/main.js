@@ -1281,6 +1281,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+document.querySelector("#restart-match")?.addEventListener("click", () => {
+  window.location.reload();
+});
+
 resize();
 loadTerrain();
 loadSoundManifest();
