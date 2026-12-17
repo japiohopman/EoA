@@ -30,12 +30,17 @@ This directory contains the durable project notes. GitHub Issues remain the impl
 - [Issue #26 — extended RTS selection and contextual commands](https://github.com/japiohopman/EoA/issues/26)
 - [Issue #36 — scalable sprite asset catalog and loading pipeline](https://github.com/japiohopman/EoA/issues/36)
 
-## Current GitHub state — 2026-12-16
+## Current GitHub state — 2026-12-17
 
-- [PR #39](https://github.com/japiohopman/EoA/pull/39) merged the compact contextual HUD and closed Issue #38. The PR's manual browser-review checklist remains a follow-up validation task; merging the shell did not complete Issue #26.
-- [PR #37](https://github.com/japiohopman/EoA/pull/37) is the active documentation review. Its branch has been rebased onto current `main` so it no longer carries an outdated pre-HUD base.
-- Issue #19 remains open: the first complete, pathfinding-backed Villager control slice is not yet finished.
-- Issues #1, #2, #6, #8, #12 and #36 remain important content, provenance, renderer and asset-pipeline gates.
+- [PR #37](https://github.com/japiohopman/EoA/pull/37) is merged and records the ruleset/asset-pipeline documentation.
+- [PR #39](https://github.com/japiohopman/EoA/pull/39) delivered the compact contextual HUD and closed Issue #38; manual browser acceptance remains part of Issue #26.
+- [PR #41](https://github.com/japiohopman/EoA/pull/41) added fixed-tick resource gathering, carrying, return and deposit.
+- [PR #42](https://github.com/japiohopman/EoA/pull/42) added timed Villager training queues and worker-driven construction.
+- [PR #43](https://github.com/japiohopman/EoA/pull/43) added attacks on completed enemy buildings and Town Center victory.
+- [PR #44](https://github.com/japiohopman/EoA/pull/44) added the first fixed-tick combat-only opponent AI and the win/loss result overlay.
+- [PR #45](https://github.com/japiohopman/EoA/pull/45) added PLAY AGAIN to the result screen. The current prototype has a basic replayable win/loss loop, but it has not yet been manually verified end-to-end in a browser.
+- Issue #19 remains open for the complete player-control acceptance checks. Issue #21 remains open because the new opponent AI does not have an economy, construction or production loop.
+- Issues #1, #2, #6, #8, #12 and #36 remain important ruleset, provenance, licensing, data-schema, renderer and asset-pipeline gates.
 
 ## Documentation and asset rules
 
