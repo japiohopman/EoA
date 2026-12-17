@@ -20,7 +20,7 @@ export function syncLegacyUnitStates(game) {
     }
 
     unit.lifeState = "Alive";
-    if (unit.attackTargetId) {
+    if (unit.attackTargetId || unit.attackTargetBuildingId) {
       // The fixed-tick combat system owns this activity.
       continue;
     }
@@ -126,18 +126,10 @@ function getPrototypeAttackProfile(unit) {
   return null;
 }
 
-function applyAttackCommand(game, envelope) {
-  const { unitIds, targetId } = envelope.command;
+function applyAttackOrder(game, envelope, target, targetType) {
+  const { unitIds } = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, unitIds);
   if (!selection.accepted) return selection;
-  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
-    return { accepted: false, reason: "Attack target ID must be a positive integer." };
-  }
-
-  const target = game.units.find((unit) =>
-    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && unit.lifeState !== "Dying"
-  );
-  if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
 
   const profiles = selection.units.map((unit) => getPrototypeAttackProfile(unit));
   if (profiles.some((profile) => profile === null)) {
@@ -156,7 +148,8 @@ function applyAttackCommand(game, envelope) {
     unit.formationMove = null;
     unit.path = null;
     unit.pathIndex = 0;
-    unit.attackTargetId = target.id;
+    unit.attackTargetId = targetType === "unit" ? target.id : null;
+    unit.attackTargetBuildingId = targetType === "building" ? target.id : null;
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
@@ -168,11 +161,37 @@ function applyAttackCommand(game, envelope) {
       x: target.x + Math.cos(angle) * approachRadius,
       y: target.y + Math.sin(angle) * approachRadius
     };
-    unit.order = { type: "Attack", targetId: target.id };
+    unit.order = targetType === "unit"
+      ? { type: "Attack", targetId: target.id }
+      : { type: "Attack", targetId: target.id, targetType: "building" };
     unit.activity = "Moving";
     unit.lifeState = "Alive";
   }
   return { accepted: true };
+}
+
+function applyAttackCommand(game, envelope) {
+  const { targetId } = envelope.command;
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+    return { accepted: false, reason: "Attack target ID must be a positive integer." };
+  }
+  const target = game.units.find((unit) =>
+    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && unit.lifeState !== "Dying"
+  );
+  if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
+  return applyAttackOrder(game, envelope, target, "unit");
+}
+
+function applyAttackBuildingCommand(game, envelope) {
+  const { targetId } = envelope.command;
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+    return { accepted: false, reason: "Attack target ID must be a positive integer." };
+  }
+  const target = game.buildings.find((building) =>
+    building.id === targetId && building.team === "enemy" && building.hp > 0 && !building.construction
+  );
+  if (!target) return { accepted: false, reason: "Attack target must be a completed enemy building." };
+  return applyAttackOrder(game, envelope, target, "building");
 }
 
 export function processPrototypeAttacks(game, tick) {
@@ -184,15 +203,22 @@ export function processPrototypeAttacks(game, tick) {
       if (tick - (unit.deathStartedTick ?? tick) >= 50) unit.lifeState = "Dead";
       continue;
     }
-    if (unit.team !== "player" || !unit.attackTargetId || unit.hp <= 0) continue;
+    if (unit.team !== "player" || (!unit.attackTargetId && !unit.attackTargetBuildingId) || unit.hp <= 0) continue;
 
-    const target = game.units.find((candidate) =>
-      candidate.id === unit.attackTargetId && candidate.team !== unit.team
-      && candidate.hp > 0 && candidate.lifeState !== "Dying"
-    );
+    const targetType = unit.attackTargetBuildingId ? "building" : "unit";
+    const target = targetType === "building"
+      ? game.buildings.find((candidate) =>
+        candidate.id === unit.attackTargetBuildingId && candidate.team !== unit.team
+        && candidate.hp > 0 && !candidate.construction
+      )
+      : game.units.find((candidate) =>
+        candidate.id === unit.attackTargetId && candidate.team !== unit.team
+        && candidate.hp > 0 && candidate.lifeState !== "Dying"
+      );
     const profile = getPrototypeAttackProfile(unit);
     if (!target || !profile) {
       unit.attackTargetId = null;
+      unit.attackTargetBuildingId = null;
       unit.attackApproach = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
@@ -240,13 +266,24 @@ export function processPrototypeAttacks(game, tick) {
       target.hp = Math.max(0, target.hp - profile.damage);
       unit.attackImpactApplied = true;
       if (target.hp <= 0) {
-        target.lifeState = "Dying";
-        target.deathStartedTick = tick;
-        target.activity = "Idle";
-        target.order = null;
-        target.target = null;
-        target.resource = null;
-        target.attackTargetId = null;
+        if (targetType === "building") {
+          game.buildings = game.buildings.filter((building) => building.id !== target.id);
+          unit.attackTargetBuildingId = null;
+          unit.attackApproach = null;
+          unit.attackStartedTick = null;
+          unit.attackImpactTick = null;
+          unit.order = null;
+          unit.activity = "Idle";
+        } else {
+          target.lifeState = "Dying";
+          target.deathStartedTick = tick;
+          target.activity = "Idle";
+          target.order = null;
+          target.target = null;
+          target.resource = null;
+          target.attackTargetId = null;
+          target.attackTargetBuildingId = null;
+        }
       }
     }
   }
@@ -352,6 +389,7 @@ function applyConstructionAssignments(assignments, building) {
     unit.resourceTask = null;
     unit.constructionTask = { buildingId: building.id, state: "MovingToSite", blockedReason: null };
     unit.attackTargetId = null;
+      unit.attackTargetBuildingId = null;
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
@@ -517,6 +555,7 @@ function assignGatherCommand(game, selection, node, mapSize) {
     if (assignment.returning) setTaskRoute(unit, assignment.dropoff.approach);
     else setTaskRoute(unit, assignment.route);
     unit.attackTargetId = null;
+      unit.attackTargetBuildingId = null;
     unit.attackStartedTick = null;
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
@@ -765,6 +804,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.resourceTask = null;
       unit.constructionTask = null;
       unit.attackTargetId = null;
+      unit.attackTargetBuildingId = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.attackNextTick = 0;
@@ -809,6 +849,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   }
 
   if (command.type === "AttackUnits") return applyAttackCommand(game, envelope);
+  if (command.type === "AttackBuildings") return applyAttackBuildingCommand(game, envelope);
 
   if (command.type === "StopUnits") {
     for (const unit of selection.units) {
@@ -817,6 +858,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.resourceTask = null;
       unit.constructionTask = null;
       unit.attackTargetId = null;
+      unit.attackTargetBuildingId = null;
       unit.attackApproach = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
@@ -932,6 +974,7 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       ...(Object.hasOwn(entity, "activity") ? { activity: entity.activity } : {}),
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
       ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
+      ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
       ...(Object.hasOwn(entity, "attackStartedTick") ? { attackStartedTick: entity.attackStartedTick } : {}),
       ...(Object.hasOwn(entity, "attackImpactTick") ? { attackImpactTick: entity.attackImpactTick } : {}),
       ...(Object.hasOwn(entity, "attackNextTick") ? { attackNextTick: entity.attackNextTick } : {}),
