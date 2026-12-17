@@ -452,3 +452,59 @@ test("multi-selected Villagers reserve distinct adjacent resource work positions
  assert.ok(positions[0] && positions[1]);
  assert.notDeepEqual(positions[0],positions[1]);
 });
+
+
+test("AttackBuildings rejects Villagers and unfinished or friendly buildings", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const sword = game.units.find((unit) => unit.id === 3);
+  const ownTownCenter = game.buildings.find((building) => building.team === "player" && building.type === "town-center");
+  const enemyTownCenter = game.buildings.find((building) => building.team === "enemy" && building.type === "town-center");
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+
+  const villagerOrder = simulation.enqueuePlayerCommand("AttackBuildings", {
+    unitIds: [1], targetId: enemyTownCenter.id
+  });
+  assert.equal(villagerOrder.accepted, true);
+  assert.equal(simulation.step().commandResults[0].accepted, false);
+  assert.equal(game.units.find((unit) => unit.id === 1).attackTargetBuildingId, undefined);
+
+  const friendlyOrder = simulation.enqueuePlayerCommand("AttackBuildings", {
+    unitIds: [sword.id], targetId: ownTownCenter.id
+  });
+  assert.equal(friendlyOrder.accepted, true);
+  assert.equal(simulation.step().commandResults[0].accepted, false);
+
+  enemyTownCenter.construction = { progressSeconds: 1, workRequiredSeconds: 10 };
+  const unfinishedOrder = simulation.enqueuePlayerCommand("AttackBuildings", {
+    unitIds: [sword.id], targetId: enemyTownCenter.id
+  });
+  assert.equal(unfinishedOrder.accepted, true);
+  assert.equal(simulation.step().commandResults[0].accepted, false);
+});
+
+test("a player combat unit can destroy the enemy Town Center and win the prototype match", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  game.units = [{
+    id: 1, type: "spearman", prototypeVisualFamily: "Sword",
+    x: 8.5, y: 10, hp: 55, maxHp: 55, team: "player",
+    target: null, resource: null
+  }];
+  game.buildings = [
+    { id: 10, type: "town-center", x: 10, y: 10, hp: 400, maxHp: 400, team: "player" },
+    { id: 11, type: "town-center", x: 10, y: 8, hp: 24, maxHp: 24, team: "enemy" }
+  ];
+  game.resourceNodes = [];
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const target = game.buildings.find((building) => building.id === 11);
+
+  assert.equal(simulation.enqueuePlayerCommand("AttackBuildings", {
+    unitIds: [1], targetId: target.id
+  }).accepted, true);
+  simulation.step();
+  assert.equal(game.units[0].attackTargetBuildingId, target.id);
+  assert.equal(game.units[0].order.targetType, "building");
+
+  for (let tick = 0; tick < 600 && game.status === "playing"; tick += 1) simulation.step();
+  assert.equal(game.buildings.some((building) => building.id === target.id), false);
+  assert.equal(game.status, "victory");
+});
