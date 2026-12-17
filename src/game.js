@@ -1,3 +1,5 @@
+import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
+
 export const UNIT_MOVE_SPEED = 0.40; // world tiles per second
 
 export class SimGame {
@@ -28,6 +30,7 @@ export class SimGame {
     ];
     this.selected = [];
     this.nextId = 20;
+    this.nextProductionItemId = 1;
     this.time = 0;
     this.status = "playing";
     this.aiTimer = 0;
@@ -55,41 +58,113 @@ export class SimGame {
 
   populationCap(team = "player") {
     const houses = this.buildings.filter((building) =>
-      building.team === team && (building.type === "house" || building.type === "town-center")
+      building.team === team && !building.construction
+      && (building.type === "house" || building.type === "town-center")
     ).length;
-    return team === "player" ? houses * 5 : houses * 5;
+    return houses * 5;
   }
 
-  train(type, team = "player") {
-    const specs = {
-      villager: { cost: { food: 50 }, hp: 30 },
-      spearman: { cost: { food: 60 }, hp: 55 }
-    };
-    const spec = specs[type];
-    if (!spec || this.population(team) >= this.populationCap(team)) return null;
-    const townCenter = this.buildings.find((building) =>
-      building.team === team && building.type === "town-center"
+  reservedPopulation(team = "player") {
+    const queued = this.buildings
+      .filter((building) => building.team === team && !building.construction)
+      .reduce((total, building) => total + (building.productionQueue?.length ?? 0), 0);
+    return this.population(team) + queued;
+  }
+
+  queueProduction(buildingId, unitType, team = "player") {
+    const building = this.buildings.find((candidate) =>
+      candidate.id === buildingId && candidate.team === team && !candidate.construction
     );
-    const spawn = this.findSpawnPosition(townCenter ? townCenter.x : 10, townCenter ? townCenter.y : 10);
-    if (!spawn) return null;
-    if (team === "player") {
-      if (!this.spend(spec.cost)) return null;
-    } else {
-      if (!this.spendEnemy(spec.cost)) return null;
-    }
-    const unit = {
-      id: this.nextId++,
-      type,
-      x: spawn.x,
-      y: spawn.y,
-      hp: spec.hp,
-      maxHp: spec.hp,
-      team,
-      target: null,
-      resource: null
+    const definition = UNIT_PRODUCTION_DEFINITIONS[unitType];
+    if (!building || !definition || !definition.productionBuildingTypes.includes(building.type)) return null;
+    building.productionQueue ??= [];
+    if (building.productionQueue.length >= PRODUCTION_QUEUE_CAPACITY
+      || this.reservedPopulation(team) >= this.populationCap(team)) return null;
+
+    const spend = team === "player" ? this.spend.bind(this) : this.spendEnemy.bind(this);
+    if (!spend(definition.cost)) return null;
+
+    const item = {
+      id: this.nextProductionItemId++,
+      unitType,
+      cost: { ...definition.cost },
+      durationSeconds: definition.trainingTimeSeconds,
+      progressSeconds: 0,
+      status: building.productionQueue.length ? "queued" : "training"
     };
-    this.units.push(unit);
-    return unit;
+    building.productionQueue.push(item);
+    return item;
+  }
+
+  cancelProduction(buildingId, itemId, team = "player") {
+    const building = this.buildings.find((candidate) =>
+      candidate.id === buildingId && candidate.team === team
+    );
+    if (!building?.productionQueue?.length) return false;
+    const index = building.productionQueue.findIndex((item) => item.id === itemId);
+    if (index < 0) return false;
+    const [item] = building.productionQueue.splice(index, 1);
+    const pool = team === "player" ? this.resources : this.enemyResources;
+    for (const [resource, amount] of Object.entries(item.cost)) {
+      pool[resource] = (pool[resource] ?? 0) + amount;
+    }
+    if (building.productionQueue[0]) building.productionQueue[0].status = "training";
+    return true;
+  }
+
+  updateProduction(dt) {
+    if (!Number.isFinite(dt) || dt < 0) throw new RangeError("Production delta must be a non-negative number.");
+    const buildings = [...this.buildings].sort((a, b) => a.id - b.id);
+    for (const building of buildings) {
+      if (building.construction || !building.productionQueue?.length) continue;
+      let remaining = dt;
+      while (building.productionQueue.length) {
+        const item = building.productionQueue[0];
+        const definition = UNIT_PRODUCTION_DEFINITIONS[item.unitType];
+        if (!definition) {
+          item.status = "blocked";
+          break;
+        }
+        item.status = "training";
+        const needed = Math.max(0, item.durationSeconds - item.progressSeconds);
+        const consumed = Math.min(remaining, needed);
+        item.progressSeconds += consumed;
+        remaining -= consumed;
+        if (item.progressSeconds + 1e-9 < item.durationSeconds) break;
+
+        const spawn = this.findSpawnPosition(building.x, building.y);
+        if (!spawn) {
+          item.progressSeconds = item.durationSeconds;
+          item.status = "blocked";
+          break;
+        }
+
+        this.units.push({
+          id: this.nextId++,
+          type: item.unitType,
+          x: spawn.x,
+          y: spawn.y,
+          hp: definition.maxHp,
+          maxHp: definition.maxHp,
+          team: building.team,
+          target: null,
+          resource: null,
+          lifeState: "Alive",
+          activity: "Idle"
+        });
+        building.productionQueue.shift();
+        if (building.productionQueue[0]) building.productionQueue[0].status = "training";
+        if (remaining <= 1e-9) break;
+      }
+    }
+  }
+
+  // Compatibility entry point: training now queues an item and never spawns instantly.
+  train(type, team = "player") {
+    const townCenter = this.buildings.find((building) =>
+      building.team === team && building.type === "town-center" && !building.construction
+    );
+    return townCenter ? this.queueProduction(townCenter.id, type, team) : null;
   }
 
   findSpawnPosition(originX, originY) {
@@ -115,29 +190,47 @@ export class SimGame {
     return true;
   }
 
+  canPlaceBuilding(type, x, y, team = "player") {
+    const definition = BUILDING_CONSTRUCTION_DEFINITIONS[type];
+    if (!definition || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)
+      || x < 0 || y < 0 || x >= 64 || y >= 64 || this.isOccupied(x, y)) return false;
+    const pool = team === "player" ? this.resources : this.enemyResources;
+    return Object.entries(definition.cost).every(([resource, amount]) => (pool[resource] ?? 0) >= amount);
+  }
+
+  placeBuilding(type, x, y, team = "player") {
+    const definition = BUILDING_CONSTRUCTION_DEFINITIONS[type];
+    if (!definition || !this.canPlaceBuilding(type, x, y, team)) return null;
+    const spend = team === "player" ? this.spend.bind(this) : this.spendEnemy.bind(this);
+    if (!spend(definition.cost)) return null;
+    const building = {
+      id: this.nextId++,
+      type,
+      x,
+      y,
+      hp: definition.maxHp,
+      maxHp: definition.maxHp,
+      team,
+      construction: {
+        progressSeconds: 0,
+        workRequiredSeconds: definition.workRequiredSeconds
+      },
+      productionQueue: []
+    };
+    this.buildings.push(building);
+    return building;
+  }
+
   buildHouse(x, y, team = "player") {
-    if (this.isOccupied(x, y)) return null;
-    if (team === "player") {
-      if (!this.spend({ wood: 25 })) return null;
-    } else if (!this.spendEnemy({ wood: 25 })) return null;
-    const house = { id: this.nextId++, type: "house", x, y, hp: 180, maxHp: 180, team };
-    this.buildings.push(house);
-    return house;
+    return this.placeBuilding("house", x, y, team);
   }
 
-  buildBarracks(x, y) {
-    if (this.isOccupied(x, y) || !this.spend({ wood: 175 })) return null;
-    const barracks = { id: this.nextId++, type: "barracks", x, y, hp: 280, maxHp: 280, team: "player" };
-    this.buildings.push(barracks);
-    return barracks;
+  buildBarracks(x, y, team = "player") {
+    return this.placeBuilding("barracks", x, y, team);
   }
 
-  buildMiningCamp(x, y) {
-    // Temporary prototype cost so Gold/Stone mining can be tested before builder construction.
-    if (this.isOccupied(x, y) || !this.spend({ wood: 50 })) return null;
-    const camp = { id: this.nextId++, type: "mining-camp", x, y, hp: 200, maxHp: 200, team: "player" };
-    this.buildings.push(camp);
-    return camp;
+  buildMiningCamp(x, y, team = "player") {
+    return this.placeBuilding("mining-camp", x, y, team);
   }
 
   isOccupied(x, y) {
@@ -160,6 +253,7 @@ export class SimGame {
     if (this.status !== "playing") return;
     this.time += dt;
     if (this.aiEnabled) this.aiTimer += dt;
+    this.updateProduction(dt);
 
     for (const unit of this.units) {
       if (unit.hp <= 0) continue;
@@ -317,10 +411,10 @@ export class SimGame {
 
   checkVictory() {
     const playerTownCenters = this.buildings.filter((building) =>
-      building.team === "player" && building.type === "town-center"
+      building.team === "player" && building.type === "town-center" && !building.construction
     ).length;
     const enemyTownCenters = this.buildings.filter((building) =>
-      building.team === "enemy" && building.type === "town-center"
+      building.team === "enemy" && building.type === "town-center" && !building.construction
     ).length;
     if (playerTownCenters === 0) this.status = "defeat";
     else if (enemyTownCenters === 0) this.status = "victory";
