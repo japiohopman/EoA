@@ -317,6 +317,18 @@ function drawBuilding(building) {
   gameContext.fill();
   gameContext.fillStyle = "#3c3324";
   gameContext.fillRect(-4, -15, 8, 15);
+  if (building.construction) {
+    const progress = Math.max(0, Math.min(1,
+      building.construction.progressSeconds / building.construction.workRequiredSeconds));
+    const barWidth = size;
+    gameContext.fillStyle = "#21170f";
+    gameContext.fillRect(-barWidth / 2, -height - 26, barWidth, 5);
+    gameContext.fillStyle = "#d7b86d";
+    gameContext.fillRect(-barWidth / 2, -height - 26, barWidth * progress, 5);
+    gameContext.strokeStyle = "#e9d29b";
+    gameContext.lineWidth = 0.7;
+    gameContext.strokeRect(-barWidth / 2, -height - 26, barWidth, 5);
+  }
   gameContext.restore();
 }
 
@@ -546,6 +558,16 @@ function entityLabel(entity) {
 
 function entityRole(entity) {
   if (entity.type === "villager") {
+    const construction = entity.constructionTask;
+    if (construction) {
+      const site = game.buildings.find((building) => building.id === construction.buildingId);
+      const progress = site?.construction
+        ? Math.floor(100 * site.construction.progressSeconds / site.construction.workRequiredSeconds)
+        : 0;
+      const label = construction.state === "Building" ? "Constructing"
+        : construction.state === "Blocked" ? "Build blocked" : "Walking to construction";
+      return `${label} · ${progress}%`;
+    }
     const task = entity.resourceTask;
     const inventory = entity.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
     if (task) {
@@ -566,6 +588,18 @@ function entityRole(entity) {
   if (game.units.some((unit) => unit.id === entity.id)) {
     const family = getPrototypeVisualFamily(entity);
     return family === "Bow" ? "Ranged unit" : family === "Sword" ? "Melee unit" : "Unit";
+  }
+  if (entity.construction) {
+    const progress = Math.floor(100 * entity.construction.progressSeconds / entity.construction.workRequiredSeconds);
+    return `Under construction · ${progress}%`;
+  }
+  if (entity.type === "town-center" || entity.type === "barracks") {
+    const queue = entity.productionQueue ?? [];
+    const current = queue[0];
+    if (!current) return "Production idle";
+    const progress = Math.floor(100 * current.progressSeconds / current.durationSeconds);
+    const status = current.status === "blocked" ? "Spawn blocked" : "Training Villager";
+    return `${status} · ${progress}% · ${queue.length}/5`;
   }
   return "";
 }
@@ -613,6 +647,13 @@ function renderActionGrid(commands, actions) {
   }
 }
 
+function enterBuildMode(buildingType) {
+  state.buildMode = buildingType;
+  state.attackMode = false;
+  state.gatherMode = null;
+  gameCanvas.style.cursor = "copy";
+}
+
 function renderInteractionPanel() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
   const info = document.querySelector("#selection-panel");
@@ -638,6 +679,25 @@ function renderInteractionPanel() {
   };
 
   if (selected.length > 1) {
+    const allSelectedAreVillagers = selectedUnits.length === selected.length
+      && selectedUnits.every((unit) => unit.type === "villager");
+    if (allSelectedAreVillagers) {
+      actions[0] = {
+        label: "Buildings",
+        icon: "./public/assets/UI/actions/buildings.svg",
+        callback: () => enterBuildMode("house")
+      };
+      actions[1] = {
+        label: "Military Buildings",
+        icon: "./public/assets/UI/actions/military-buildings.svg",
+        callback: () => enterBuildMode("barracks")
+      };
+      actions[3] = {
+        label: "Mining Camp",
+        icon: "./public/assets/icons/units/miner.svg",
+        callback: () => enterBuildMode("mining-camp")
+      };
+    }
     const hasMilitary = selectedUnits.some((unit) =>
       ["Bow", "Sword"].includes(getPrototypeVisualFamily(unit))
     );
@@ -722,22 +782,12 @@ function renderInteractionPanel() {
     actions[0] = {
       label: "Buildings",
       icon: "./public/assets/UI/actions/buildings.svg",
-      callback: () => {
-        state.buildMode = "house";
-        state.attackMode = false;
-        state.gatherMode = null;
-        gameCanvas.style.cursor = "copy";
-      }
+      callback: () => enterBuildMode("house")
     };
     actions[1] = {
       label: "Military Buildings",
       icon: "./public/assets/UI/actions/military-buildings.svg",
-      callback: () => {
-        state.buildMode = "barracks";
-        state.attackMode = false;
-        state.gatherMode = null;
-        gameCanvas.style.cursor = "copy";
-      }
+      callback: () => enterBuildMode("barracks")
     };
     actions[2] = {
       label: "Repair",
@@ -747,12 +797,7 @@ function renderInteractionPanel() {
     actions[3] = {
       label: "Mining Camp",
       icon: "./public/assets/icons/units/miner.svg",
-      callback: () => {
-        state.buildMode = "mining-camp";
-        state.attackMode = false;
-        state.gatherMode = null;
-        gameCanvas.style.cursor = "copy";
-      }
+      callback: () => enterBuildMode("mining-camp")
     };
     actions[4] = {
       label: "Enter Building",
@@ -788,15 +833,17 @@ function renderInteractionPanel() {
     actions[0] = {
       label: "Train Villager",
       icon: "./public/assets/icons/units/villager.svg",
+      callback: () => dispatchPlayerCommand("QueueUnit", {
+        buildingId: entity.id,
+        unitType: "villager"
+      })
+    };
+    actions[1] = {
+      label: "Cancel Training",
+      icon: "./public/assets/UI/actions/stop.svg",
       callback: () => {
-        const unit = game.train("villager");
-        if (unit) {
-          state.selectedIds = [unit.id];
-          state.lastSelectionKey = "";
-          updateHud();
-        } else {
-          addEvent("Villager training unavailable.");
-        }
+        const item = entity.productionQueue?.[0];
+        if (item) dispatchPlayerCommand("CancelProduction", { buildingId: entity.id, itemId: item.id });
       }
     };
   }
@@ -813,7 +860,10 @@ function updateSelectionStatus() {
   if (value) value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
   if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
   const role = document.querySelector("#selection-panel .entity-role");
-  if (role && entity.type === "villager") role.textContent = entityRole(entity);
+  if (role) role.textContent = entityRole(entity);
+  const cancelTraining = [...document.querySelectorAll(".action-slot")]
+    .find((button) => button.getAttribute("aria-label") === "Cancel Training");
+  if (cancelTraining) cancelTraining.disabled = !(entity.productionQueue?.length);
 }
 
 function updateHud() {
@@ -958,14 +1008,15 @@ function handleWorldClick(event) {
 
   if (state.buildMode && event.button === 0) {
     const tile = { x: Math.round(world.x), y: Math.round(world.y) };
-    if (tile.x >= 0 && tile.y >= 0 && tile.x < MAP_SIZE && tile.y < MAP_SIZE) {
-      const building = state.buildMode === "barracks"
-        ? game.buildBarracks(tile.x, tile.y)
-        : state.buildMode === "mining-camp"
-          ? game.buildMiningCamp(tile.x, tile.y)
-          : game.buildHouse(tile.x, tile.y);
-      if (!building) addEvent(`Could not place ${state.buildMode} at the selected tile.`);
-    }
+    const builderIds = state.selectedIds.filter((id) =>
+      game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
+    );
+    dispatchPlayerCommand("PlaceBuilding", {
+      unitIds: builderIds,
+      buildingType: state.buildMode,
+      x: tile.x,
+      y: tile.y
+    });
     state.buildMode = null;
     gameCanvas.style.cursor = "crosshair";
     return;
@@ -976,6 +1027,11 @@ function handleWorldClick(event) {
   const selectedVillagers = state.selectedIds.filter((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
+  const clickedEntity = findEntityAtPointer(pointer, world);
+  if (selectedVillagers.length && clickedEntity?.construction && clickedEntity.team === "player") {
+    dispatchPlayerCommand("BuildBuilding", { unitIds: selectedVillagers, buildingId: clickedEntity.id });
+    return;
+  }
   // Resource markers are a deliberate contextual gather target while Villagers are selected.
   const node = selectedVillagers.length ? findResourceNodeAt(pointer) : null;
   if (node) {
