@@ -5,6 +5,7 @@ import { createSelectionMovePlan } from "./formation.js";
 import { UNIT_MOVE_SPEED } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
+import { BUILDER_WORK_RATE_PER_SECOND } from "./content/production-definitions.js";
 
 export function syncLegacyUnitStates(game) {
   for (const unit of game.units) {
@@ -14,6 +15,7 @@ export function syncLegacyUnitStates(game) {
       unit.order = null;
       unit.target = null;
       unit.resource = null;
+      unit.constructionTask = null;
       continue;
     }
 
@@ -32,7 +34,15 @@ export function syncLegacyUnitStates(game) {
       };
       continue;
     }
-    if (unit.resourceTask) {
+    if (unit.constructionTask) {
+      const task = unit.constructionTask;
+      const building = game.buildings.find((candidate) => candidate.id === task.buildingId);
+      const progress = building?.construction
+        ? Math.floor(100 * building.construction.progressSeconds / building.construction.workRequiredSeconds)
+        : 0;
+      unit.activity = task.state === "Building" ? "Building" : task.state === "Blocked" ? "Idle" : "Moving";
+      unit.order = { type: "Build", targetBuildingId: task.buildingId, taskState: task.state, progress };
+    } else if (unit.resourceTask) {
       const task = unit.resourceTask;
       const inventory = unit.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
       unit.inventory = inventory;
@@ -140,6 +150,8 @@ function applyAttackCommand(game, envelope) {
   );
   for (const [index, unit] of selection.units.entries()) {
     unit.resource = null;
+    unit.resourceTask = null;
+    unit.constructionTask = null;
     unit.target = null;
     unit.formationMove = null;
     unit.path = null;
@@ -271,7 +283,7 @@ function dropOffAccepts(building, resourceType) {
 
 function hasMiningCamp(game, team) {
   return (game.buildings ?? []).some((building) =>
-    building.team === team && building.type === "mining-camp" && building.hp > 0
+    building.team === team && building.type === "mining-camp" && building.hp > 0 && !building.construction
   );
 }
 
@@ -317,9 +329,109 @@ function setTaskRoute(unit, route) {
   unit.formationMove = null;
 }
 
+const BUILDING_WORK_RADIUS = 1.45;
+
+function planConstructionRoutes(game, units, building, mapSize) {
+  if (!units.length || units.some((unit) => unit.type !== "villager")) {
+    return { accepted: false, reason: "Only selected Villagers can construct buildings." };
+  }
+  const ignoredUnitIds = new Set(units.map((unit) => unit.id));
+  const reservedCells = new Set();
+  const assignments = [];
+  for (const unit of [...units].sort((a, b) => a.id - b.id)) {
+    const route = findAdjacentRoute(game, unit, building, mapSize, ignoredUnitIds, reservedCells);
+    if (!route) return { accepted: false, reason: `No clear construction position is reachable for Villager ${unit.id}.` };
+    assignments.push({ unit, route });
+  }
+  return { accepted: true, assignments };
+}
+
+function applyConstructionAssignments(assignments, building) {
+  for (const { unit, route } of assignments) {
+    unit.resource = null;
+    unit.resourceTask = null;
+    unit.constructionTask = { buildingId: building.id, state: "MovingToSite", blockedReason: null };
+    unit.attackTargetId = null;
+    unit.attackStartedTick = null;
+    unit.attackImpactTick = null;
+    unit.attackNextTick = 0;
+    unit.attackImpactApplied = false;
+    unit.attackApproach = null;
+    unit.lifeState = "Alive";
+    setTaskRoute(unit, route);
+  }
+}
+
+function applyPlaceBuildingCommand(game, selection, command, mapSize) {
+  if (selection.units.some((unit) => unit.type !== "villager")) {
+    return { accepted: false, reason: "Only Villagers can place and construct buildings." };
+  }
+  const { buildingType, x, y } = command;
+  if (!game.canPlaceBuilding(buildingType, x, y, "player")) {
+    return { accepted: false, reason: "The building cannot be placed there or the player lacks its resources." };
+  }
+  const preview = { id: game.nextId, type: buildingType, x, y, hp: 1, maxHp: 1, team: "player",
+    construction: { progressSeconds: 0, workRequiredSeconds: 1 } };
+  game.buildings.push(preview);
+  const plan = planConstructionRoutes(game, selection.units, preview, mapSize);
+  game.buildings.pop();
+  if (!plan.accepted) return plan;
+  const building = game.placeBuilding(buildingType, x, y, "player");
+  if (!building) return { accepted: false, reason: "Building placement became invalid before it could be accepted." };
+  applyConstructionAssignments(plan.assignments, building);
+  return { accepted: true, buildingId: building.id };
+}
+
+function applyBuildBuildingCommand(game, selection, buildingId, mapSize) {
+  if (!Number.isSafeInteger(buildingId) || buildingId <= 0) {
+    return { accepted: false, reason: "Construction target must be a valid building ID." };
+  }
+  const building = game.buildings.find((candidate) => candidate.id === buildingId
+    && candidate.team === "player" && candidate.construction);
+  if (!building) return { accepted: false, reason: "The selected building is not an unfinished player construction site." };
+  const plan = planConstructionRoutes(game, selection.units, building, mapSize);
+  if (!plan.accepted) return plan;
+  applyConstructionAssignments(plan.assignments, building);
+  return { accepted: true, buildingId: building.id };
+}
+
+export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
+  const workers = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
+  const contributorsByBuilding = new Map();
+  for (const unit of workers) {
+    const task = unit.constructionTask;
+    if (!task || unit.type !== "villager" || unit.hp <= 0) continue;
+    const building = game.buildings.find((candidate) => candidate.id === task.buildingId
+      && candidate.team === unit.team && candidate.construction);
+    if (!building) { unit.constructionTask = null; continue; }
+    const distance = Math.hypot(building.x - unit.x, building.y - unit.y);
+    const hasRouteInProgress = Boolean(unit.target || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
+    if (distance <= BUILDING_WORK_RADIUS && !hasRouteInProgress) {
+      task.state = "Building"; task.blockedReason = null;
+      const list = contributorsByBuilding.get(building.id) ?? [];
+      list.push(unit); contributorsByBuilding.set(building.id, list); continue;
+    }
+    if (hasRouteInProgress) { task.state = "MovingToSite"; continue; }
+    const route = findAdjacentRoute(game, unit, building, mapSize, new Set([unit.id]));
+    if (route) { task.state = "MovingToSite"; task.blockedReason = null; setTaskRoute(unit, route); }
+    else { task.state = "Blocked"; task.blockedReason = "No reachable construction position."; }
+  }
+  for (const [buildingId, contributors] of contributorsByBuilding) {
+    const building = game.buildings.find((candidate) => candidate.id === buildingId && candidate.construction);
+    if (!building) continue;
+    const construction = building.construction;
+    construction.progressSeconds = Math.min(construction.workRequiredSeconds,
+      construction.progressSeconds + contributors.length * BUILDER_WORK_RATE_PER_SECOND * dt);
+    if (construction.progressSeconds + 1e-9 >= construction.workRequiredSeconds) {
+      building.construction = null; building.hp = building.maxHp;
+      for (const unit of workers) if (unit.constructionTask?.buildingId === buildingId) unit.constructionTask = null;
+    }
+  }
+}
+
 function findDropoffRoute(game, unit, resourceType, mapSize, ignoredUnitIds, reservedCells = new Set()) {
   const buildings = (game.buildings ?? []).filter((building) =>
-    building.team === unit.team && building.hp > 0 && dropOffAccepts(building, resourceType)
+    building.team === unit.team && building.hp > 0 && !building.construction && dropOffAccepts(building, resourceType)
   );
   let best = null;
   for (const building of buildings.sort((a, b) => a.id - b.id)) {
@@ -394,6 +506,7 @@ function assignGatherCommand(game, selection, node, mapSize) {
     const { unit, inventory } = assignment;
     unit.inventory = inventory;
     unit.resource = resourceType;
+    unit.constructionTask = null;
     unit.resourceTask = {
       nodeId: node.id,
       resourceType,
@@ -563,8 +676,21 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
 
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
+  if (envelope.playerId !== 1) return { accepted: false, reason: "This prototype command bridge currently supports player 1 only." };
+  if (command.type === "QueueUnit") {
+    if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
+    const item = game.queueProduction(command.buildingId, command.unitType, "player");
+    return item ? { accepted: true, productionItemId: item.id }
+      : { accepted: false, reason: "Production is unavailable: check the building, queue capacity, population and resources." };
+  }
+  if (command.type === "CancelProduction") {
+    return game.cancelProduction(command.buildingId, command.itemId, "player")
+      ? { accepted: true } : { accepted: false, reason: "The production item could not be cancelled." };
+  }
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
   if (!selection.accepted) return selection;
+  if (command.type === "PlaceBuilding") return applyPlaceBuildingCommand(game, selection, command, mapSize);
+  if (command.type === "BuildBuilding") return applyBuildBuildingCommand(game, selection, command.buildingId, mapSize);
 
   if (command.type === "GatherResources") {
     const nodeId = command.nodeId ?? command.targetNodeId;
@@ -637,6 +763,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       const unit = selection.units.find((candidate) => candidate.id === assignment.unitId);
       unit.resource = null;
       unit.resourceTask = null;
+      unit.constructionTask = null;
       unit.attackTargetId = null;
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
@@ -688,6 +815,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.target = null;
       unit.resource = null;
       unit.resourceTask = null;
+      unit.constructionTask = null;
       unit.attackTargetId = null;
       unit.attackApproach = null;
       unit.attackStartedTick = null;
@@ -726,6 +854,7 @@ export function createLegacySimulation(game, {
     systems: [
       () => {
         game.update(stepSeconds);
+        processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
         syncLegacyUnitStates(game);
         processPrototypeAttacks(game, simulation.tick);
@@ -781,6 +910,15 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       ...(Object.hasOwn(entity, "resourceTask") ? {
         resourceTask: entity.resourceTask ? { ...entity.resourceTask } : null
       } : {}),
+      ...(Object.hasOwn(entity, "constructionTask") ? {
+        constructionTask: entity.constructionTask ? { ...entity.constructionTask } : null
+      } : {}),
+      ...(Object.hasOwn(entity, "construction") ? {
+        construction: entity.construction ? { ...entity.construction } : null
+      } : {}),
+      ...(Array.isArray(entity.productionQueue) ? {
+        productionQueue: entity.productionQueue.map((item) => ({ ...item, cost: { ...(item.cost ?? {}) } }))
+      } : {}),
       ...(Object.hasOwn(entity, "path") ? {
         path: entity.path ? entity.path.map((point) => ({ ...point })) : null,
         pathIndex: entity.pathIndex ?? 0
@@ -829,6 +967,7 @@ export function createLegacySimulationSnapshot(game, tick, { tickRate = 20, mapS
       id: node.id, type: node.type, x: node.x, y: node.y, amount: node.amount
     })),
     nextEntityId: game.nextId,
+    nextProductionItemId: game.nextProductionItemId ?? 1,
     populationLimit: game.populationLimit,
     aiTimer: game.aiTimer,
     aiPhase: game.aiPhase

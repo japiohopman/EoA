@@ -325,12 +325,17 @@ test("group attack assigns different approach positions around a shared target",
   game.units.find(unit=>unit.id===6).attackApproach);
 });
 
-test("training spawn search rejects occupied unit positions",()=>{
+test("queued Villagers spawn at distinct positions after sequential production time",()=>{
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
- const first=game.train("villager");
- const second=game.train("villager");
- const third=game.train("villager");
- const positions=[first,second,third].map(unit=>`${unit.x.toFixed(2)},${unit.y.toFixed(2)}`);
+ const startingCount=game.units.length;
+ assert.ok(game.train("villager"));
+ assert.ok(game.train("villager"));
+ assert.ok(game.train("villager"));
+ assert.equal(game.units.length,startingCount);
+ game.update(51);
+ const produced=game.units.filter(unit=>unit.type==="villager"&&unit.team==="player").slice(-3);
+ const positions=produced.map(unit=>`${unit.x.toFixed(2)},${unit.y.toFixed(2)}`);
+ assert.equal(produced.length,3);
  assert.equal(new Set(positions).size,3);
 });
 

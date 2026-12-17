@@ -2,24 +2,35 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
 
-test("training a villager spends food and creates a player unit", () => {
-  const game = new SimGame();
-  const unit = game.train("villager");
-  assert.equal(unit.team, "player");
-  assert.equal(unit.type, "villager");
+test("training a Villager deducts 50 Food and spawns after the 17-second EoA queue time", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const startingCount = game.units.length;
+  const item = game.train("villager");
+  assert.equal(item.unitType, "villager");
   assert.equal(game.resources.food, 250);
+  assert.equal(game.units.length, startingCount);
+  game.update(16.95);
+  assert.equal(game.units.length, startingCount);
+  game.update(0.05);
+  const unit = game.units.find((candidate) => candidate.id >= 20);
+  assert.equal(unit.type, "villager");
+  assert.equal(unit.maxHp, 25);
 });
 
-test("training is blocked when food is insufficient", () => {
-  const game = new SimGame();
+test("training is blocked when Food is insufficient and unapproved unit types are unavailable", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   game.resources.food = 20;
+  assert.equal(game.train("villager"), null);
+  game.resources.food = 300;
   assert.equal(game.train("spearman"), null);
 });
 
-test("building a house spends wood", () => {
-  const game = new SimGame();
+test("placing a House deducts its prototype Wood cost and creates an unfinished site", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   const house = game.buildHouse(13, 13);
   assert.equal(house.type, "house");
+  assert.ok(house.construction);
+  assert.equal(house.construction.progressSeconds, 0);
   assert.equal(game.resources.wood, 175);
 });
 
@@ -54,11 +65,13 @@ test("unit facing follows its actual movement after a direction change", () => {
   assert.ok(unit.facing.y > 0);
 });
 
-test("a house increases population capacity", () => {
-  const game = new SimGame();
+test("an unfinished House does not add population capacity; a completed House does", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   const initialCap = game.populationCap();
   const house = game.buildHouse(13, 13);
-  assert.ok(house);
+  assert.ok(house?.construction);
+  assert.equal(game.populationCap(), initialCap);
+  house.construction = null;
   assert.equal(game.populationCap(), initialCap + 5);
 });
 
@@ -74,11 +87,12 @@ test("the legacy SimGame update never adds resources directly from a Villager ta
   assert.equal(game.resources.food, foodBefore);
 });
 
-test("Mining Camp prototype placement spends its temporary wood cost", () => {
+test("Mining Camp placement spends the prototype Wood cost but remains unfinished", () => {
   const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   const woodBefore = game.resources.wood;
   const camp = game.buildMiningCamp(15, 15);
   assert.equal(camp.type, "mining-camp");
+  assert.ok(camp.construction);
   assert.equal(game.resources.wood, woodBefore - 50);
 });
 
@@ -106,11 +120,15 @@ test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
   assert.equal(game.status,"playing");
 });
 
-test("recruiting units does not place multiple units on the same spawn cell",()=>{
-  const game=new SimGame();
-  const first=game.train("villager");
-  const second=game.train("villager");
-  assert.ok(first&&second);
-  assert.notDeepEqual({x:first.x,y:first.y},{x:second.x,y:second.y});
-  assert.ok(Math.hypot(first.x-second.x,first.y-second.y)>=0.7);
+test("queued Villagers do not spawn on the same cell",()=>{
+  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+  const startingCount=game.units.length;
+  assert.ok(game.train("villager"));
+  assert.ok(game.train("villager"));
+  assert.equal(game.units.length,startingCount);
+  game.update(34);
+  const produced=game.units.filter(unit=>unit.type==="villager"&&unit.team==="player").slice(-2);
+  assert.equal(produced.length,2);
+  assert.notDeepEqual({x:produced[0].x,y:produced[0].y},{x:produced[1].x,y:produced[1].y});
+  assert.ok(Math.hypot(produced[0].x-produced[1].x,produced[0].y-produced[1].y)>=0.7);
 });

@@ -388,6 +388,25 @@ body { min-width: 760px; min-height: 520px; }
   white-space: nowrap;
 }
 
+.entity-progress-track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin: 4px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #2b2118;
+}
+
+.entity-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #d7b86d;
+  transition: width 80ms linear;
+}
+
 .entity-health {
   display: flex;
   align-items: center;
