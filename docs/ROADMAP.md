@@ -73,7 +73,7 @@ The current game tests establish that the prototype can train units, spend resou
 
 At the original 2026-11-28 inventory point, the browser shell still wrapped the legacy `SimGame` prototype, with immediate building placement and direct resource assignment. That is historical baseline context, not the current implementation state. The updated 2026-12-17 implementation status is recorded in section 11 below.
 
-The ten tests were inspected but were **not executed** during this repository review.
+At the original 2026-11-28 inventory point, the ten tests were inspected but were **not executed**; later automated CI results are summarized in section 11.
 
 ### Research folders
 
@@ -228,7 +228,7 @@ Exit criteria:
 - clean-room code/data/asset policy approved;
 - README, contributor workflow, project docs and source-of-truth locations established.
 
-Do not begin gameplay implementation before M0 is reviewed.
+Do not promote prototype content into final 0.1 gameplay rules before M0 is reviewed. Game-jam experiments may proceed with explicitly provisional values, but must not silently close the M0 decisions.
 
 ### Research lane — DRS and DAT
 
@@ -258,7 +258,7 @@ First visible vertical slice:
 - simulation moves it through deterministic pathfinding;
 - renderer updates without owning simulation state.
 
-This proves the architecture end-to-end before adding the economy and combat.
+This describes the intended dependency order for the first select/move slice; implementation has since moved ahead with prototype economy and combat slices while the full 0.1 scope remains open.
 
 ### M2 — Economy and construction loop
 
