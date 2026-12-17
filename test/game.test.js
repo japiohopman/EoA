@@ -120,11 +120,15 @@ test("sandbox mode keeps enemy AI and ambient combat disabled",()=>{
   assert.equal(game.status,"playing");
 });
 
-test("recruiting units does not place multiple units on the same spawn cell",()=>{
-  const game=new SimGame();
-  const first=game.train("villager");
-  const second=game.train("villager");
-  assert.ok(first&&second);
-  assert.notDeepEqual({x:first.x,y:first.y},{x:second.x,y:second.y});
-  assert.ok(Math.hypot(first.x-second.x,first.y-second.y)>=0.7);
+test("queued Villagers do not spawn on the same cell",()=>{
+  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
+  const startingCount=game.units.length;
+  assert.ok(game.train("villager"));
+  assert.ok(game.train("villager"));
+  assert.equal(game.units.length,startingCount);
+  game.update(34);
+  const produced=game.units.filter(unit=>unit.type==="villager"&&unit.team==="player").slice(-2);
+  assert.equal(produced.length,2);
+  assert.notDeepEqual({x:produced[0].x,y:produced[0].y},{x:produced[1].x,y:produced[1].y});
+  assert.ok(Math.hypot(produced[0].x-produced[1].x,produced[0].y-produced[1].y)>=0.7);
 });
