@@ -40,7 +40,12 @@ const UNIT_ROOT = "./public/assets/x180p_unit_hero/";
 const MAP_SIZE = 64;
 const DEFAULT_GAMEPLAY_ZOOM = 1.15;
 const START_CAMERA = Object.freeze({ x: 10, y: 10 });
-const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: MAP_SIZE });
+const simulation = createLegacySimulation(game, {
+  tickRate: 20,
+  mapSize: MAP_SIZE,
+  opponentAiEnabled: true,
+  aiDecisionIntervalTicks: 20
+});
 const pendingMoveAcknowledgements = new Map();
 const pendingGatherAcknowledgements = new Map();
 const tickAccumulator = createFixedTickAccumulator(() => {
@@ -65,6 +70,20 @@ const tickAccumulator = createFixedTickAccumulator(() => {
       addEvent(`Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
     }
   }
+  if (game.status !== state.matchStatus) {
+    state.matchStatus = game.status;
+    if (game.status !== "playing") {
+      const matchResult = document.querySelector("#match-result");
+      if (matchResult) {
+        matchResult.dataset.outcome = game.status;
+        matchResult.hidden = false;
+        matchResult.querySelector("strong").textContent = game.status === "victory" ? "VICTORY" : "DEFEAT";
+        matchResult.querySelector("span").textContent = game.status === "victory"
+          ? "Enemy Town Center destroyed"
+          : "Your Town Center was destroyed";
+      }
+    }
+  }
 }, { tickRate: simulation.tickRate, maxFrameDeltaMs: 250, maxTicksPerFrame: 5 });
 const cornerMap = createDemoCornerMap(MAP_SIZE);
 const camera = { ...START_CAMERA };
@@ -87,6 +106,7 @@ const state = {
   lastTime: performance.now(),
   lastSelectionKey: "",
   imageCache: new Map(),
+  matchStatus: game.status,
 };
 
 let feedbackTimer = null;
