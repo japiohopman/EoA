@@ -1285,6 +1285,11 @@ document.querySelector("#restart-match")?.addEventListener("click", () => {
   window.location.reload();
 });
 
+document.querySelector("#dismiss-game-help")?.addEventListener("click", () => {
+  const help = document.querySelector("#game-help");
+  if (help) help.hidden = true;
+});
+
 resize();
 loadTerrain();
 loadSoundManifest();
