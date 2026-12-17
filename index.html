@@ -54,6 +54,20 @@
 
       <main id="world-viewport" aria-label="Speelwereld">
         <canvas id="game" aria-label="Isometrische speelwereld"></canvas>
+        <aside id="game-help" aria-label="Quick match controls">
+          <div class="game-help-heading">
+            <strong>YOUR OBJECTIVE</strong>
+            <button id="dismiss-game-help" type="button" aria-label="Close controls">×</button>
+          </div>
+          <p class="game-help-goal">Destroy the enemy Town Center.</p>
+          <ul>
+            <li><b>Move:</b> select units, then right-click the ground.</li>
+            <li><b>Gather:</b> select a Villager, then click a resource.</li>
+            <li><b>Build:</b> select a Villager, choose a building, then click a tile.</li>
+            <li><b>Attack:</b> select Bow/Sword, choose Attack, then click an enemy.</li>
+            <li><b>Train:</b> select your Town Center and choose Train Villager.</li>
+          </ul>
+        </aside>
         <div id="hover-info" role="status" aria-live="polite"></div>
         <div id="command-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
         <div id="match-result" role="status" aria-live="assertive" hidden>
