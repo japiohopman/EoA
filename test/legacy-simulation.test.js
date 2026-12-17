@@ -508,3 +508,56 @@ test("a player combat unit can destroy the enemy Town Center and win the prototy
   assert.equal(game.buildings.some((building) => building.id === target.id), false);
   assert.equal(game.status, "victory");
 });
+
+
+test("fixed-tick opponent AI attacks player units and can trigger defeat", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const enemySword = game.units.find((unit) => unit.team === "enemy" && unit.prototypeVisualFamily === "Sword");
+  const playerVillager = game.units.find((unit) => unit.team === "player" && unit.type === "villager");
+  enemySword.x = 7;
+  enemySword.y = 8;
+  playerVillager.x = 8;
+  playerVillager.y = 8;
+  playerVillager.hp = 10;
+  playerVillager.maxHp = 10;
+  game.units = [enemySword, playerVillager];
+  game.buildings = [
+    { id: 10, type: "town-center", x: 8, y: 9, hp: 12, maxHp: 12, team: "player" },
+    { id: 11, type: "town-center", x: 50, y: 50, hp: 400, maxHp: 400, team: "enemy" }
+  ];
+  game.resourceNodes = [];
+
+  const simulation = createLegacySimulation(game, {
+    tickRate: 20,
+    mapSize: 64,
+    opponentAiEnabled: true,
+    aiDecisionIntervalTicks: 1
+  });
+  let sawEnemyAttack = false;
+  for (let tick = 0; tick < 200 && game.status === "playing"; tick += 1) {
+    simulation.step();
+    sawEnemyAttack ||= enemySword.activity === "Attacking";
+  }
+
+  assert.equal(sawEnemyAttack, true);
+  assert.equal(playerVillager.lifeState, "Dying");
+  assert.equal(game.buildings.some((building) => building.id === 10), false);
+  assert.equal(game.status, "defeat");
+});
+
+test("opponent AI makes deterministic decisions on fixed ticks", () => {
+  const makeSimulation = () => {
+    const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+    return { game, simulation: createLegacySimulation(game, {
+      tickRate: 20, mapSize: 64, opponentAiEnabled: true, aiDecisionIntervalTicks: 20
+    }) };
+  };
+  const first = makeSimulation();
+  const second = makeSimulation();
+  for (let tick = 0; tick < 160; tick += 1) {
+    first.simulation.step();
+    second.simulation.step();
+  }
+
+  assert.equal(first.simulation.getStateHash(), second.simulation.getStateHash());
+});
