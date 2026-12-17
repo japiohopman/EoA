@@ -9,8 +9,8 @@ export class SimGame {
     this.resources = { food: 300, wood: 200, gold: 100, stone: 100 };
     this.enemyResources = { food: 300, wood: 200, gold: 100, stone: 100 };
     this.units = [
-      { id: 1, type: "villager", x: 8, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
-      { id: 2, type: "villager", x: 9, y: 8, hp: 30, maxHp: 30, team: "player", target: null, resource: null },
+      { id: 1, type: "villager", x: 8, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+      { id: 2, type: "villager", x: 9, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
       { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
       { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 },
       { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
