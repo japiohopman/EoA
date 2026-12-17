@@ -346,8 +346,10 @@ function drawUnit(unit) {
       state.unitFacing.set(unit.id, getIsometricFacingSuffix(unit.facing.x, unit.facing.y));
     } else if (moving && unit.target) {
       state.unitFacing.set(unit.id, getIsometricFacingSuffix(unit.target.x - unit.x, unit.target.y - unit.y));
-    } else if (unit.attackTargetId) {
-      const target = game.units.find((candidate) => candidate.id === unit.attackTargetId);
+    } else if (unit.attackTargetId || unit.attackTargetBuildingId) {
+      const target = unit.attackTargetBuildingId
+        ? game.buildings.find((candidate) => candidate.id === unit.attackTargetBuildingId)
+        : game.units.find((candidate) => candidate.id === unit.attackTargetId);
       if (target) state.unitFacing.set(unit.id, getIsometricFacingSuffix(target.x - unit.x, target.y - unit.y));
     }
 
@@ -1011,12 +1013,23 @@ function handleWorldClick(event) {
 
   if (state.attackMode && event.button === 0) {
     let target = null;
-    let targetDistance = 1.8;
+    let targetType = null;
+    let targetDistance = 2.8;
     for (const candidate of game.units) {
       if (candidate.team === "player" || candidate.hp <= 0 || candidate.lifeState === "Dying") continue;
       const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
       if (distance < targetDistance) {
         target = candidate;
+        targetType = "unit";
+        targetDistance = distance;
+      }
+    }
+    for (const candidate of game.buildings) {
+      if (candidate.team === "player" || candidate.hp <= 0 || candidate.construction) continue;
+      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
+      if (distance < targetDistance) {
+        target = candidate;
+        targetType = "building";
         targetDistance = distance;
       }
     }
@@ -1025,7 +1038,10 @@ function handleWorldClick(event) {
     );
     state.attackMode = false;
     if (target && unitIds.length) {
-      dispatchPlayerCommand("AttackUnits", { unitIds, targetId: target.id });
+      dispatchPlayerCommand(targetType === "building" ? "AttackBuildings" : "AttackUnits", {
+        unitIds,
+        targetId: target.id
+      });
     }
     return;
   }
