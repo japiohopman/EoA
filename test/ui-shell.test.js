@@ -15,6 +15,7 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
   assert.match(html, /id="minimap"/);
   assert.match(html, /id="command-feedback"[^>]*role="status"/);
   assert.match(html, /id="match-result"[^>]*role="status"[^>]*aria-live="assertive"[^>]*hidden/);
+  assert.match(html, /id="restart-match"[^>]*type="button"/);
 
   for (const obsolete of [
     "INTERACTION",
@@ -117,4 +118,11 @@ test("the browser game enables fixed-tick opponent combat and renders a persiste
   assert.match(main, /matchResult\.dataset\.outcome = game\.status/);
   assert.match(css, /#match-result\[hidden\]\s*\{\s*display:\s*none;/);
   assert.match(css, /\.match-result-card/);
+});
+
+
+test("the match result screen can restart a fresh browser session", () => {
+  assert.match(main, /querySelector\("#restart-match"\)[\s\S]*?window\.location\.reload\(\)/);
+  assert.match(css, /\.match-result-card button\s*\{/);
+  assert.match(css, /\.match-result-card button:focus-visible\s*\{/);
 });
