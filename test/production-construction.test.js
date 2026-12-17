@@ -167,7 +167,7 @@ test("Stop pauses construction without losing site progress; builders can resume
 
 test("an unfinished Mining Camp does not unlock Gold or Stone mining", () => {
   const game = makeGame();
-  const camp = game.placeBuilding("mining-camp", 25, 25);
+  const camp = game.placeBuilding("mining-camp", 24, 25);
   assert.ok(camp.construction);
   const result = applyLegacyPlayerCommand(game, {
     playerId: 1,
