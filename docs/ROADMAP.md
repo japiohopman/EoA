@@ -1,6 +1,6 @@
 # EoA — Project Roadmap and 0.1 Plan
 
-> Status: planning baseline started 2026-11-28; implementation status reconciled 2026-12-16  
+> Status: planning baseline started 2026-11-28; implementation status reconciled 2026-12-17  
 > Scope: repository inventory, first-pass product direction, issue map and release gates  
 > This document is a planning and status record. M0 is partially complete; open rules, provenance and licensing decisions remain gates for production use, not a reason to duplicate or silently bypass the approved architecture.
 
@@ -71,9 +71,9 @@ At the time of this inventory:
 
 The current game tests establish that the prototype can train units, spend resources, create buildings, move a unit, gather a nearby resource and detect Town Center victory. They do not prove full RTS-quality behavior.
 
-The live browser shell has a fixed-tick command adapter and a compact contextual HUD, but it still wraps the legacy `SimGame` prototype. Building placement can create buildings immediately, and resource assignment still uses the legacy direct `assignResource()` path rather than the approved carry/return/deposit economy. The browser practice combat path uses test-only Bow/Sword profiles and must not be treated as approved 0.1 balance or roster. The deterministic command and simulation foundations exist, but the complete economy, construction, queues, combat, AI and visibility systems remain open in their respective issues.
+At the original 2026-11-28 inventory point, the browser shell still wrapped the legacy `SimGame` prototype, with immediate building placement and direct resource assignment. That is historical baseline context, not the current implementation state. The updated 2026-12-17 implementation status is recorded in section 11 below.
 
-The ten tests were inspected but were **not executed** during this repository review.
+At the original 2026-11-28 inventory point, the ten tests were inspected but were **not executed**; later automated CI results are summarized in section 11.
 
 ### Research folders
 
@@ -228,7 +228,7 @@ Exit criteria:
 - clean-room code/data/asset policy approved;
 - README, contributor workflow, project docs and source-of-truth locations established.
 
-Do not begin gameplay implementation before M0 is reviewed.
+Do not promote prototype content into final 0.1 gameplay rules before M0 is reviewed. Game-jam experiments may proceed with explicitly provisional values, but must not silently close the M0 decisions.
 
 ### Research lane — DRS and DAT
 
@@ -258,7 +258,7 @@ First visible vertical slice:
 - simulation moves it through deterministic pathfinding;
 - renderer updates without owning simulation state.
 
-This proves the architecture end-to-end before adding the economy and combat.
+This describes the intended dependency order for the first select/move slice; implementation has since moved ahead with prototype economy and combat slices while the full 0.1 scope remains open.
 
 ### M2 — Economy and construction loop
 
@@ -391,26 +391,41 @@ Issue prefixes currently provide milestone grouping: `[M0]` through `[M5]` and `
 
 The connected GitHub actions used for this planning run can create issues and apply existing labels, but do not expose create-label or create-milestone operations. No GitHub milestones or labels have therefore been created in this pass. The issue titles carry milestone prefixes until repository administration can create matching GitHub milestones/labels.
 
-## 11. Current planning status — reconciled 2026-12-16
+## 11. Current planning status — reconciled 2026-12-17
 
-- The issue tracker remains the implementation source of truth. There are 26 open issues and one open PR at this reconciliation point; avoid creating parallel issues for work already owned by #1–#26 and #36.
-- PR #39 is merged. It delivered the compact contextual HUD, the 5×3 square action palette, the selection panel states, hover labels and direct world-target resource clicks. Issue #38 is closed. The PR's browser acceptance items (empty/one/multiple selection, building state, hover, minimap and action sizing) were not all checked off in its description, so manual visual verification is still required.
-- The latest documented PR #39 CI run passed 111/111 Node tests and all four CodeRabbit inline threads were resolved. Keep the browser review separate from automated test success.
-- PR #37 contains Decision 0001 and the historical unit-stat review. Its original branch was 35 commits behind and is being rebuilt directly on the current main tree so the documentation does not reintroduce pre-PR #39 HUD descriptions.
-- Issue #1 remains open. Approved decisions: all four resources (Food, Wood, Gold and Stone) are active in 0.1; offline one-human-versus-one-AI play on one fixed authored scenario; Villager targets of 25 HP, attack 3 and 17-second Town Center training; the six starting/world rules; and all five economy round-3 collection, Mining Camp, drop-off and carrying principles. The edition-neutral eoa-0.1 profile, exact roster, first civilization theme, complete 0.1 feature list, victory rule and remaining numeric values are not all approved.
-- The Britons are the recommended first visual/content pilot because the available Bow art gives a practical theme for the first content pass. This is a recommendation only: do not add civilization-specific bonuses, unique technologies, selection UI or locked-in unit definitions until Jaap approves the actual 0.1 roster and civilization scope in Issue #1.
-- Issues #2 and #6 remain open provenance/licensing gates. The 4,088-file sound library is present under `public/assets/sounds/`; the owner describes the sounds as ElevenLabs-generated from prompts, but the service terms and per-asset provenance still need a recorded release audit. Do not treat folder names as source proof.
-- Issue #5's architecture direction is accepted; this does not mean all simulation systems have migrated out of the legacy prototype.
-- Issue #8 remains open. Unit/building/resource/player data is still not implemented through the complete validated content-definition interface. The approved direction is canonical JSON with schema validation, stable IDs and runtime state separate from immutable definitions; spreadsheet software may be used for authoring/balance review but is not a second runtime source of truth.
-- Issue #12 remains open. Canvas 2D is the current browser renderer, not a final renderer selection. The Vite/TypeScript/PixiJS/WebGL decision still requires a measured technical spike.
-- Issue #19 remains open. Selection, move commands, drag-box behavior and the screen-space hit test are present, but the full pathfinding-backed deterministic Villager slice and command-only work orders are not complete.
-- Issue #26 remains open for expanded contextual move/gather/build/attack/stop commands and production panels integrated into the PR #39 HUD. It must not recreate permanent labels, logs or a parallel layout.
-- Issue #36 remains open for the sprite manifest/catalog, anchor and frame validation, asset bundles, safe unloading and measured scale tests. The current `src/unit-sprites.js` still hard-codes clip grids and family mappings.
-- The repository currently has 32 SVG files across `public/assets/UI/` and `public/assets/icons/`. Use SVG for interface/action/cursor symbols; keep animated units and world art in sprite sheets; keep authoritative game statistics in versioned JSON. A few similarly purposed UI icons live in both legacy and newer folders and need cataloging before cleanup.
-- Voice feedback now uses decoded Web Audio buffers rather than deferred HTMLAudioElement playback. The first gesture resumes the AudioContext; selection, accepted Move and accepted Gather events use a local manifest, cooldowns and a single non-overlapping voice channel. Manual browser playback remains unverified; dedicated voice sets and per-asset provenance remain open under Issues #6 and #26. Audio is presentation-only.
-- The current resource/status image is committed at `public/assets/ui/resorce-ui.webp` (the existing filename spelling is retained). It is a UI atlas, not the authoritative resource data model.
-- Issue #15 now has a first fixed-tick prototype slice for `GatherResources`, Villager carrying, return and Town Center deposit; its complete acceptance criteria (drop-off edge cases, retasking/no-loss, node depletion, simultaneous workers, balance and mining-camp integration) remain open. Issues #13–#14 still own robust tile placement and builder-driven construction; #16–#18 own population, production and combat; #20–#21 own visibility and fair AI; #22–#23 own save/load and full 0.1 acceptance. Research issues #3–#4 and post-0.1 multiplayer #24 remain separate.
-- The 0.1 release issue #23 is not a bucket for unrelated polish: it is the end-to-end human-versus-AI acceptance gate after the underlying systems and rules have been completed.
+- GitHub Issues remain the implementation queue and product-decision record. Do not create parallel issues for work already owned by #1–#26 and #36. The game-jam path below is a temporary delivery focus, not approval of every proposed 0.1 feature.
+- PR #37 is merged; it records Decision 0001 and the historical unit-stat review. PR #41 added the fixed-tick resource carry/return/deposit loop. PR #42 added time-based Villager production queues and worker-driven construction.
+- PR #43 added fixed-tick attacks on completed enemy buildings and connected Town Center destruction to the existing victory condition. PR #44 added a deterministic, combat-only opponent prototype and the VICTORY/DEFEAT overlay. PR #45 added PLAY AGAIN. All three PRs passed the repository's syntax and Node test checks before merge.
+- The latest automated checks cover syntax and the full Node test suite. They do not prove that the browser feels right or that the full match is balanced; a manual start-to-finish browser playthrough is still required.
+- Issue #1 remains open. Approved decisions include the four active resources, offline one-human-versus-one-AI match format, selected Villager baseline values, starting/world rules and economy round-3 gathering/drop-off/carry principles. The exact final roster, rules profile, scenario, numeric balance and full 0.1 scope remain unresolved.
+- Issues #2 and #6 remain open provenance/licensing gates. Do not treat possession of local game files, noncommercial intent or a reverse-engineering result as permission to redistribute proprietary content. The AoE Mobile website can inform visual research; third-party assets still need explicit compatible rights before inclusion.
+- Issue #5's architecture direction is accepted, but the live browser still uses the legacy `SimGame` adapter in parts of the runtime. Fixed-tick commands/systems are an incremental migration, not a fully separated engine.
+- Issue #8 remains open. PR #42 introduced the first production/construction definition slice; the complete validated content schema and all final unit/building/resource definitions are not finished.
+- Issue #12 remains open. Canvas 2D is still the browser renderer. The Vite/TypeScript/PixiJS/WebGL decision still requires a measured technical spike; do not migrate frameworks just to satisfy an abstract roadmap item before the game-jam slice is playable.
+- Issue #13 remains open for tile-aware building footprints and terrain/occupancy validation. Construction itself now creates unfinished sites and advances through Villager work in PR #42.
+- Issue #14 is partially implemented by PR #42: build orders, multiple workers and progress are present. Final construction tuning, complete lifecycle handling and robust placement remain.
+- Issue #15 is partially implemented by PR #41: gather, carry, return, deposit, node depletion and the Mining Camp prerequisite are present. Full balance, edge cases and AI economy integration remain.
+- Issue #16 remains open for complete population rules/lifecycle, though production queues already reserve population and completed Houses add capacity in the current prototype.
+- Issue #17 is partially implemented by PR #42: the Town Center Villager queue, timed progress, capacity and cancellation are present. The final approved Barracks roster/options and full UI behavior remain open.
+- Issue #18 is partially implemented by PR #43–#44: Bow/Sword prototype units have target-based, fixed-tick attacks against enemy units and completed buildings, with cooldowns and death/destruction. Final combat profiles, roster, building combat rules and balance are not approved.
+- Issue #19 remains open for the complete first controllable Villager slice and its browser acceptance checks. Basic selection, drag selection, movement and deterministic pathfinding are present, but implementation and manual validation still need reconciliation against every acceptance criterion.
+- Issue #20 remains open. There is no complete per-player Fog of War or hidden-information policy.
+- Issue #21 is partially implemented by PR #44 only as a **combat opponent**: existing enemy Bow/Sword units choose and attack a target on fixed ticks, using the same attack pipeline. It does not gather, construct, produce, defend strategically or use fog-limited observations. Do not call it fair-economy AI yet.
+- Issue #26 is partially implemented: the compact HUD, contextual build/gather/attack/stop paths, production/construction progress and result/replay UI exist. Full contextual panels, robust interaction states, keyboard behavior and browser validation remain open.
+- Issue #36 remains open for a validated sprite catalog/manifest, anchor and frame validation, asset bundles, safe unloading and measured scale tests. The current `src/unit-sprites.js` still hard-codes clip grids and family mappings.
+- The repository contains 32 SVG files and approximately 4,088 sound files. Manual browser speaker checks and per-asset provenance/terms review remain outstanding. Audio remains presentation-only.
+- Issues #22–#23 still own save/load and full 0.1 end-to-end acceptance. Those are not required to claim that the current game-jam prototype has a first win/loss loop, but are still part of the wider 0.1 roadmap.
+
+### Game-jam delivery focus
+
+The fastest useful target is one short, replayable local match, not the complete long-term 0.1 RTS. The current prototype now has resource gathering, timed construction, Villager production, player attacks on enemy buildings, a basic enemy combat response, Town Center win/loss and replay. Remaining game-jam priorities are:
+
+1. Run and manually verify a complete browser match from the actual local build, including resource gathering, building, training, combat, defeat and replay.
+2. Tune the starting layout, distances, starting resources and combat pacing so the first match is understandable and winnable without making the opponent passive or unfair.
+3. Add a compact on-screen control/objective hint and a clear first-time goal; avoid expanding the feature list before the match loop works.
+4. Keep the opponent's economy and full fog-of-war intelligence explicitly out of this quick prototype unless playtesting shows they are essential.
+
+This game-jam focus does not finalize the 0.1 roster, balance, asset rights or release scope. Keep proprietary AoE Mobile/AoE assets out of the shipped build unless the applicable rights are confirmed; use them as visual references only.
 
 ## Formation implementation note
 
