@@ -49,4 +49,5 @@ This directory contains the durable project notes. GitHub Issues remain the impl
 
 - [Prototype formation movement](FORMATIONS-PROTOTYPE.md) — Line/Marching formation behavior, independent Villager movement and practice-only metadata.
 - [Navigation prototype](NAVIGATION-PROTOTYPE.md) — deterministic A* path planning, terrain/occupancy assumptions and known limitations.
+- [Timed production and construction prototype](PRODUCTION-CONSTRUCTION-PROTOTYPE.md) — fixed-tick Villager training queues, construction sites, costs and provisional tuning.
 - [UI and terrain prototype](UI-TERRAIN-PROTOTYPE.md) — browser controls, practice combat and compact HUD behavior.
