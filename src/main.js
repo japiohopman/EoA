@@ -604,6 +604,16 @@ function entityRole(entity) {
   return "";
 }
 
+function entityProgressPercent(entity) {
+  if (entity.construction) {
+    return Math.max(0, Math.min(100,
+      100 * entity.construction.progressSeconds / entity.construction.workRequiredSeconds));
+  }
+  const item = entity.productionQueue?.[0];
+  if (item) return Math.max(0, Math.min(100, 100 * item.progressSeconds / item.durationSeconds));
+  return null;
+}
+
 function entityIcon(entity) {
   if (entity.type === "villager") return "./public/assets/icons/units/villager.svg";
   const family = getPrototypeVisualFamily(entity);
@@ -761,6 +771,16 @@ function renderInteractionPanel() {
     roleText.textContent = role;
     details.append(roleText);
   }
+  const initialProgress = entityProgressPercent(entity);
+  if (initialProgress !== null) {
+    const progressTrack = document.createElement("span");
+    progressTrack.className = "entity-progress-track";
+    const progressFill = document.createElement("span");
+    progressFill.className = "entity-progress-fill";
+    progressFill.style.width = `${initialProgress}%`;
+    progressTrack.append(progressFill);
+    details.append(progressTrack);
+  }
 
   const health = document.createElement("div");
   health.className = "entity-health";
@@ -861,6 +881,23 @@ function updateSelectionStatus() {
   if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * entity.hp / entity.maxHp))}%`;
   const role = document.querySelector("#selection-panel .entity-role");
   if (role) role.textContent = entityRole(entity);
+  const progress = entityProgressPercent(entity);
+  let progressTrack = document.querySelector("#selection-panel .entity-progress-track");
+  if (progress === null) {
+    progressTrack?.remove();
+  } else {
+    if (!progressTrack) {
+      progressTrack = document.createElement("span");
+      progressTrack.className = "entity-progress-track";
+      const health = document.querySelector("#selection-panel .entity-health");
+      if (health) health.before(progressTrack);
+      const progressFill = document.createElement("span");
+      progressFill.className = "entity-progress-fill";
+      progressTrack.append(progressFill);
+    }
+    const progressFill = progressTrack.querySelector(".entity-progress-fill");
+    if (progressFill) progressFill.style.width = `${progress}%`;
+  }
   const cancelTraining = [...document.querySelectorAll(".action-slot")]
     .find((button) => button.getAttribute("aria-label") === "Cancel Training");
   if (cancelTraining) cancelTraining.disabled = !(entity.productionQueue?.length);
