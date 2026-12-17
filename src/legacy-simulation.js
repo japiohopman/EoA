@@ -15,6 +15,7 @@ export function syncLegacyUnitStates(game) {
       unit.order = null;
       unit.target = null;
       unit.resource = null;
+      unit.constructionTask = null;
       continue;
     }
 
