@@ -14,6 +14,7 @@ test("HUD contains only the contextual action, selection and minimap surfaces", 
   assert.match(html, /id="selection-panel"/);
   assert.match(html, /id="minimap"/);
   assert.match(html, /id="command-feedback"[^>]*role="status"/);
+  assert.match(html, /id="match-result"[^>]*role="status"[^>]*aria-live="assertive"[^>]*hidden/);
 
   for (const obsolete of [
     "INTERACTION",
@@ -106,4 +107,14 @@ test("voice feedback uses Web Audio and accepted fixed-tick commands", () => {
   assert.match(main, /soundController\.play\("villager\.gather\.accepted"\)/);
   assert.match(main, /soundController\.unlock\(\)/);
   assert.match(main, /await soundController\.configure\(await response\.json\(\)\)/);
+});
+
+
+test("the browser game enables fixed-tick opponent combat and renders a persistent win/loss result", () => {
+  assert.match(main, /opponentAiEnabled:\s*true/);
+  assert.match(main, /aiDecisionIntervalTicks:\s*20/);
+  assert.match(main, /state\.matchStatus = game\.status/);
+  assert.match(main, /matchResult\.dataset\.outcome = game\.status/);
+  assert.match(css, /#match-result\[hidden\]\s*\{\s*display:\s*none;/);
+  assert.match(css, /\.match-result-card/);
 });
