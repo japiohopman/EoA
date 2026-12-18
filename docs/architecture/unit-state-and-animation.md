@@ -39,7 +39,7 @@ The implemented lifecycle transition table lives in `src/core/model/state-machin
 | `Dying` | Hit points reached zero; normal activity and orders stop |
 | `Dead` | The unit is no longer an active gameplay actor; any remaining corpse/cleanup behavior is separately defined |
 
-Separating life state from activity avoids creating combinations such as `Dead-Idle` or `Dead-Moving`. When a unit enters `Dying`, its active order is cancelled or cleared and its activity no longer drives gameplay.
+Separating life state from activity avoids creating combinations such as `Dead-Idle` or `Dead-Moving`. When a unit enters `Dying`, the lifecycle transition atomically normalizes activity to `Idle`; the simulation then clears the unit order and work/attack references so no task continues.
 
 For the first playable Villager slice, implement only the activity transitions needed for selection and movement:
 
