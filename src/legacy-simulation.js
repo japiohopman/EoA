@@ -227,7 +227,7 @@ function applyAttackCommand(game, envelope) {
     return { accepted: false, reason: "Attack target ID must be a positive integer." };
   }
   const target = game.units.find((unit) =>
-    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && unit.lifeState !== "Dying"
+    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && isUnitAlive(unit)
   );
   if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
   return applyAttackOrder(game, envelope, target, "unit");
@@ -327,7 +327,7 @@ export function processPrototypeAttacks(game, tick) {
       )
       : game.units.find((candidate) =>
         candidate.id === unit.attackTargetId && candidate.team !== unit.team
-        && candidate.hp > 0 && candidate.lifeState !== "Dying"
+        && candidate.hp > 0 && isUnitAlive(candidate)
       );
     const profile = getPrototypeAttackProfile(unit);
     if (!target || !profile) {
@@ -984,7 +984,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.pathIndex = 0;
       unit.order = null;
       setUnitActivity(unit, "Idle");
-      }
+    }
     return { accepted: true };
   }
 
