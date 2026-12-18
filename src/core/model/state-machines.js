@@ -64,7 +64,20 @@ function transitionState(subject, property, nextState, transitionTable, initialS
  * New legacy units without a lifecycle field are treated as Alive.
  */
 export function transitionUnitLifeState(unit, nextState) {
-  return transitionState(unit, "lifeState", nextState, UNIT_LIFE_TRANSITIONS, "Alive", "Unit life");
+  const result = transitionState(unit, "lifeState", nextState, UNIT_LIFE_TRANSITIONS, "Alive", "Unit life");
+  if (!result.accepted || nextState === "Alive") return result;
+
+  const activityResult = transitionUnitActivity(unit, "Idle");
+  if (!activityResult.accepted) {
+    unit.lifeState = result.previous;
+    return {
+      accepted: false,
+      previous: result.previous,
+      current: result.previous,
+      reason: `Cannot enter ${nextState}: ${activityResult.reason}`
+    };
+  }
+  return result;
 }
 
 /**
