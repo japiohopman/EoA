@@ -20,7 +20,7 @@ Keep **orders** distinct from **activity**:
 - Activity is what the unit is actually doing now, such as Moving or Attacking.
 - A unit can have an order without currently making progress (for example, waiting for a target or blocked by a path).
 
-The implemented activity transition table in `src/core/model/state-machines.js` uses the following runtime states. Retasking may switch between active task states; a Dying/Dead unit may only be normalized to `Idle`. The initial activity set is:
+The implemented activity transition table in `src/core/model/state-machines.js` uses the following runtime states. Retasking may switch between active task states; a Dying/Dead unit may only be normalized to `Idle`. Repair is not an implemented activity yet.
 
 | Activity | Meaning | Typical exit condition |
 | --- | --- | --- |
