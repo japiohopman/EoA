@@ -1,10 +1,10 @@
 import { readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const roots = ["server.js", "src", "test", "tools"];
+const roots = ["server.js", "src", "test", "tools", "scripts"];
 const javascriptFiles = [];
 
 async function collect(path) {
