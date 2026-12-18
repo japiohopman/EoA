@@ -3,39 +3,49 @@ import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PROD
 export const UNIT_MOVE_SPEED = 0.40; // world tiles per second
 
 export class SimGame {
-  constructor({ aiEnabled = true, ambientCombatEnabled = true } = {}) {
+  constructor({ aiEnabled = true, ambientCombatEnabled = true, initialState = null } = {}) {
     this.aiEnabled = aiEnabled;
     this.ambientCombatEnabled = ambientCombatEnabled;
-    this.resources = { food: 300, wood: 200, gold: 100, stone: 100 };
-    this.enemyResources = { food: 300, wood: 200, gold: 100, stone: 100 };
-    this.units = [
-      { id: 1, type: "villager", x: 8, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-      { id: 2, type: "villager", x: 9, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-      { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
-      { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 },
-      { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
-      { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
-    ];
-    this.buildings = [
-      { id: 10, type: "town-center", x: 10, y: 10, hp: 400, maxHp: 400, team: "player" },
-      { id: 11, type: "town-center", x: 5, y: 3, hp: 400, maxHp: 400, team: "enemy" },
-      { id: 12, type: "house", x: 12, y: 8, hp: 180, maxHp: 180, team: "player" },
-      { id: 13, type: "house", x: 3, y: 3, hp: 180, maxHp: 180, team: "enemy" }
-    ];
-    this.resourceNodes = [
-      { id: 30, type: "berries", x: 6, y: 7, amount: 1200 },
-      { id: 31, type: "tree", x: 14, y: 4, amount: 1200 },
-      { id: 32, type: "gold", x: 4, y: 14, amount: 800 },
-      { id: 33, type: "stone", x: 14, y: 13, amount: 800 }
-    ];
+
+    const defaults = {
+      resources: { food: 300, wood: 200, gold: 100, stone: 100 },
+      enemyResources: { food: 300, wood: 200, gold: 100, stone: 100 },
+      units: [
+        { id: 1, type: "villager", x: 8, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+        { id: 2, type: "villager", x: 9, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+        { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+        { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 },
+        { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+        { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
+      ],
+      buildings: [
+        { id: 10, type: "town-center", x: 10, y: 10, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 5, y: 3, hp: 400, maxHp: 400, team: "enemy" },
+        { id: 12, type: "house", x: 12, y: 8, hp: 180, maxHp: 180, team: "player" },
+        { id: 13, type: "house", x: 3, y: 3, hp: 180, maxHp: 180, team: "enemy" }
+      ],
+      resourceNodes: [
+        { id: 30, type: "berries", x: 6, y: 7, amount: 1200 },
+        { id: 31, type: "tree", x: 14, y: 4, amount: 1200 },
+        { id: 32, type: "gold", x: 4, y: 14, amount: 800 },
+        { id: 33, type: "stone", x: 14, y: 13, amount: 800 }
+      ]
+    };
+    const start = initialState ?? defaults;
+
+    this.resources = { ...(start.resources ?? defaults.resources) };
+    this.enemyResources = { ...(start.enemyResources ?? defaults.enemyResources) };
+    this.units = (start.units ?? defaults.units).map((unit) => ({ ...unit }));
+    this.buildings = (start.buildings ?? defaults.buildings).map((building) => ({ ...building }));
+    this.resourceNodes = (start.resourceNodes ?? defaults.resourceNodes).map((node) => ({ ...node }));
     this.selected = [];
-    this.nextId = 20;
-    this.nextProductionItemId = 1;
+    this.nextId = start.nextId ?? 20;
+    this.nextProductionItemId = start.nextProductionItemId ?? 1;
     this.time = 0;
     this.status = "playing";
     this.aiTimer = 0;
     this.aiPhase = 0;
-    this.populationLimit = 5;
+    this.populationLimit = start.populationLimit ?? 5;
   }
 
   getEntity(id) {
