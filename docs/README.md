@@ -39,4 +39,6 @@ Start with the current project intent and implementation facts:
 - [Art, sprite and audio pipeline](ART-PIPELINE.md).
 - [Unit-stat baseline review](research/unit-stat-baseline-review.md).
 
+[Archived 2026-12-17 roadmap](archive/ROADMAP-2026-12-17.md) preserves the superseded planning detail for reference; it is not an active checklist.
+
 Old issue bodies and decision notes are historical context. Check the current Project Brief, Project Status, current `main` and Jaap's latest direction before treating them as requirements.
