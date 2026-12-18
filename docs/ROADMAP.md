@@ -1,7 +1,6 @@
 # EoA — current game-jam roadmap
 
 **Last reconciled:** 2026-12-18  
-**Main commit:** `633c2b0ca8d54eaba738556f8a5b1c5371d4b9b5`  
 **Primary brief:** [docs/PROJECT_BRIEF.md](PROJECT_BRIEF.md)  
 **Live status:** [docs/PROJECT_STATUS.md](PROJECT_STATUS.md)
 
