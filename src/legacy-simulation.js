@@ -624,7 +624,9 @@ function assignGatherCommand(game, selection, node, mapSize) {
   if (!resourceType || !(node.amount > 0)) {
     return { accepted: false, reason: "The selected resource node is empty or unsupported." };
   }
-  if ((resourceType === "gold" || resourceType === "stone") && !hasMiningCamp(game, "player")) {
+  const team = selection.units[0]?.team;
+  if (!team) return { accepted: false, reason: "Gather selection has no valid owning team." };
+  if ((resourceType === "gold" || resourceType === "stone") && !hasMiningCamp(game, team)) {
     return { accepted: false, reason: "Build a Mining Camp before mining Gold or Stone." };
   }
 
@@ -731,7 +733,7 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
   const units = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
   for (const unit of units) {
     const task = unit.resourceTask;
-    if (!task || unit.type !== "villager" || unit.team !== "player" || unit.hp <= 0) continue;
+    if (!task || unit.type !== "villager" || (unit.team !== "player" && unit.team !== "enemy") || unit.hp <= 0 || !isUnitAlive(unit)) continue;
     const inventory = unit.inventory ?? {
       resourceType: null,
       amount: 0,
@@ -815,7 +817,8 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
 
       if (Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) <= RESOURCE_DROPOFF_RADIUS
         && inventory.amount > 0 && inventory.resourceType) {
-        game.resources[inventory.resourceType] = (game.resources[inventory.resourceType] ?? 0) + inventory.amount;
+        const stockpile = unit.team === "player" ? game.resources : game.enemyResources;
+        stockpile[inventory.resourceType] = (stockpile[inventory.resourceType] ?? 0) + inventory.amount;
         inventory.amount = 0;
         inventory.resourceType = null;
         const nextNode = game.resourceNodes.find((candidate) =>
@@ -834,8 +837,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   const command = envelope.command;
   const team = getCommandTeam(envelope.playerId);
   if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
-  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings"].includes(command.type)) {
-    return { accepted: false, reason: "The opponent command bridge currently supports validated attack orders only." };
+  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings", "GatherResources"].includes(command.type)) {
+    return { accepted: false, reason: "The opponent command bridge currently supports validated attack and gather orders only." };
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
