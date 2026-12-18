@@ -67,7 +67,7 @@ export function syncLegacyUnitStates(game, tick = 0) {
       beginUnitDeath(unit, tick);
       continue;
     }
-    if (unit.lifeState === undefined) setUnitLifeState(unit, "Alive");
+    if (unit.lifeState == null) setUnitLifeState(unit, "Alive");
     if (!isUnitAlive(unit)) {
       throw new Error(`Unit ${unit.id} has an invalid lifecycle state: ${String(unit.lifeState)}.`);
     }
@@ -313,7 +313,8 @@ export function processPrototypeAttacks(game, tick) {
   for (const unit of units) {
     if (unit.lifeState === "Dead") continue;
     if (unit.lifeState === "Dying") {
-      if (tick - (unit.deathStartedTick ?? tick) >= 50) finishUnitDeath(unit);
+      unit.deathStartedTick ??= tick;
+      if (tick - unit.deathStartedTick >= 50) finishUnitDeath(unit);
       continue;
     }
     if ((unit.team !== "player" && unit.team !== "enemy")
