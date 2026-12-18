@@ -1,4 +1,5 @@
 import { SimGame } from "./game.js";
+import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
 import { createFixedTickAccumulator } from "./client/fixed-tick-accumulator.js";
 import {
@@ -26,7 +27,7 @@ const gameCanvas = document.querySelector("#game");
 const gameContext = gameCanvas.getContext("2d");
 const miniCanvas = document.querySelector("#minimap");
 const miniContext = miniCanvas.getContext("2d");
-const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false, initialState: FIRST_MATCH_SCENARIO });
 const soundController = createSoundController({
   onError: (error, context) => {
     console.warn("[EoA audio]", context, error);
@@ -37,9 +38,9 @@ const soundController = createSoundController({
 
 const TERRAIN_ROOT = "./public/assets/isometric-terrain-nature-tiles/";
 const UNIT_ROOT = "./public/assets/x180p_unit_hero/";
-const MAP_SIZE = 64;
+const MAP_SIZE = FIRST_MATCH_SCENARIO.mapSize;
 const DEFAULT_GAMEPLAY_ZOOM = 1.15;
-const START_CAMERA = Object.freeze({ x: 10, y: 10 });
+const START_CAMERA = FIRST_MATCH_SCENARIO.camera;
 const simulation = createLegacySimulation(game, {
   tickRate: 20,
   mapSize: MAP_SIZE,
