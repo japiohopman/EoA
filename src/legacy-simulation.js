@@ -929,7 +929,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackApproach = null;
       unit.path = null;
       unit.pathIndex = 0;
-        // SimGame.update() derives facing from the actual per-tick displacement.
+      // SimGame.update() derives facing from the actual per-tick displacement.
 
       if (assignment.role === "formation") {
         unit.target = null;
