@@ -22,6 +22,7 @@ test("runtime unit activity and lifecycle fields are only assigned by the state-
   const violations = [];
 
   for (const file of files) {
+    if (relative(SOURCE_ROOT, file) === join("core", "model", "state-machines.js")) continue;
     const source = await readFile(file, "utf8");
     const assignment = /\b[A-Za-z_$][\w$]*\.(?:lifeState|activity)\s*=(?!=|>)/g;
     for (const match of source.matchAll(assignment)) {
