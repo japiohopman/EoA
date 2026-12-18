@@ -832,7 +832,11 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
 
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
-  if (envelope.playerId !== 1) return { accepted: false, reason: "This prototype command bridge currently supports player 1 only." };
+  const team = getCommandTeam(envelope.playerId);
+  if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
+  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings"].includes(command.type)) {
+    return { accepted: false, reason: "The opponent command bridge currently supports validated attack orders only." };
+  }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
     const item = game.queueProduction(command.buildingId, command.unitType, "player");
@@ -1008,10 +1012,28 @@ export function createLegacySimulation(game, {
   }
 
   const stepSeconds = 1 / tickRate;
-  let nextPlayerSequence = 1;
+  const nextSequenceByPlayer = new Map([[1, 1], [2, 1]]);
+  let simulation = null;
   syncLegacyUnitStates(game, 0);
 
-  const simulation = createFixedTickSimulation({
+  function enqueueMatchCommand(playerId, type, fields) {
+    if (!simulation) throw new Error("The simulation command queue is not initialized.");
+    if (!getCommandTeam(playerId)) {
+      return { accepted: false, reason: "Command player ID must identify the player or opponent." };
+    }
+    const sequence = nextSequenceByPlayer.get(playerId) ?? 1;
+    const envelope = {
+      tick: simulation.tick + 1,
+      playerId,
+      sequence,
+      command: { ...fields, type }
+    };
+    const result = simulation.enqueue(envelope);
+    if (result.accepted) nextSequenceByPlayer.set(playerId, sequence + 1);
+    return result;
+  }
+
+  simulation = createFixedTickSimulation({
     initialState: { tick: 0 },
     applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
@@ -1019,7 +1041,15 @@ export function createLegacySimulation(game, {
         game.update(stepSeconds);
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
-        if (opponentAiEnabled) processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
+        if (opponentAiEnabled) {
+          const decisions = processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
+          for (const decision of decisions) {
+            const queued = enqueueMatchCommand(2, decision.type, decision.fields);
+            if (!queued.accepted) {
+              throw new Error(`Opponent AI generated an invalid command: ${queued.reason}`);
+            }
+          }
+        }
         syncLegacyUnitStates(game, tick);
         processPrototypeAttacks(game, tick);
       }
@@ -1030,15 +1060,7 @@ export function createLegacySimulation(game, {
   });
 
   function enqueuePlayerCommand(type, fields) {
-    const envelope = {
-      tick: simulation.tick + 1,
-      playerId: 1,
-      sequence: nextPlayerSequence,
-      command: { ...fields, type }
-    };
-    const result = simulation.enqueue(envelope);
-    if (result.accepted) nextPlayerSequence += 1;
-    return result;
+    return enqueueMatchCommand(1, type, fields);
   }
 
   return Object.freeze({
