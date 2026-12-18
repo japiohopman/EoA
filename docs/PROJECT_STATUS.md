@@ -19,7 +19,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work.
 - Timed Town Center Villager queue, progress, population reservation, cancellation and blocked-spawn handling.
 - Prototype Bow/Sword target-based attacks, unit/building damage, Town Center victory/defeat and result/replay UI.
-- Fixed-tick combat-only opponent: it attacks player units/buildings. It does **not** yet gather, construct or train an army.
+- Fixed-tick combat-only opponent: it chooses player unit/building targets and now routes `AttackUnits` / `AttackBuildings` intents through the shared command queue and ownership validator (PR #52). It does **not** yet gather, construct or train an army.
 - Web Audio event controller and acknowledgement events for selected Villager and accepted Move/Gather commands.
 - Tests for the current simulation, scenario, navigation, construction/production, HUD, sprites, terrain, static server and audio controller.
 
@@ -84,11 +84,12 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #48](https://github.com/japiohopman/EoA/pull/48) — mirrored first-match scenario, merged.
 - [PR #49](https://github.com/japiohopman/EoA/pull/49) — agent instructions, project brief/status, FSM/Zustand analysis and CI hardening, merged.
 - [PR #51](https://github.com/japiohopman/EoA/pull/51) — initial formal unit lifecycle/activity and terminal match-result transitions, with regression tests guarding the transition boundary.
+- [PR #52](https://github.com/japiohopman/EoA/pull/52) — combat-only opponent attack intents now use the shared fixed-tick command queue and side-aware command validation; the wider AI economy is still unfinished.
 
 ## Verification and trust
 
-- PR #49's final CI run passed **145 tests, 0 failed**.
-- The post-merge `main` workflow for commit `633c2b0` completed successfully.
+- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PR #52 CI passed **156 tests, 0 failed**.
+- Post-merge `main` workflow runs passed for commits `633c2b0` (PR #49), `8bb5e26` (PR #50) and `5798aab` (PR #51). The PR #52 post-merge run is recorded in GitHub Actions.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
 
