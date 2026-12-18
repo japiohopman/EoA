@@ -149,8 +149,19 @@ function setUnitNavigationPath(unit, plannedPath) {
   }
 }
 
+function getCommandTeam(playerId) {
+  if (playerId === 1) return "player";
+  if (playerId === 2) return "enemy";
+  return null;
+}
+
+function getOpposingTeam(team) {
+  return team === "player" ? "enemy" : team === "enemy" ? "player" : null;
+}
+
 function validateOwnedUnits(game, playerId, unitIds) {
-  if (playerId !== 1) return { accepted: false, reason: "This prototype command bridge currently supports player 1 only." };
+  const team = getCommandTeam(playerId);
+  if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
   if (!Array.isArray(unitIds) || unitIds.length === 0
     || unitIds.some((id) => !Number.isSafeInteger(id) || id <= 0)
     || new Set(unitIds).size !== unitIds.length) {
@@ -158,10 +169,10 @@ function validateOwnedUnits(game, playerId, unitIds) {
   }
 
   const units = unitIds.map((id) =>
-    game.units.find((unit) => unit.id === id && unit.team === "player" && unit.hp > 0 && isUnitAlive(unit)) ?? null
+    game.units.find((unit) => unit.id === id && unit.team === team && unit.hp > 0 && isUnitAlive(unit)) ?? null
   );
   if (units.some((unit) => unit === null)) {
-    return { accepted: false, reason: "The complete selection must contain only living units owned by player 1." };
+    return { accepted: false, reason: `The complete selection must contain only living units owned by ${team}.` };
   }
   return { accepted: true, units };
 }
@@ -226,10 +237,13 @@ function applyAttackCommand(game, envelope) {
   if (!Number.isSafeInteger(targetId) || targetId <= 0) {
     return { accepted: false, reason: "Attack target ID must be a positive integer." };
   }
+  const team = getCommandTeam(envelope.playerId);
+  const targetTeam = getOpposingTeam(team);
+  if (!targetTeam) return { accepted: false, reason: "Attack command has an unsupported player ID." };
   const target = game.units.find((unit) =>
-    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && isUnitAlive(unit)
+    unit.id === targetId && unit.team === targetTeam && unit.hp > 0 && isUnitAlive(unit)
   );
-  if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
+  if (!target) return { accepted: false, reason: `Attack target must be a living ${targetTeam} unit.` };
   return applyAttackOrder(game, envelope, target, "unit");
 }
 
@@ -238,10 +252,13 @@ function applyAttackBuildingCommand(game, envelope) {
   if (!Number.isSafeInteger(targetId) || targetId <= 0) {
     return { accepted: false, reason: "Attack target ID must be a positive integer." };
   }
+  const team = getCommandTeam(envelope.playerId);
+  const targetTeam = getOpposingTeam(team);
+  if (!targetTeam) return { accepted: false, reason: "Attack command has an unsupported player ID." };
   const target = game.buildings.find((building) =>
-    building.id === targetId && building.team === "enemy" && building.hp > 0 && !building.construction
+    building.id === targetId && building.team === targetTeam && building.hp > 0 && !building.construction
   );
-  if (!target) return { accepted: false, reason: "Attack target must be a completed enemy building." };
+  if (!target) return { accepted: false, reason: `Attack target must be a completed ${targetTeam} building.` };
   return applyAttackOrder(game, envelope, target, "building");
 }
 
