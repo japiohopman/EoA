@@ -859,3 +859,83 @@ test("opponent AI makes deterministic decisions on fixed ticks", () => {
 
   assert.equal(first.simulation.getStateHash(), second.simulation.getStateHash());
 });
+
+
+test("opponent builds a Barracks and trains Bow/Sword reinforcements through the shared production queue", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: FIRST_MATCH_SCENARIO
+  });
+  game.buildings.push(
+    { id: 50, type: "house", x: 55, y: 50, hp: 180, maxHp: 180, team: "enemy", construction: null },
+    { id: 51, type: "mining-camp", x: 49, y: 54, hp: 200, maxHp: 200, team: "enemy", construction: null }
+  );
+  game.enemyResources = { food: 1000, wood: 1000, gold: 1000, stone: 1000 };
+  const playerResourcesBefore = { ...game.resources };
+
+  const simulation = createLegacySimulation(game, {
+    tickRate: 20,
+    mapSize: 64,
+    opponentAiEnabled: true,
+    aiDecisionIntervalTicks: 1
+  });
+
+  simulation.step();
+  const barracksIntent = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
+    envelope.playerId === 2 && envelope.command.type === "PlaceBuilding"
+      && envelope.command.buildingType === "barracks"
+  );
+  assert.ok(barracksIntent, "the opponent places a military production building after its Mining Camp");
+
+  const placementStep = simulation.step();
+  const placementResult = placementStep.commandResults.find((result) =>
+    result.playerId === 2 && result.type === "PlaceBuilding"
+  );
+  assert.equal(placementResult?.accepted, true);
+  const barracks = game.buildings.find((building) => building.team === "enemy" && building.type === "barracks");
+  assert.ok(barracks?.construction);
+  assert.equal(game.resources.wood, playerResourcesBefore.wood);
+  assert.equal(game.enemyResources.wood, 825);
+
+  for (let tick = 0; tick < 1800 && barracks.construction; tick += 1) simulation.step();
+  assert.equal(barracks.construction, null, "the opponent's own Villagers complete the Barracks");
+
+  let queueCommands = simulation.getSnapshot().commandQueue.pending.filter((envelope) =>
+    envelope.playerId === 2 && envelope.command.type === "QueueUnit"
+  );
+  for (let tick = 0; tick < 5 && queueCommands.length < 2; tick += 1) {
+    simulation.step();
+    queueCommands = simulation.getSnapshot().commandQueue.pending.filter((envelope) =>
+      envelope.playerId === 2 && envelope.command.type === "QueueUnit"
+    );
+  }
+  assert.deepEqual(queueCommands.map((envelope) => envelope.command.unitType).sort(), ["archer", "swordsman"]);
+
+  const queueStep = simulation.step();
+  const acceptedQueues = queueStep.commandResults.filter((result) =>
+    result.playerId === 2 && result.type === "QueueUnit"
+  );
+  assert.equal(acceptedQueues.length, 2);
+  assert.ok(acceptedQueues.every((result) => result.accepted));
+  assert.deepEqual(
+    barracks.productionQueue.map((item) => item.unitType).sort(),
+    ["archer", "swordsman"]
+  );
+  assert.equal(game.resources.food, playerResourcesBefore.food);
+  assert.ok(game.enemyResources.food < 1000);
+  assert.ok(game.enemyResources.gold < 1000);
+
+  for (let tick = 0; tick < 1250; tick += 1) {
+    simulation.step();
+    if (game.units.some((unit) => unit.team === "enemy" && unit.type === "swordsman")
+      && game.units.some((unit) => unit.team === "enemy" && unit.type === "archer")) break;
+  }
+
+  const sword = game.units.find((unit) => unit.team === "enemy" && unit.type === "swordsman");
+  const bow = game.units.find((unit) => unit.team === "enemy" && unit.type === "archer");
+  assert.ok(sword, "the Sword reinforcement is trained and spawned");
+  assert.ok(bow, "the Bow reinforcement is trained and spawned");
+  assert.equal(sword.prototypeVisualFamily, "Sword");
+  assert.equal(bow.prototypeVisualFamily, "Bow");
+});
