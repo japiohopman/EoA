@@ -83,7 +83,7 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [#25 — Agent-friendly docs and workflow](https://github.com/japiohopman/EoA/issues/25) — implemented by PR #49 and closed.
 - [PR #48](https://github.com/japiohopman/EoA/pull/48) — mirrored first-match scenario, merged.
 - [PR #49](https://github.com/japiohopman/EoA/pull/49) — agent instructions, project brief/status, FSM/Zustand analysis and CI hardening, merged.
-- [PR #51](https://github.com/japiohopman/EoA/pull/51) — formal unit lifecycle/activity and match-result transitions, pending CI/review at this status snapshot.
+- [PR #51](https://github.com/japiohopman/EoA/pull/51) — initial formal unit lifecycle/activity and terminal match-result transitions, with regression tests guarding the transition boundary.
 
 ## Verification and trust
 
