@@ -1,4 +1,5 @@
 import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
+import { transitionMatchState } from "./core/model/state-machines.js";
 
 export const UNIT_MOVE_SPEED = 0.40; // world tiles per second
 
@@ -35,7 +36,11 @@ export class SimGame {
 
     this.resources = { ...(start.resources ?? defaults.resources) };
     this.enemyResources = { ...(start.enemyResources ?? defaults.enemyResources) };
-    this.units = (start.units ?? defaults.units).map((unit) => ({ ...unit }));
+    this.units = (start.units ?? defaults.units).map((unit) => ({
+      ...unit,
+      lifeState: unit.lifeState ?? "Alive",
+      activity: unit.activity ?? "Idle"
+    }));
     this.buildings = (start.buildings ?? defaults.buildings).map((building) => ({ ...building }));
     this.resourceNodes = (start.resourceNodes ?? defaults.resourceNodes).map((node) => ({ ...node }));
     this.selected = [];
@@ -426,7 +431,7 @@ export class SimGame {
     const enemyTownCenters = this.buildings.filter((building) =>
       building.team === "enemy" && building.type === "town-center" && !building.construction
     ).length;
-    if (playerTownCenters === 0) this.status = "defeat";
-    else if (enemyTownCenters === 0) this.status = "victory";
+    if (playerTownCenters === 0) transitionMatchState(this, "defeat");
+    else if (enemyTownCenters === 0) transitionMatchState(this, "victory");
   }
 }

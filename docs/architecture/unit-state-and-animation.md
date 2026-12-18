@@ -1,6 +1,6 @@
 # Unit state and animation architecture
 
-**Status:** Approved architectural direction for the unit behavior/presentation boundary. Architecture issue #5 is complete; this note does not claim the full simulation implementation is complete. Runtime follow-up is tracked in Issues #7, #9, #18 and #19.
+**Status:** Approved architecture direction with an initial, test-enforced FSM implementation in PR #51. Full simulation migration and lifecycle integration remain in progress under Issue #9 and gameplay Issues #14, #15, #17, #18 and #19.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ Keep **orders** distinct from **activity**:
 - Activity is what the unit is actually doing now, such as Moving or Attacking.
 - A unit can have an order without currently making progress (for example, waiting for a target or blocked by a path).
 
-The initial activity set is:
+The implemented activity transition table in `src/core/model/state-machines.js` uses the following runtime states. Retasking may switch between active task states; a Dying/Dead unit may only be normalized to `Idle`. Repair is not an implemented activity yet.
 
 | Activity | Meaning | Typical exit condition |
 | --- | --- | --- |
@@ -28,10 +28,10 @@ The initial activity set is:
 | `Moving` | Following a path toward a destination | Destination reached, movement stopped, or order replaced |
 | `Attacking` | Performing a simulation-controlled attack cycle | Attack cycle ends, target/order becomes invalid, or unit is interrupted |
 | `Gathering` | Collecting a resource | Resource depleted, capacity reached, or order replaced |
-| `Constructing` | Contributing work to a construction | Construction completes or work is interrupted |
+| `Building` | Contributing work to a construction | Construction completes or work is interrupted |
 | `Repairing` | Applying repair work | Target is repaired, unavailable, or order replaced |
 
-The initial life-cycle states are separate from activity:
+The implemented lifecycle transition table lives in `src/core/model/state-machines.js`. It allows only `Alive → Dying → Dead`; same-state normalization is allowed, but skipping a phase or resurrecting a Dying/Dead unit is rejected. The initial life-cycle states are separate from activity:
 
 | Life state | Meaning |
 | --- | --- |
@@ -39,7 +39,7 @@ The initial life-cycle states are separate from activity:
 | `Dying` | Hit points reached zero; normal activity and orders stop |
 | `Dead` | The unit is no longer an active gameplay actor; any remaining corpse/cleanup behavior is separately defined |
 
-Separating life state from activity avoids creating combinations such as `Dead-Idle` or `Dead-Moving`. When a unit enters `Dying`, its active order is cancelled or cleared and its activity no longer drives gameplay.
+Separating life state from activity avoids creating combinations such as `Dead-Idle` or `Dead-Moving`. When a unit enters `Dying`, the lifecycle transition atomically normalizes activity to `Idle`; the simulation then clears the unit order and work/attack references so no task continues.
 
 For the first playable Villager slice, implement only the activity transitions needed for selection and movement:
 
@@ -100,6 +100,10 @@ The current sprite sheets provide 16 facing directions. The controller maps the 
 
 The table describes the current Villager art set. Other unit classes can map the same gameplay concepts to their own available clips; missing clips need a documented fallback, not a new gameplay state.
 
+## Implemented transition layer
+
+PR #51 adds `transitionUnitLifeState`, `transitionUnitActivity` and `transitionMatchState`. The legacy adapter uses wrappers that fail loudly on an invalid internal transition. A source-level test prevents runtime code from directly assigning `.lifeState` or `.activity` outside the transition API. The match-result machine currently contains only `playing`, `victory` and `defeat`; there is no separate pause state yet.
+
 ## Transition and authority rules
 
 1. **Simulation is authoritative.** Only simulation systems running on fixed ticks may change gameplay activity, life state, hit points, resource stockpiles, construction progress or attack results.
@@ -158,4 +162,4 @@ The dependency direction is one-way: simulation does not import or call the anim
 3. Add other activity transitions alongside their gameplay systems (combat, gathering, construction), not as speculative stubs in the first slice.
 4. Extend the animation mapping as additional unit and equipment art is validated in the Art Lab.
 
-This is an architecture document only. It does not change the prototype runtime, implement a state machine, validate sprite-sheet dimensions, or authorize copying third-party game assets.
+This document records the architecture and the initial FSM implementation. It does not claim that every simulation subsystem has migrated out of the legacy adapter, validate sprite-sheet dimensions, or authorize copying third-party game assets.

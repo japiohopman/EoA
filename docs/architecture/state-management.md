@@ -1,21 +1,23 @@
 # EoA state management and finite state machines
 
-**Status: recommended direction; the complete runtime implementation is not present.**
+**Status:** an initial formal FSM layer is implemented; wider simulation and client-state migration remains incremental.
 
-This document corrects a common terminology trap: a state store such as Zustand is not the same thing as a finite state machine.
+A state store such as Zustand is not the same thing as a finite state machine. EoA needs both concepts kept separate.
 
 ## What exists today
 
-At the current inspected `main`:
-- `src/core/commands/command-queue.js` provides a deterministic command queue.
-- `src/core/simulation/fixed-tick-simulation.js` provides a generic fixed-tick runner.
-- `src/legacy-simulation.js` adapts several current gameplay paths into fixed ticks, but the live game still carries the legacy `SimGame` model.
-- Unit data has `order`, `activity` and `lifeState` fields (for example `Idle`, `Moving`, `Attacking`, `Alive`, `Dying`, `Dead`). Some transitions are explicit in simulation code, but they are spread across multiple functions/systems rather than enforced by a single transition contract.
-- Match flow is represented by status values such as `playing`, `victory` and `defeat`, with DOM presentation in `src/main.js`.
-- Client-only state such as selection, hover, camera, build/gather/attack modes and animation timing lives in a mutable `state` object in `src/main.js`.
-- No Zustand or XState package is currently installed.
+- `src/core/model/state-machines.js` defines the current finite transition tables and validated transition functions.
+- Unit lifecycle is constrained to `Alive → Dying → Dead`. A unit cannot skip death states or return to Alive.
+- Unit activity is constrained to the implemented set: `Idle`, `Moving`, `Gathering`, `Building` and `Attacking`. Activity changes are validated; Dying/Dead units can only be normalized to Idle.
+- Match flow is constrained to `playing → victory` or `playing → defeat`. Both result states are terminal; a new match creates a new match instance.
+- `src/legacy-simulation.js` routes unit activity/lifecycle changes through those transition functions. It still adapts the legacy `SimGame` model, so state ownership is not yet fully extracted into independent simulation systems.
+- `src/game.js` routes Town Center victory/defeat through the match transition function.
+- `test/state-machines.test.js` covers transition acceptance/rejection, death cleanup, terminal results and rejection of orders for Dying units.
+- `test/state-machine-boundaries.test.js` scans runtime JavaScript and fails if code directly assigns `.activity` or `.lifeState` outside the transition API.
+- Client-only state such as selection, hover, camera, tool mode, open panels and animation timing still lives in the mutable client state object in `src/main.js`.
+- No Zustand or XState package is installed.
 
-So: we have state fields and a partial fixed-tick architecture, but **we are not yet running a complete formal state machine**.
+This is now a real, test-enforced FSM foundation, but **it is not a complete statechart for every game and UI subsystem**.
 
 ## Keep three kinds of state separate
 
@@ -23,13 +25,13 @@ So: we have state fields and a partial fixed-tick architecture, but **we are not
 
 Owns everything that changes the outcome of the game:
 - match tick and deterministic command order;
-- players, resources, units, buildings and map changes;
-- orders, unit activity and life-cycle;
+- players/resources, units/buildings and map changes;
+- orders, unit activity and lifecycle;
 - resource carrying/depositing, production/construction and combat progress;
 - AI decisions and seeded randomness;
 - win/loss state.
 
-Only simulation systems may change this state. Every gameplay transition must happen through validated commands or deterministic systems. The renderer and UI must never award resources, apply damage or directly move units.
+Only simulation systems may change authoritative state. Player input and AI request changes through validated commands. The renderer and UI must never award resources, apply damage or directly move units.
 
 ### 2. Presentation/client state
 
@@ -41,51 +43,64 @@ Owns temporary browser interaction:
 - open panels, help visibility and notifications;
 - animation/interpolation time.
 
-This state can change at pointer/render speed and should not affect the authoritative state hash or simulation tick.
+This state can change at pointer/render speed and must not affect authoritative state hashes or simulation ticks.
 
-### 3. Finite state machines (FSMs)
+### 3. Finite state machines
 
-Use small explicit machines for states with meaningful allowed transitions. Start with:
-- **Match flow:** `loading → playing ↔ paused → victory/defeat` (only transitions needed by the actual game should be enabled).
-- **Unit life-cycle:** `alive → dying → dead`.
-- **Unit activity:** `idle ↔ moving`, then gathering/building/attacking as each behavior is implemented; activity and life-cycle remain separate dimensions.
-- **Client interaction:** `selecting / moving-camera / placing-building / targeting-resource / targeting-enemy` with invalid transitions rejected or normalized.
+Implemented now:
+- **Match result:** `playing → victory` or `playing → defeat`; no ordinary transition out of a result.
+- **Unit lifecycle:** `Alive → Dying → Dead`; no skip or resurrection.
+- **Unit activity:** `Idle`, `Moving`, `Gathering`, `Building`, `Attacking`; all task changes pass through the explicit transition table. Dying/Dead units cannot resume an active task.
 
-Implement transitions as pure functions with explicit inputs/results and unit tests. Do not let animation clip completion determine gameplay state. A missing animation is a presentation fallback, not a new game state.
+Not implemented as separate machines yet:
+- paused/resumed match flow;
+- client interaction/tool modes;
+- production-queue and construction-site sub-state machines.
+
+Add those only when the player-facing behavior needs them. Do not model a hypothetical statechart for features that are not in the game.
 
 ## Is Zustand appropriate?
 
-**Possibly for presentation state, not for the game simulation.**
+**Possibly for presentation state later, not for authoritative simulation and not as an FSM.**
 
-Zustand's vanilla API can create a store without React and expose `getState`, `setState` and `subscribe`. That fits a plain JavaScript/Canvas app if multiple independent UI panels need to react to shared presentation state.
+Zustand's vanilla API can create a store without React and expose `getState`, `setState` and `subscribe`. That can fit the Canvas app if extracted UI panels need to react to shared presentation state.
 
 However:
 - Zustand is a store, not an FSM or simulation engine.
 - It does not validate game-rule transitions automatically.
-- Moving every unit/map update through a UI store would mix render concerns with simulation authority and create unnecessary update traffic.
-- Our current UI is a single Canvas/DOM entrypoint; adopting Zustand before extracting the UI modules would add a dependency without proving value.
+- Routing every unit/map update through a UI store would mix rendering concerns with simulation authority and create unnecessary update traffic.
+- The current UI is concentrated in one Canvas/DOM entrypoint; adopting Zustand before extracting client modules adds a dependency without proving value.
 
 Recommendation:
-1. First implement/test pure FSM transition functions for match flow and the core unit lifecycle/activity.
-2. Extract presentation state from `src/main.js` behind a small `client/store` interface.
-3. If UI consumers need reactive subscriptions, use Zustand's `zustand/vanilla` `createStore` for client presentation state only. Keep the API small and test it independently.
-4. Reassess after one UI vertical slice. If native event dispatch/reducers remain simpler, do not add Zustand just to have a library.
+1. Keep the current explicit FSM module for gameplay lifecycle/activity and match results.
+2. Continue migrating authoritative behavior from `SimGame`/the legacy adapter into fixed-tick simulation systems.
+3. Extract presentation state from `src/main.js` behind a small client-state interface.
+4. If multiple independent UI consumers need reactive subscriptions, consider `zustand/vanilla` for client presentation state only. Test that store separately and prevent it from mutating authoritative simulation state.
+5. If plain reducers/events remain simpler, do not add Zustand just to have a library.
 
-Do not add XState or another statechart dependency until nested/parallel asynchronous flows make a hand-written FSM materially harder to understand or test.
+Do not add XState or another statechart dependency until nested/parallel workflows make the current small transition tables materially harder to understand or test.
 
 ## Tests that make this real
 
-- Each FSM transition is tested for valid and invalid source states.
-- Invalid transitions return a clear rejection and do not partially mutate authoritative state.
-- Match result is terminal until an explicit new-match/replay transition.
-- A dying/dead unit cannot accept normal movement, gather, build or attack commands.
-- A completed construction/production order changes only on fixed ticks.
-- UI selection/camera/hover/tool mode changes do not alter simulation state hashes.
-- Different render-frame schedules with the same tick/command sequence produce identical game outcomes.
-- The UI store cannot mutate authoritative simulation state.
+Already covered:
+- valid and invalid unit lifecycle transitions;
+- Alive → Dying → Dead and rejection of resurrection;
+- valid task activity changes and no active behavior after death;
+- terminal match results;
+- zero-HP cleanup after a fixed tick lifetime;
+- rejection of normal commands for Dying units;
+- a source-level guard against direct writes to unit activity/lifecycle fields.
+
+Still needed as the wider simulation is migrated:
+- every gameplay command updates unit order/activity consistently;
+- UI selection/camera/hover/tool state changes do not change simulation state hashes;
+- different render-frame schedules with the same tick/command sequence produce identical game outcomes;
+- pause/resume behavior if and when it is implemented;
+- any client store cannot mutate authoritative simulation state.
 
 ## References
 
 - [Zustand introduction](https://zustand.docs.pmnd.rs/learn/getting-started/introduction)
 - [Zustand vanilla createStore API](https://zustand.docs.pmnd.rs/reference/apis/create-store)
-- [Existing EoA architecture overview](overview.md)
+- [Architecture overview](overview.md)
+- [Unit state and animation](unit-state-and-animation.md)

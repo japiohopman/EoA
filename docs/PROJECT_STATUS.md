@@ -44,18 +44,18 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 | CI | GitHub Actions on PRs and pushes to `main`, Node.js 26, read-only permissions, concurrency cancellation and job timeout |
 | Dependencies | No external npm dependencies and no lockfile; no `npm ci` until dependencies are added |
 | Simulation | Fixed-tick runner and deterministic command queue exist; `SimGame` remains behind a legacy adapter and some behavior is not yet fully migrated |
-| Unit state | `order`, `activity` and `lifeState` fields exist, but transitions are not centralized in one complete finite-state machine |
-| Match flow | `playing`, `victory` and `defeat` status values exist; new-match/replay flow is still partly presentation-driven |
+| Unit state | Formal lifecycle/activity transition tables now exist in `src/core/model/state-machines.js`; the legacy simulation adapter routes state changes through them, but broader simulation ownership is still migrating |
+| Match flow | `playing → victory/defeat` is enforced by a terminal match-state transition; new-match/replay creates a fresh game and remains partly client-driven |
 | Presentation state | Mutable client state in `src/main.js`; no Zustand store is installed |
 | Renderer/input | `src/main.js` still coordinates DOM, Canvas, pointer state, camera, rendering and presentation |
 
 ## State machine versus Zustand
 
-**There is not yet a complete formal state machine.** We have a fixed-tick command/simulation foundation and state-like fields, but unit and match transitions are distributed across the legacy model and adapter.
+**An initial formal FSM layer now exists.** Unit lifecycle is constrained to `Alive → Dying → Dead`, activity uses an explicit transition table, and match results are terminal. The legacy adapter still owns much of the behavior; production queues, construction sub-states and client interaction modes are not separate FSMs yet.
 
 Zustand is **a state store, not a finite-state machine**. It may help manage client-only presentation state if extracting the UI creates a real need for subscriptions. It must not own authoritative game state, resource totals, unit positions, combat or construction.
 
-The recommended next architecture step is to add small, pure, tested transition functions for match flow and unit activity/lifecycle. Extract client state separately. Consider Zustand's vanilla store only after that extraction demonstrates a benefit. Do not add XState or a new UI framework without a concrete complexity problem. See [State management and FSMs](architecture/state-management.md).
+The next architecture work is incremental migration of authoritative behavior out of the legacy adapter, followed by extracting client presentation state. Consider Zustand's vanilla store only if the extracted UI demonstrates a real need for reactive subscriptions. Do not add XState or a new UI framework without a concrete complexity problem. See [State management and FSMs](architecture/state-management.md).
 
 ## GitHub work queue
 
@@ -83,6 +83,7 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [#25 — Agent-friendly docs and workflow](https://github.com/japiohopman/EoA/issues/25) — implemented by PR #49 and closed.
 - [PR #48](https://github.com/japiohopman/EoA/pull/48) — mirrored first-match scenario, merged.
 - [PR #49](https://github.com/japiohopman/EoA/pull/49) — agent instructions, project brief/status, FSM/Zustand analysis and CI hardening, merged.
+- [PR #51](https://github.com/japiohopman/EoA/pull/51) — initial formal unit lifecycle/activity and terminal match-result transitions, with regression tests guarding the transition boundary.
 
 ## Verification and trust
 
