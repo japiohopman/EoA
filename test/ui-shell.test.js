@@ -136,3 +136,13 @@ test("the first-match controls hint can be dismissed without mutating match stat
   assert.match(css, /#game-help\[hidden\]\s*\{\s*display:\s*none;/);
   assert.match(css, /\.game-help-heading button:focus-visible/);
 });
+
+
+test("Barracks expose contextual Bow and Sword production actions", () => {
+  assert.match(main, /entity\.type === "barracks" && !entity\.construction/);
+  assert.match(main, /label: "Train Sword Unit"/);
+  assert.match(main, /unitType: "swordsman"/);
+  assert.match(main, /label: "Train Bow Unit"/);
+  assert.match(main, /unitType: "archer"/);
+  assert.match(main, /Training \$\{unitName\}/);
+});

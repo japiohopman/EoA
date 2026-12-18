@@ -164,6 +164,12 @@ export class SimGame {
           team: building.team,
           target: null,
           resource: null,
+          ...(definition.prototypeVisualFamily
+            ? { prototypeVisualFamily: definition.prototypeVisualFamily }
+            : {}),
+          ...(definition.prototypeFormationSubformation !== undefined
+            ? { prototypeFormationSubformation: definition.prototypeFormationSubformation }
+            : {}),
           lifeState: "Alive",
           activity: "Idle"
         });

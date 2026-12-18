@@ -10,7 +10,7 @@ import { createSelectionMovePlan } from "./formation.js";
 import { UNIT_MOVE_SPEED } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
-import { BUILDER_WORK_RATE_PER_SECOND } from "./content/production-definitions.js";
+import { BUILDER_WORK_RATE_PER_SECOND, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 
 function setUnitActivity(unit, activity) {
   const result = transitionUnitActivity(unit, activity);
@@ -340,10 +340,13 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
   );
   if (!enemyHasConstructionSite && enemyVillagers.length) {
     const hasHouse = (game.buildings ?? []).some((building) =>
-      building.team === "enemy" && building.type === "house"
+      building.team === "enemy" && building.type === "house" && building.hp > 0
     );
     const hasAnyMiningCamp = (game.buildings ?? []).some((building) =>
-      building.team === "enemy" && building.type === "mining-camp"
+      building.team === "enemy" && building.type === "mining-camp" && building.hp > 0
+    );
+    const hasBarracks = (game.buildings ?? []).some((building) =>
+      building.team === "enemy" && building.type === "barracks" && building.hp > 0
     );
     const needsHouse = !hasHouse
       && typeof game.populationCap === "function"
@@ -351,7 +354,8 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
       && game.reservedPopulation("enemy") >= Math.max(1, game.populationCap("enemy") - 1);
     const buildingType = needsHouse ? "house"
       : hasHouse && !hasAnyMiningCamp && !hasMiningCamp(game, "enemy") ? "mining-camp"
-        : null;
+        : hasMiningCamp(game, "enemy") && !hasBarracks ? "barracks"
+          : null;
 
     if (buildingType) {
       const builder = enemyVillagers.find((unit) =>
@@ -431,6 +435,48 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
       fields: { unitIds: [villager.id], nodeId: choice.node.id }
     });
     assignedWorkers.set(choice.resourceType, (assignedWorkers.get(choice.resourceType) ?? 0) + 1);
+  }
+
+  // Once its own Barracks is complete, the opponent trains the available
+  // Bow/Sword visual families using the same queue, costs, population and
+  // training time as the player. Desired army sizes are provisional tuning.
+  const barracks = [...(game.buildings ?? [])]
+    .filter((building) => building.team === "enemy" && building.type === "barracks"
+      && building.hp > 0 && !building.construction)
+    .sort((a, b) => a.id - b.id)[0];
+
+  if (barracks && typeof game.reservedPopulation === "function"
+    && typeof game.populationCap === "function") {
+    let reservedPopulation = game.reservedPopulation("enemy");
+    const populationCap = game.populationCap("enemy");
+    let queueSlots = Math.max(0, PRODUCTION_QUEUE_CAPACITY - (barracks.productionQueue?.length ?? 0));
+
+    for (const unitType of ["swordsman", "archer"]) {
+      const definition = UNIT_PRODUCTION_DEFINITIONS[unitType];
+      if (!definition || queueSlots <= 0 || reservedPopulation >= populationCap) break;
+
+      const currentCount = (game.units ?? []).filter((unit) =>
+        unit.team === "enemy" && unit.hp > 0
+        && getPrototypeVisualFamily(unit) === definition.prototypeVisualFamily
+      ).length;
+      const queuedCount = (game.buildings ?? [])
+        .filter((building) => building.team === "enemy")
+        .reduce((count, building) => count + (building.productionQueue ?? [])
+          .filter((item) => item.unitType === unitType).length, 0);
+      if (currentCount + queuedCount >= 2) continue;
+
+      const canAfford = Object.entries(definition.cost).every(([resource, amount]) =>
+        (game.enemyResources?.[resource] ?? 0) >= amount
+      );
+      if (!canAfford) continue;
+
+      commands.push({
+        type: "QueueUnit",
+        fields: { buildingId: barracks.id, unitType }
+      });
+      reservedPopulation += definition.populationCost ?? 1;
+      queueSlots -= 1;
+    }
   }
 
   // AI makes decisions only. The actual order is validated and applied next
@@ -1009,18 +1055,19 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   const team = getCommandTeam(envelope.playerId);
   if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
   if (envelope.playerId === 2 && ![
-    "AttackUnits", "AttackBuildings", "GatherResources", "PlaceBuilding", "BuildBuilding"
+    "AttackUnits", "AttackBuildings", "GatherResources", "PlaceBuilding", "BuildBuilding",
+    "QueueUnit", "CancelProduction"
   ].includes(command.type)) {
-    return { accepted: false, reason: "The opponent command bridge currently supports validated attack, gather and construction orders only." };
+    return { accepted: false, reason: "The opponent command bridge does not support this command type yet." };
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
-    const item = game.queueProduction(command.buildingId, command.unitType, "player");
+    const item = game.queueProduction(command.buildingId, command.unitType, team);
     return item ? { accepted: true, productionItemId: item.id }
       : { accepted: false, reason: "Production is unavailable: check the building, queue capacity, population and resources." };
   }
   if (command.type === "CancelProduction") {
-    return game.cancelProduction(command.buildingId, command.itemId, "player")
+    return game.cancelProduction(command.buildingId, command.itemId, team)
       ? { accepted: true } : { accepted: false, reason: "The production item could not be cancelled." };
   }
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
