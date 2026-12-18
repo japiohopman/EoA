@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
+import { FIRST_MATCH_SCENARIO } from "../src/content/scenarios/first-match.js";
 import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
@@ -693,6 +694,153 @@ test("opponent cannot mine Gold or Stone using the player's Mining Camp", () => 
   assert.equal(result.accepted, false);
   assert.match(result.reason, /Mining Camp/);
   assert.equal(enemyVillager.resourceTask, undefined);
+});
+
+test("opponent builds a House and its own Mining Camp before assigning Gold and Stone workers", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: FIRST_MATCH_SCENARIO
+  });
+
+  // Give the opponent four Villagers so its five-population starting cap
+  // triggers housing, while keeping the player side unchanged.
+  for (const unit of game.units.filter((candidate) => candidate.team === "enemy")) {
+    if (unit.type !== "villager") {
+      unit.type = "villager";
+      delete unit.prototypeVisualFamily;
+      delete unit.prototypeFormationSubformation;
+    }
+  }
+  assert.equal(game.population("enemy"), 4);
+  assert.equal(game.populationCap("enemy"), 5);
+
+  const simulation = createLegacySimulation(game, {
+    tickRate: 20,
+    mapSize: 64,
+    opponentAiEnabled: true,
+    aiDecisionIntervalTicks: 1
+  });
+
+  simulation.step();
+  const houseIntent = simulation.getSnapshot().commandQueue.pending
+    .find((envelope) => envelope.command.type === "PlaceBuilding"
+      && envelope.command.buildingType === "house");
+  assert.ok(houseIntent, "the opponent queues a House before filling its starting cap");
+  assert.equal(houseIntent.playerId, 2);
+
+  const enemyWoodBeforeHouse = game.enemyResources.wood;
+  const houseStep = simulation.step();
+  const houseResult = houseStep.commandResults.find((result) =>
+    result.playerId === 2 && result.type === "PlaceBuilding"
+  );
+  assert.equal(houseResult?.accepted, true);
+
+  const house = game.buildings.find((building) =>
+    building.team === "enemy" && building.type === "house"
+  );
+  assert.ok(house?.construction, "the House starts as an unfinished construction site");
+  assert.equal(game.enemyResources.wood, enemyWoodBeforeHouse - 25, "the enemy pays the House cost");
+  assert.equal(game.resources.wood, 200, "the player's stockpile is not charged");
+  assert.ok(game.units.some((unit) => unit.team === "enemy"
+    && unit.constructionTask?.buildingId === house.id));
+
+  for (let tick = 0; tick < 1400 && house.construction; tick += 1) simulation.step();
+  assert.equal(house.construction, null, "the enemy's Villagers complete the House");
+  assert.equal(game.populationCap("enemy"), 10);
+
+  let miningCampIntent = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
+    envelope.playerId === 2 && envelope.command.type === "PlaceBuilding"
+      && envelope.command.buildingType === "mining-camp"
+  );
+  for (let tick = 0; tick < 5 && !miningCampIntent; tick += 1) {
+    simulation.step();
+    miningCampIntent = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
+      envelope.playerId === 2 && envelope.command.type === "PlaceBuilding"
+        && envelope.command.buildingType === "mining-camp"
+    );
+  }
+  assert.ok(miningCampIntent, "the opponent queues its own Mining Camp after the House is complete");
+
+  const enemyWoodBeforeCamp = game.enemyResources.wood;
+  const campStep = simulation.step();
+  const campResult = campStep.commandResults.find((result) =>
+    result.playerId === 2 && result.type === "PlaceBuilding"
+  );
+  assert.equal(campResult?.accepted, true);
+  const camp = game.buildings.find((building) =>
+    building.team === "enemy" && building.type === "mining-camp"
+  );
+  assert.ok(camp?.construction);
+  assert.ok(game.enemyResources.wood < enemyWoodBeforeCamp,
+    "the Mining Camp cost is paid from the enemy stockpile while resource deposits continue");
+  assert.equal(game.resources.wood, 200);
+
+  for (let tick = 0; tick < 1900 && camp.construction; tick += 1) simulation.step();
+  assert.equal(camp.construction, null, "the enemy's Mining Camp must be fully built");
+
+  let miningOrder = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
+    envelope.playerId === 2 && envelope.command.type === "GatherResources"
+      && [36, 37].includes(envelope.command.nodeId)
+  );
+  for (let tick = 0; tick < 5 && !miningOrder; tick += 1) {
+    simulation.step();
+    miningOrder = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
+      envelope.playerId === 2 && envelope.command.type === "GatherResources"
+        && [36, 37].includes(envelope.command.nodeId)
+    );
+  }
+  assert.ok(miningOrder, "Gold/Stone gather orders become eligible after the enemy's own camp completes");
+  const miningNode = game.resourceNodes.find((node) => node.id === miningOrder.command.nodeId);
+  assert.ok(["gold", "stone"].includes(miningNode.type));
+});
+
+test("opponent PlaceBuilding and BuildBuilding commands enforce team ownership", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: FIRST_MATCH_SCENARIO
+  });
+  const enemyVillager = game.units.find((unit) => unit.team === "enemy" && unit.type === "villager");
+  const playerVillager = game.units.find((unit) => unit.team === "player" && unit.type === "villager");
+
+  const placement = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: {
+      type: "PlaceBuilding",
+      unitIds: [enemyVillager.id],
+      buildingType: "house",
+      x: 50,
+      y: 50
+    }
+  });
+  assert.equal(placement.accepted, true);
+  const enemySite = game.buildings.find((building) => building.id === placement.buildingId);
+  assert.equal(enemySite.team, "enemy");
+  assert.ok(enemySite.construction);
+  assert.equal(game.enemyResources.wood, 175);
+  assert.equal(game.resources.wood, 200);
+
+  const playerCannotBuildEnemySite = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: {
+      type: "BuildBuilding",
+      unitIds: [playerVillager.id],
+      buildingId: enemySite.id
+    }
+  });
+  assert.equal(playerCannotBuildEnemySite.accepted, false);
+  assert.equal(playerCannotBuildEnemySite.reason.includes("owned by the builders"), true);
+
+  const assigned = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: {
+      type: "BuildBuilding",
+      unitIds: [enemyVillager.id],
+      buildingId: enemySite.id
+    }
+  });
+  assert.equal(assigned.accepted, true);
 });
 
 test("opponent AI makes deterministic decisions on fixed ticks", () => {
