@@ -340,13 +340,13 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
   );
   if (!enemyHasConstructionSite && enemyVillagers.length) {
     const hasHouse = (game.buildings ?? []).some((building) =>
-      building.team === "enemy" && building.type === "house"
+      building.team === "enemy" && building.type === "house" && building.hp > 0
     );
     const hasAnyMiningCamp = (game.buildings ?? []).some((building) =>
-      building.team === "enemy" && building.type === "mining-camp"
+      building.team === "enemy" && building.type === "mining-camp" && building.hp > 0
     );
     const hasBarracks = (game.buildings ?? []).some((building) =>
-      building.team === "enemy" && building.type === "barracks"
+      building.team === "enemy" && building.type === "barracks" && building.hp > 0
     );
     const needsHouse = !hasHouse
       && typeof game.populationCap === "function"
