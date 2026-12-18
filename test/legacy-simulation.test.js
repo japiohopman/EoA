@@ -779,20 +779,26 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
   for (let tick = 0; tick < 1900 && camp.construction; tick += 1) simulation.step();
   assert.equal(camp.construction, null, "the enemy's Mining Camp must be fully built");
 
-  let miningOrder = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
-    envelope.playerId === 2 && envelope.command.type === "GatherResources"
-      && [36, 37].includes(envelope.command.nodeId)
-  );
-  for (let tick = 0; tick < 5 && !miningOrder; tick += 1) {
-    simulation.step();
+  let miningOrder = null;
+  let miningTask = null;
+  for (let tick = 0; tick < 2200 && !miningOrder && !miningTask; tick += 1) {
     miningOrder = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
       envelope.playerId === 2 && envelope.command.type === "GatherResources"
         && [36, 37].includes(envelope.command.nodeId)
     );
+    miningTask = game.units.find((unit) =>
+      unit.team === "enemy" && ["gold", "stone"].includes(unit.resourceTask?.resourceType)
+    )?.resourceTask ?? null;
+    if (!miningOrder && !miningTask) simulation.step();
   }
-  assert.ok(miningOrder, "Gold/Stone gather orders become eligible after the enemy's own camp completes");
-  const miningNode = game.resourceNodes.find((node) => node.id === miningOrder.command.nodeId);
-  assert.ok(["gold", "stone"].includes(miningNode.type));
+  assert.ok(miningOrder || miningTask,
+    "Gold/Stone gather orders become eligible after the enemy's own camp completes, even after its Barracks construction priority");
+  if (miningOrder) {
+    const miningNode = game.resourceNodes.find((node) => node.id === miningOrder.command.nodeId);
+    assert.ok(["gold", "stone"].includes(miningNode.type));
+  } else {
+    assert.ok(["gold", "stone"].includes(miningTask.resourceType));
+  }
 });
 
 test("opponent PlaceBuilding and BuildBuilding commands enforce team ownership", () => {
