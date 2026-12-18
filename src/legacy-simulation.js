@@ -313,7 +313,7 @@ function findOpponentBuildingPosition(game, buildingType, builder, mapSize = 64)
   return null;
 }
 
-export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = {}) {
+export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, mapSize = 64 } = {}) {
   if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("AI tick must be a non-negative integer.");
   if (!Number.isSafeInteger(decisionIntervalTicks) || decisionIntervalTicks <= 0) {
     throw new RangeError("AI decision interval must be a positive number of ticks.");
@@ -1218,7 +1218,7 @@ export function createLegacySimulation(game, {
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
         if (opponentAiEnabled) {
-          const decisions = processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
+          const decisions = processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks, mapSize });
           for (const decision of decisions) {
             const queued = enqueueMatchCommand(2, decision.type, decision.fields);
             if (!queued.accepted) {
