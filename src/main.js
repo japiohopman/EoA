@@ -1,4 +1,5 @@
 import { SimGame } from "./game.js";
+import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
 import { createFixedTickAccumulator } from "./client/fixed-tick-accumulator.js";
@@ -621,7 +622,8 @@ function entityRole(entity) {
     const current = queue[0];
     if (!current) return "Production idle";
     const progress = Math.floor(100 * current.progressSeconds / current.durationSeconds);
-    const status = current.status === "blocked" ? "Spawn blocked" : "Training Villager";
+    const unitName = UNIT_PRODUCTION_DEFINITIONS[current.unitType]?.displayName ?? current.unitType;
+    const status = current.status === "blocked" ? "Spawn blocked" : `Training ${unitName}`;
     return `${status} · ${progress}% · ${queue.length}/5`;
   }
   return "";
@@ -882,6 +884,31 @@ function renderInteractionPanel() {
       })
     };
     actions[1] = {
+      label: "Cancel Training",
+      icon: "./public/assets/UI/actions/stop.svg",
+      callback: () => {
+        const item = entity.productionQueue?.[0];
+        if (item) dispatchPlayerCommand("CancelProduction", { buildingId: entity.id, itemId: item.id });
+      }
+    };
+  } else if (entity.type === "barracks" && !entity.construction) {
+    actions[0] = {
+      label: "Train Sword Unit",
+      icon: "./public/assets/icons/units/sword.svg",
+      callback: () => dispatchPlayerCommand("QueueUnit", {
+        buildingId: entity.id,
+        unitType: "swordsman"
+      })
+    };
+    actions[1] = {
+      label: "Train Bow Unit",
+      icon: "./public/assets/icons/units/bow.svg",
+      callback: () => dispatchPlayerCommand("QueueUnit", {
+        buildingId: entity.id,
+        unitType: "archer"
+      })
+    };
+    actions[2] = {
       label: "Cancel Training",
       icon: "./public/assets/UI/actions/stop.svg",
       callback: () => {
