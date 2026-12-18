@@ -4,6 +4,10 @@
 > Scope: repository inventory, first-pass product direction, issue map and release gates  
 > This document is a planning and status record. M0 is partially complete; open rules, provenance and licensing decisions remain gates for production use, not a reason to duplicate or silently bypass the approved architecture.
 
+
+
+> **Owner direction refresh — 2026-12-18:** EoA is being run as Jaap's personal, non-commercial game-jam hobby project. The immediate target is one fun, replayable local AoE2-style match, not completion of every old M0–M5 planning gate. The original issue/milestone tree is historical context and is being triaged against `docs/PROJECT_BRIEF.md`. Old decisions and issues are revisitable; do not delay useful game-jam work merely because an earlier plan described a larger product. Keep the game local-first and avoid required paid hosting, mobile services, accounts or subscriptions. See `docs/PROJECT_STATUS.md` for current implementation truth.
+
 ## 1. Product direction
 
 EoA is an original, clean-room, browser-based real-time strategy game inspired by the core experience of Age of Empires II. The target is a **modern, playable AoE2-like RTS**, not a clone of a particular executable, not an emulator, and not a promise of exact compatibility with an unspecified retail edition.
