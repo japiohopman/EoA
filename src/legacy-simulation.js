@@ -356,6 +356,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
     if (buildingType) {
       const builder = enemyVillagers.find((unit) =>
         !unit.constructionTask && !unit.attackTargetId && !unit.attackTargetBuildingId
+        && !(unit.inventory?.amount > 0)
       );
       const position = builder
         ? findOpponentBuildingPosition(game, buildingType, builder, mapSize)
