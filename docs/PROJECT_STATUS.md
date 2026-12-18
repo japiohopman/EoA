@@ -1,7 +1,7 @@
 # EoA — current project status
 
 **Last reconciled:** 2026-12-18  
-**Main commit:** `633c2b0ca8d54eaba738556f8a5b1c5371d4b9b5` (PR #49)  
+**Implementation baseline inspected:** `633c2b0ca8d54eaba738556f8a5b1c5371d4b9b5` (PR #49; before documentation-only PR #50)  
 **Product target:** a personal, non-commercial, local-first Age of Empires II-style game-jam game. See [Project Brief](PROJECT_BRIEF.md).
 
 ## Current delivery status
