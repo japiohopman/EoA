@@ -267,7 +267,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   if (!Number.isSafeInteger(decisionIntervalTicks) || decisionIntervalTicks <= 0) {
     throw new RangeError("AI decision interval must be a positive number of ticks.");
   }
-  if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return;
+  if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return [];
 
   const availablePlayerUnits = (game.units ?? []).filter((candidate) =>
     candidate.team === "player" && candidate.hp > 0 && isUnitAlive(candidate)
@@ -275,7 +275,10 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   const availablePlayerBuildings = (game.buildings ?? []).filter((candidate) =>
     candidate.team === "player" && candidate.hp > 0 && !candidate.construction
   );
+  const commands = [];
 
+  // AI makes decisions only. The actual order is validated and applied next
+  // tick by the same command queue used for human-issued commands.
   for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
     if (unit.team !== "enemy" || unit.hp <= 0 || !isUnitAlive(unit) || !getPrototypeAttackProfile(unit)) continue;
 
@@ -294,33 +297,13 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
     )[0];
     if (!target) continue;
 
-    const targetType = nearestUnit ? "unit" : "building";
-    const profile = getPrototypeAttackProfile(unit);
-    const angle = Math.atan2(unit.y - target.y, unit.x - target.x);
-    const approachRadius = profile.range * 0.72;
-    unit.resource = null;
-    unit.resourceTask = null;
-    unit.constructionTask = null;
-    unit.target = null;
-    unit.formationMove = null;
-    unit.path = null;
-    unit.pathIndex = 0;
-    unit.attackTargetId = targetType === "unit" ? target.id : null;
-    unit.attackTargetBuildingId = targetType === "building" ? target.id : null;
-    unit.attackLastTargetPosition = { x: target.x, y: target.y };
-    unit.attackApproach = {
-      x: target.x + Math.cos(angle) * approachRadius,
-      y: target.y + Math.sin(angle) * approachRadius
-    };
-    unit.attackStartedTick = null;
-    unit.attackImpactTick = null;
-    unit.attackNextTick = 0;
-    unit.attackImpactApplied = false;
-    unit.order = targetType === "unit"
-      ? { type: "Attack", targetId: target.id }
-      : { type: "Attack", targetId: target.id, targetType: "building" };
-    setUnitActivity(unit, "Moving");
+    commands.push({
+      type: nearestUnit ? "AttackUnits" : "AttackBuildings",
+      fields: { unitIds: [unit.id], targetId: target.id }
+    });
   }
+
+  return commands;
 }
 
 export function processPrototypeAttacks(game, tick) {
