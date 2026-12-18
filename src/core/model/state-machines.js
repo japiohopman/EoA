@@ -99,7 +99,7 @@ export function transitionMatchState(match, nextState) {
 
 export function isUnitAlive(unit) {
   return Boolean(unit && typeof unit === "object"
-    && (unit.lifeState === undefined || unit.lifeState === "Alive"));
+    && (unit.lifeState == null || unit.lifeState === "Alive"));
 }
 
 export function isUnitTerminal(unit) {
