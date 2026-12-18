@@ -277,6 +277,62 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   );
   const commands = [];
 
+  // The first economy slice maintains a small Food/Wood workforce. Resource
+  // targets and worker limits are EoA AI policy, not hidden resource grants.
+  const resourceTargets = [
+    { resourceType: "food", targetStockpile: 800, maxWorkers: 2, priority: 0 },
+    { resourceType: "wood", targetStockpile: 600, maxWorkers: 2, priority: 1 }
+  ];
+  const assignedWorkers = new Map(resourceTargets.map(({ resourceType }) => [resourceType, 0]));
+  const enemyVillagers = [...(game.units ?? [])]
+    .filter((unit) => unit.team === "enemy" && unit.type === "villager" && unit.hp > 0 && isUnitAlive(unit))
+    .sort((a, b) => a.id - b.id);
+
+  for (const villager of enemyVillagers) {
+    if (villager.resourceTask && assignedWorkers.has(villager.resourceTask.resourceType)) {
+      assignedWorkers.set(
+        villager.resourceTask.resourceType,
+        assignedWorkers.get(villager.resourceTask.resourceType) + 1
+      );
+    }
+  }
+
+  for (const villager of enemyVillagers) {
+    if (villager.resourceTask || villager.constructionTask
+      || villager.attackTargetId || villager.attackTargetBuildingId
+      || villager.target || villager.order || villager.activity !== "Idle") continue;
+
+    const options = resourceTargets.map((target) => {
+      const currentWorkers = assignedWorkers.get(target.resourceType) ?? 0;
+      const stockpile = game.enemyResources?.[target.resourceType] ?? 0;
+      if (currentWorkers >= target.maxWorkers || stockpile >= target.targetStockpile) return null;
+
+      const node = [...(game.resourceNodes ?? [])]
+        .filter((candidate) => candidate.amount > 0 && resourceKeyForNode(candidate) === target.resourceType)
+        .sort((a, b) =>
+          Math.hypot(a.x - villager.x, a.y - villager.y) - Math.hypot(b.x - villager.x, b.y - villager.y)
+          || a.id - b.id
+        )[0];
+      if (!node) return null;
+
+      return {
+        ...target,
+        node,
+        score: stockpile / target.targetStockpile
+          + (currentWorkers / target.maxWorkers) * 0.45
+          + target.priority * 0.001
+      };
+    }).filter(Boolean).sort((a, b) => a.score - b.score || a.priority - b.priority || a.node.id - b.node.id);
+
+    const choice = options[0];
+    if (!choice) continue;
+    commands.push({
+      type: "GatherResources",
+      fields: { unitIds: [villager.id], nodeId: choice.node.id }
+    });
+    assignedWorkers.set(choice.resourceType, (assignedWorkers.get(choice.resourceType) ?? 0) + 1);
+  }
+
   // AI makes decisions only. The actual order is validated and applied next
   // tick by the same command queue used for human-issued commands.
   for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
@@ -624,7 +680,9 @@ function assignGatherCommand(game, selection, node, mapSize) {
   if (!resourceType || !(node.amount > 0)) {
     return { accepted: false, reason: "The selected resource node is empty or unsupported." };
   }
-  if ((resourceType === "gold" || resourceType === "stone") && !hasMiningCamp(game, "player")) {
+  const team = selection.units[0]?.team;
+  if (!team) return { accepted: false, reason: "Gather selection has no valid owning team." };
+  if ((resourceType === "gold" || resourceType === "stone") && !hasMiningCamp(game, team)) {
     return { accepted: false, reason: "Build a Mining Camp before mining Gold or Stone." };
   }
 
@@ -731,7 +789,7 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
   const units = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
   for (const unit of units) {
     const task = unit.resourceTask;
-    if (!task || unit.type !== "villager" || unit.team !== "player" || unit.hp <= 0) continue;
+    if (!task || unit.type !== "villager" || (unit.team !== "player" && unit.team !== "enemy") || unit.hp <= 0 || !isUnitAlive(unit)) continue;
     const inventory = unit.inventory ?? {
       resourceType: null,
       amount: 0,
@@ -815,7 +873,8 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
 
       if (Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) <= RESOURCE_DROPOFF_RADIUS
         && inventory.amount > 0 && inventory.resourceType) {
-        game.resources[inventory.resourceType] = (game.resources[inventory.resourceType] ?? 0) + inventory.amount;
+        const stockpile = unit.team === "player" ? game.resources : game.enemyResources;
+        stockpile[inventory.resourceType] = (stockpile[inventory.resourceType] ?? 0) + inventory.amount;
         inventory.amount = 0;
         inventory.resourceType = null;
         const nextNode = game.resourceNodes.find((candidate) =>
@@ -834,8 +893,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   const command = envelope.command;
   const team = getCommandTeam(envelope.playerId);
   if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
-  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings"].includes(command.type)) {
-    return { accepted: false, reason: "The opponent command bridge currently supports validated attack orders only." };
+  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings", "GatherResources"].includes(command.type)) {
+    return { accepted: false, reason: "The opponent command bridge currently supports validated attack and gather orders only." };
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };

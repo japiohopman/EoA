@@ -610,6 +610,91 @@ test("opponent attack commands use enemy ownership and reject friendly targets a
   assert.equal(otherEnemy.target, null);
 });
 
+test("opponent Villager gathers Food through the shared command queue and deposits only to enemy stockpile", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const enemyVillager = {
+    id: 20,
+    type: "villager",
+    x: 30,
+    y: 30,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null,
+    lifeState: "Alive",
+    activity: "Idle"
+  };
+  game.units = [enemyVillager];
+  game.buildings = [
+    { id: 10, type: "town-center", x: 30, y: 32, hp: 400, maxHp: 400, team: "enemy" },
+    { id: 11, type: "town-center", x: 8, y: 8, hp: 400, maxHp: 400, team: "player" }
+  ];
+  game.resourceNodes = [{ id: 40, type: "berries", x: 31, y: 30, amount: 1000 }];
+  game.resources = { food: 500, wood: 200, gold: 100, stone: 100 };
+  game.enemyResources = { food: 100, wood: 300, gold: 100, stone: 100 };
+
+  const simulation = createLegacySimulation(game, {
+    tickRate: 20,
+    mapSize: 64,
+    opponentAiEnabled: true,
+    aiDecisionIntervalTicks: 1
+  });
+
+  simulation.step();
+  const queued = simulation.getSnapshot().commandQueue.pending;
+  assert.equal(queued.length, 1);
+  assert.equal(queued[0].playerId, 2);
+  assert.equal(queued[0].command.type, "GatherResources");
+  assert.equal(queued[0].command.unitIds[0], enemyVillager.id);
+  assert.equal(queued[0].command.nodeId, 40);
+
+  const applyStep = simulation.step();
+  const result = applyStep.commandResults.find((command) => command.playerId === 2);
+  assert.equal(result.accepted, true);
+  assert.equal(enemyVillager.resourceTask.resourceType, "food");
+
+  for (let tick = 0; tick < 800 && game.enemyResources.food === 100; tick += 1) {
+    simulation.step();
+  }
+
+  assert.ok(game.enemyResources.food > 100, "enemy stockpile receives deposited Food");
+  assert.equal(game.resources.food, 500, "player stockpile is unchanged");
+  assert.equal(enemyVillager.inventory.amount, 0, "cargo is delivered instead of being credited directly");
+});
+
+test("opponent cannot mine Gold or Stone using the player's Mining Camp", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const enemyVillager = {
+    id: 20,
+    type: "villager",
+    x: 24,
+    y: 25,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null,
+    lifeState: "Alive",
+    activity: "Idle"
+  };
+  game.units = [enemyVillager];
+  game.buildings = [
+    { id: 10, type: "town-center", x: 24, y: 27, hp: 400, maxHp: 400, team: "enemy" },
+    { id: 11, type: "mining-camp", x: 15, y: 15, hp: 200, maxHp: 200, team: "player", construction: null }
+  ];
+  game.resourceNodes = [{ id: 40, type: "gold", x: 25, y: 25, amount: 500 }];
+
+  const result = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: { type: "GatherResources", unitIds: [enemyVillager.id], nodeId: 40 }
+  });
+
+  assert.equal(result.accepted, false);
+  assert.match(result.reason, /Mining Camp/);
+  assert.equal(enemyVillager.resourceTask, undefined);
+});
+
 test("opponent AI makes deterministic decisions on fixed ticks", () => {
   const makeSimulation = () => {
     const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
