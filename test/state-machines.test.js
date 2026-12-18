@@ -31,7 +31,10 @@ test("unit lifecycle allows Alive → Dying → Dead and rejects skips or resurr
   assert.equal(transitionUnitLifeState(unit, "Dead").accepted, false);
   assert.equal(unit.lifeState, "Alive");
 
+  assert.equal(transitionUnitActivity(unit, "Moving").accepted, true);
+  assert.equal(transitionUnitActivity(unit, "Attacking").accepted, true);
   assert.equal(transitionUnitLifeState(unit, "Dying").accepted, true);
+  assert.equal(unit.activity, "Idle", "entering Dying must cancel the active activity");
   assert.equal(isUnitAlive(unit), false);
   assert.equal(isUnitTerminal(unit), true);
   assert.equal(transitionUnitLifeState(unit, "Alive").accepted, false);
