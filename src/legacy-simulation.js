@@ -1009,18 +1009,19 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   const team = getCommandTeam(envelope.playerId);
   if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
   if (envelope.playerId === 2 && ![
-    "AttackUnits", "AttackBuildings", "GatherResources", "PlaceBuilding", "BuildBuilding"
+    "AttackUnits", "AttackBuildings", "GatherResources", "PlaceBuilding", "BuildBuilding",
+    "QueueUnit", "CancelProduction"
   ].includes(command.type)) {
-    return { accepted: false, reason: "The opponent command bridge currently supports validated attack, gather and construction orders only." };
+    return { accepted: false, reason: "The opponent command bridge does not support this command type yet." };
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
-    const item = game.queueProduction(command.buildingId, command.unitType, "player");
+    const item = game.queueProduction(command.buildingId, command.unitType, team);
     return item ? { accepted: true, productionItemId: item.id }
       : { accepted: false, reason: "Production is unavailable: check the building, queue capacity, population and resources." };
   }
   if (command.type === "CancelProduction") {
-    return game.cancelProduction(command.buildingId, command.itemId, "player")
+    return game.cancelProduction(command.buildingId, command.itemId, team)
       ? { accepted: true } : { accepted: false, reason: "The production item could not be cancelled." };
   }
   const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
