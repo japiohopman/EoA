@@ -2,9 +2,14 @@
   "name": "eoa",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
+    "check": "node tools/check-syntax.js",
     "test": "node --test",
+    "verify": "npm run check && npm test",
     "inspect-drs": "node tools/drs-inventory.js",
     "inspect-dat": "node tools/dat-header.js"
   }

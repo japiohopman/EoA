@@ -1,15 +1,14 @@
 # Development guide
 
-This guide describes the commands and workflow that exist in the repository today. It deliberately distinguishes available commands from planned tooling.
-
 ## Requirements
 
-- A currently supported Node.js LTS release. **Node.js 26 LTS is recommended for a new setup**; the minimum supported version has not yet been pinned in `package.json`.
 - Git.
+- Node.js 22 or newer. CI currently verifies on Node.js 26 LTS.
+- No external npm dependencies are currently required.
 
-See the [official Node.js release status](https://nodejs.org/en/about/previous-releases) when choosing or updating a runtime.
+The Node.js version is recorded in `package.json` under `engines`. See the [official Node.js release schedule](https://nodejs.org/en/about/previous-releases) when updating your local runtime.
 
-There are currently no external npm runtime or development dependencies, and no package lockfile. Do not use `npm ci` until a lockfile is introduced.
+There is currently no package lockfile because the project has no npm dependencies. Do not use `npm ci` until dependencies and a lockfile are introduced. When a dependency is added, commit the generated lockfile and switch CI to `npm ci`.
 
 ## Run locally
 
@@ -19,44 +18,38 @@ From the repository root:
 npm start
 ```
 
-The local server listens on `127.0.0.1:4173` by default. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The port can be changed through the `PORT` environment variable.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The local server listens on `127.0.0.1:4173` by default; set `PORT` to use another port.
 
-## Test
+## Verify
+
+Run the exact local verification gate used by CI:
 
 ```bash
-npm test
+npm run verify
 ```
 
-This runs Node's built-in test runner through `node --test`. Run it from the repository root before submitting changes.
+The command runs:
+- `npm run check` — `node --check` over JavaScript files in `src/`, `test/`, `tools/` and `server.js`;
+- `npm test` — Node's built-in `node:test` suite.
 
-## Research-only file inspection
+You can also run either command separately. Run relevant task-specific tests as well.
 
-The current utility scripts inspect metadata and do not extract file payloads:
+## Research-only utilities
 
 ```powershell
 npm run inspect-drs -- "C:\path\to\gamedata.drs"
 npm run inspect-dat -- "C:\path\to\EMPIRES2.DAT"
 ```
 
-Treat parser output as a hypothesis until it is validated against version-specific evidence and fixtures. Do not add proprietary assets or executable code.
+These scripts inspect file metadata and structural hypotheses; they do not extract or decode proprietary payloads. Treat their output as research evidence, not proof of a complete file-format interpretation.
 
-## Tooling not yet configured
+## Tooling intentionally not installed yet
 
-The current `package.json` does **not** define these commands:
+The current project is a plain JavaScript Canvas 2D app. It has no TypeScript project, bundler, formatter, linter, React runtime, Zustand store or browser E2E runner. Therefore these commands do **not** exist yet:
 
 - `npm run typecheck`
 - `npm run build`
-- `npm run format` or `npm run lint`
+- `npm run lint`
+- `npm run format`
 
-There is no approved TypeScript/build pipeline or formatter yet. The future CI/type/build gates are tracked in [Issue #7](https://github.com/japiohopman/EoA/issues/7), and the renderer/toolchain decision is tracked in [Issue #12](https://github.com/japiohopman/EoA/issues/12). Do not document these commands as available until the scripts and their configuration are actually added.
-
-## Current development boundaries
-
-The initial roadmap is a proposal, not approval to begin a broad rewrite. Before gameplay implementation, resolve the blocking M0 decisions:
-
-- [Issue #1 — reference ruleset and 0.1 scope](https://github.com/japiohopman/EoA/issues/1)
-- [Issue #2 — reverse-engineering evidence ledger](https://github.com/japiohopman/EoA/issues/2)
-- [Issue #5 — simulation, presentation and command boundaries](https://github.com/japiohopman/EoA/issues/5)
-- [Issue #6 — clean-room licensing, provenance and asset policy](https://github.com/japiohopman/EoA/issues/6)
-
-For the project workflow, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Do not add those commands to CI as empty placeholders. Add a tool only when a concrete game or maintenance need justifies its cost. Browser-level automated testing is a planned improvement and should be introduced when it can reliably launch and exercise the real app.
