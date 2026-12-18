@@ -350,7 +350,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
       && typeof game.reservedPopulation === "function"
       && game.reservedPopulation("enemy") >= Math.max(1, game.populationCap("enemy") - 1);
     const buildingType = needsHouse ? "house"
-      : !hasAnyMiningCamp && !hasMiningCamp(game, "enemy") ? "mining-camp"
+      : hasHouse && !hasAnyMiningCamp && !hasMiningCamp(game, "enemy") ? "mining-camp"
         : null;
 
     if (buildingType) {
