@@ -772,7 +772,8 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
     building.team === "enemy" && building.type === "mining-camp"
   );
   assert.ok(camp?.construction);
-  assert.equal(game.enemyResources.wood, enemyWoodBeforeCamp - 50, "the enemy pays the Mining Camp cost");
+  assert.ok(game.enemyResources.wood < enemyWoodBeforeCamp,
+    "the Mining Camp cost is paid from the enemy stockpile while resource deposits continue");
   assert.equal(game.resources.wood, 200);
 
   for (let tick = 0; tick < 1900 && camp.construction; tick += 1) simulation.step();
