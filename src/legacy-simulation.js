@@ -262,6 +262,57 @@ function applyAttackBuildingCommand(game, envelope) {
   return applyAttackOrder(game, envelope, target, "building");
 }
 
+function findOpponentBuildingPosition(game, buildingType, builder, mapSize = 64) {
+  const townCenter = (game.buildings ?? [])
+    .filter((building) => building.team === "enemy" && building.type === "town-center"
+      && building.hp > 0 && !building.construction)
+    .sort((a, b) => a.id - b.id)[0];
+  if (!townCenter || typeof game.canPlaceBuilding !== "function") return null;
+
+  for (let radius = 2; radius <= 10; radius += 1) {
+    const candidates = [];
+    for (let dy = -radius; dy <= radius; dy += 1) {
+      for (let dx = -radius; dx <= radius; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+        const x = townCenter.x + dx;
+        const y = townCenter.y + dy;
+        if (x < 0 || y < 0 || x >= mapSize || y >= mapSize) continue;
+        candidates.push({ x, y });
+      }
+    }
+    candidates.sort((a, b) =>
+      Math.hypot(a.x - builder.x, a.y - builder.y) - Math.hypot(b.x - builder.x, b.y - builder.y)
+      || a.y - b.y || a.x - b.x
+    );
+
+    for (const point of candidates) {
+      if ((game.units ?? []).some((unit) => unit.hp > 0
+        && Math.hypot(unit.x - point.x, unit.y - point.y) < 0.65)) continue;
+      if (!game.canPlaceBuilding(buildingType, point.x, point.y, "enemy")) continue;
+
+      const preview = {
+        id: game.nextId,
+        type: buildingType,
+        x: point.x,
+        y: point.y,
+        hp: 1,
+        maxHp: 1,
+        team: "enemy",
+        construction: { progressSeconds: 0, workRequiredSeconds: 1 }
+      };
+      game.buildings.push(preview);
+      let plan;
+      try {
+        plan = planConstructionRoutes(game, [builder], preview, mapSize);
+      } finally {
+        game.buildings.pop();
+      }
+      if (plan.accepted) return point;
+    }
+  }
+  return null;
+}
+
 export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = {}) {
   if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("AI tick must be a non-negative integer.");
   if (!Number.isSafeInteger(decisionIntervalTicks) || decisionIntervalTicks <= 0) {
@@ -276,18 +327,66 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
     candidate.team === "player" && candidate.hp > 0 && !candidate.construction
   );
   const commands = [];
-
-  // The first economy slice maintains a small Food/Wood workforce. Resource
-  // targets and worker limits are EoA AI policy, not hidden resource grants.
-  const resourceTargets = [
-    { resourceType: "food", targetStockpile: 800, maxWorkers: 2, priority: 0 },
-    { resourceType: "wood", targetStockpile: 600, maxWorkers: 2, priority: 1 }
-  ];
-  const assignedWorkers = new Map(resourceTargets.map(({ resourceType }) => [resourceType, 0]));
+  const commandedUnitIds = new Set();
   const enemyVillagers = [...(game.units ?? [])]
     .filter((unit) => unit.team === "enemy" && unit.type === "villager" && unit.hp > 0 && isUnitAlive(unit))
     .sort((a, b) => a.id - b.id);
 
+  // The opponent uses the same placement/construction commands and enemy
+  // stockpile as the player. Build a House before population is exhausted,
+  // then build its own Mining Camp before adding Gold/Stone workers.
+  const enemyHasConstructionSite = (game.buildings ?? []).some((building) =>
+    building.team === "enemy" && building.construction
+  );
+  if (!enemyHasConstructionSite && enemyVillagers.length) {
+    const hasHouse = (game.buildings ?? []).some((building) =>
+      building.team === "enemy" && building.type === "house"
+    );
+    const hasAnyMiningCamp = (game.buildings ?? []).some((building) =>
+      building.team === "enemy" && building.type === "mining-camp"
+    );
+    const needsHouse = !hasHouse
+      && typeof game.populationCap === "function"
+      && typeof game.reservedPopulation === "function"
+      && game.reservedPopulation("enemy") >= Math.max(1, game.populationCap("enemy") - 1);
+    const buildingType = needsHouse ? "house"
+      : !hasAnyMiningCamp && !hasMiningCamp(game, "enemy") ? "mining-camp"
+        : null;
+
+    if (buildingType) {
+      const builder = enemyVillagers.find((unit) =>
+        !unit.constructionTask && !unit.attackTargetId && !unit.attackTargetBuildingId
+      );
+      const position = builder
+        ? findOpponentBuildingPosition(game, buildingType, builder, mapSize)
+        : null;
+      if (builder && position) {
+        commands.push({
+          type: "PlaceBuilding",
+          fields: {
+            unitIds: [builder.id],
+            buildingType,
+            x: position.x,
+            y: position.y
+          }
+        });
+        commandedUnitIds.add(builder.id);
+      }
+    }
+  }
+
+  // Resource targets and worker limits are provisional EoA AI policy, not
+  // hidden resource grants. Gold/Stone become available only after its camp
+  // has been fully completed by the enemy's own Villagers.
+  const resourceTargets = [
+    { resourceType: "food", targetStockpile: 800, maxWorkers: 2, priority: 0 },
+    { resourceType: "wood", targetStockpile: 600, maxWorkers: 2, priority: 1 },
+    ...(hasMiningCamp(game, "enemy") ? [
+      { resourceType: "gold", targetStockpile: 300, maxWorkers: 1, priority: 2 },
+      { resourceType: "stone", targetStockpile: 300, maxWorkers: 1, priority: 3 }
+    ] : [])
+  ];
+  const assignedWorkers = new Map(resourceTargets.map(({ resourceType }) => [resourceType, 0]));
   for (const villager of enemyVillagers) {
     if (villager.resourceTask && assignedWorkers.has(villager.resourceTask.resourceType)) {
       assignedWorkers.set(
@@ -298,7 +397,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   }
 
   for (const villager of enemyVillagers) {
-    if (villager.resourceTask || villager.constructionTask
+    if (commandedUnitIds.has(villager.id) || villager.resourceTask || villager.constructionTask
       || villager.attackTargetId || villager.attackTargetBuildingId
       || villager.target || villager.order || villager.activity !== "Idle") continue;
 
