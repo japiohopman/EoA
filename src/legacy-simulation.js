@@ -574,21 +574,34 @@ function applyConstructionAssignments(assignments, building) {
   }
 }
 
+function getSelectionTeam(selection) {
+  const team = selection?.units?.[0]?.team;
+  if (!team || selection.units.some((unit) => unit.team !== team)) return null;
+  return team;
+}
+
 function applyPlaceBuildingCommand(game, selection, command, mapSize) {
   if (selection.units.some((unit) => unit.type !== "villager")) {
     return { accepted: false, reason: "Only Villagers can place and construct buildings." };
   }
+  const team = getSelectionTeam(selection);
+  if (!team) return { accepted: false, reason: "Builders must all belong to the same team." };
+
   const { buildingType, x, y } = command;
-  if (!game.canPlaceBuilding(buildingType, x, y, "player")) {
-    return { accepted: false, reason: "The building cannot be placed there or the player lacks its resources." };
+  if (!game.canPlaceBuilding(buildingType, x, y, team)) {
+    return { accepted: false, reason: "The building cannot be placed there or the owning team lacks its resources." };
   }
-  const preview = { id: game.nextId, type: buildingType, x, y, hp: 1, maxHp: 1, team: "player",
+  const preview = { id: game.nextId, type: buildingType, x, y, hp: 1, maxHp: 1, team,
     construction: { progressSeconds: 0, workRequiredSeconds: 1 } };
   game.buildings.push(preview);
-  const plan = planConstructionRoutes(game, selection.units, preview, mapSize);
-  game.buildings.pop();
+  let plan;
+  try {
+    plan = planConstructionRoutes(game, selection.units, preview, mapSize);
+  } finally {
+    game.buildings.pop();
+  }
   if (!plan.accepted) return plan;
-  const building = game.placeBuilding(buildingType, x, y, "player");
+  const building = game.placeBuilding(buildingType, x, y, team);
   if (!building) return { accepted: false, reason: "Building placement became invalid before it could be accepted." };
   applyConstructionAssignments(plan.assignments, building);
   return { accepted: true, buildingId: building.id };
@@ -598,9 +611,11 @@ function applyBuildBuildingCommand(game, selection, buildingId, mapSize) {
   if (!Number.isSafeInteger(buildingId) || buildingId <= 0) {
     return { accepted: false, reason: "Construction target must be a valid building ID." };
   }
+  const team = getSelectionTeam(selection);
+  if (!team) return { accepted: false, reason: "Builders must all belong to the same team." };
   const building = game.buildings.find((candidate) => candidate.id === buildingId
-    && candidate.team === "player" && candidate.construction);
-  if (!building) return { accepted: false, reason: "The selected building is not an unfinished player construction site." };
+    && candidate.team === team && candidate.construction);
+  if (!building) return { accepted: false, reason: "The selected building is not an unfinished construction site owned by the builders." };
   const plan = planConstructionRoutes(game, selection.units, building, mapSize);
   if (!plan.accepted) return plan;
   applyConstructionAssignments(plan.assignments, building);
@@ -893,8 +908,10 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   const command = envelope.command;
   const team = getCommandTeam(envelope.playerId);
   if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
-  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings", "GatherResources"].includes(command.type)) {
-    return { accepted: false, reason: "The opponent command bridge currently supports validated attack and gather orders only." };
+  if (envelope.playerId === 2 && ![
+    "AttackUnits", "AttackBuildings", "GatherResources", "PlaceBuilding", "BuildBuilding"
+  ].includes(command.type)) {
+    return { accepted: false, reason: "The opponent command bridge currently supports validated attack, gather and construction orders only." };
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
