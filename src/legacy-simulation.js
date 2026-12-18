@@ -277,6 +277,62 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   );
   const commands = [];
 
+  // The first economy slice maintains a small Food/Wood workforce. Resource
+  // targets and worker limits are EoA AI policy, not hidden resource grants.
+  const resourceTargets = [
+    { resourceType: "food", targetStockpile: 800, maxWorkers: 2, priority: 0 },
+    { resourceType: "wood", targetStockpile: 600, maxWorkers: 2, priority: 1 }
+  ];
+  const assignedWorkers = new Map(resourceTargets.map(({ resourceType }) => [resourceType, 0]));
+  const enemyVillagers = [...(game.units ?? [])]
+    .filter((unit) => unit.team === "enemy" && unit.type === "villager" && unit.hp > 0 && isUnitAlive(unit))
+    .sort((a, b) => a.id - b.id);
+
+  for (const villager of enemyVillagers) {
+    if (villager.resourceTask && assignedWorkers.has(villager.resourceTask.resourceType)) {
+      assignedWorkers.set(
+        villager.resourceTask.resourceType,
+        assignedWorkers.get(villager.resourceTask.resourceType) + 1
+      );
+    }
+  }
+
+  for (const villager of enemyVillagers) {
+    if (villager.resourceTask || villager.constructionTask
+      || villager.attackTargetId || villager.attackTargetBuildingId
+      || villager.target || villager.order || villager.activity !== "Idle") continue;
+
+    const options = resourceTargets.map((target) => {
+      const currentWorkers = assignedWorkers.get(target.resourceType) ?? 0;
+      const stockpile = game.enemyResources?.[target.resourceType] ?? 0;
+      if (currentWorkers >= target.maxWorkers || stockpile >= target.targetStockpile) return null;
+
+      const node = [...(game.resourceNodes ?? [])]
+        .filter((candidate) => candidate.amount > 0 && resourceKeyForNode(candidate) === target.resourceType)
+        .sort((a, b) =>
+          Math.hypot(a.x - villager.x, a.y - villager.y) - Math.hypot(b.x - villager.x, b.y - villager.y)
+          || a.id - b.id
+        )[0];
+      if (!node) return null;
+
+      return {
+        ...target,
+        node,
+        score: stockpile / target.targetStockpile
+          + (currentWorkers / target.maxWorkers) * 0.45
+          + target.priority * 0.001
+      };
+    }).filter(Boolean).sort((a, b) => a.score - b.score || a.priority - b.priority || a.node.id - b.node.id);
+
+    const choice = options[0];
+    if (!choice) continue;
+    commands.push({
+      type: "GatherResources",
+      fields: { unitIds: [villager.id], nodeId: choice.node.id }
+    });
+    assignedWorkers.set(choice.resourceType, (assignedWorkers.get(choice.resourceType) ?? 0) + 1);
+  }
+
   // AI makes decisions only. The actual order is validated and applied next
   // tick by the same command queue used for human-issued commands.
   for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
