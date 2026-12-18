@@ -729,6 +729,7 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
   assert.ok(houseIntent, "the opponent queues a House before filling its starting cap");
   assert.equal(houseIntent.playerId, 2);
 
+  const enemyWoodBeforeHouse = game.enemyResources.wood;
   const houseStep = simulation.step();
   const houseResult = houseStep.commandResults.find((result) =>
     result.playerId === 2 && result.type === "PlaceBuilding"
@@ -739,7 +740,7 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
     building.team === "enemy" && building.type === "house"
   );
   assert.ok(house?.construction, "the House starts as an unfinished construction site");
-  assert.equal(game.enemyResources.wood, 175, "the enemy pays the House cost");
+  assert.equal(game.enemyResources.wood, enemyWoodBeforeHouse - 25, "the enemy pays the House cost");
   assert.equal(game.resources.wood, 200, "the player's stockpile is not charged");
   assert.ok(game.units.some((unit) => unit.team === "enemy"
     && unit.constructionTask?.buildingId === house.id));
@@ -761,6 +762,7 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
   }
   assert.ok(miningCampIntent, "the opponent queues its own Mining Camp after the House is complete");
 
+  const enemyWoodBeforeCamp = game.enemyResources.wood;
   const campStep = simulation.step();
   const campResult = campStep.commandResults.find((result) =>
     result.playerId === 2 && result.type === "PlaceBuilding"
@@ -770,7 +772,7 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
     building.team === "enemy" && building.type === "mining-camp"
   );
   assert.ok(camp?.construction);
-  assert.equal(game.enemyResources.wood, 125, "the enemy pays the Mining Camp cost");
+  assert.equal(game.enemyResources.wood, enemyWoodBeforeCamp - 50, "the enemy pays the Mining Camp cost");
   assert.equal(game.resources.wood, 200);
 
   for (let tick = 0; tick < 1900 && camp.construction; tick += 1) simulation.step();
@@ -778,7 +780,7 @@ test("opponent builds a House and its own Mining Camp before assigning Gold and 
 
   const miningOrder = simulation.getSnapshot().commandQueue.pending.find((envelope) =>
     envelope.playerId === 2 && envelope.command.type === "GatherResources"
-      && [32, 33, 36, 37].includes(envelope.command.nodeId)
+      && [36, 37].includes(envelope.command.nodeId)
   );
   assert.ok(miningOrder, "Gold/Stone gather orders become eligible after the enemy's own camp completes");
   const miningNode = game.resourceNodes.find((node) => node.id === miningOrder.command.nodeId);
