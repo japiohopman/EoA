@@ -1,4 +1,9 @@
 import { createFixedTickSimulation } from "./core/simulation/fixed-tick-simulation.js";
+import {
+  isUnitAlive,
+  transitionUnitActivity,
+  transitionUnitLifeState
+} from "./core/model/state-machines.js";
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
@@ -7,25 +12,72 @@ import { createDemoCornerMap } from "./terrain.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
 import { BUILDER_WORK_RATE_PER_SECOND } from "./content/production-definitions.js";
 
-export function syncLegacyUnitStates(game) {
+function setUnitActivity(unit, activity) {
+  const result = transitionUnitActivity(unit, activity);
+  if (!result.accepted) throw new Error(`Invalid unit activity transition: ${result.reason}`);
+  return result;
+}
+
+function setUnitLifeState(unit, lifeState) {
+  const result = transitionUnitLifeState(unit, lifeState);
+  if (!result.accepted) throw new Error(`Invalid unit life-state transition: ${result.reason}`);
+  return result;
+}
+
+function clearUnitBehavior(unit) {
+  setUnitActivity(unit, "Idle");
+  unit.order = null;
+  unit.target = null;
+  unit.resource = null;
+  unit.resourceTask = null;
+  unit.constructionTask = null;
+  unit.formationMove = null;
+  unit.path = null;
+  unit.pathIndex = 0;
+  unit.attackTargetId = null;
+  unit.attackTargetBuildingId = null;
+  unit.attackApproach = null;
+  unit.attackStartedTick = null;
+  unit.attackImpactTick = null;
+  unit.attackNextTick = 0;
+  unit.attackImpactApplied = false;
+}
+
+function beginUnitDeath(unit, tick) {
+  const result = setUnitLifeState(unit, "Dying");
+  unit.deathStartedTick ??= tick;
+  clearUnitBehavior(unit);
+  return result;
+}
+
+function finishUnitDeath(unit) {
+  const result = setUnitLifeState(unit, "Dead");
+  clearUnitBehavior(unit);
+  return result;
+}
+
+export function syncLegacyUnitStates(game, tick = 0) {
+  if (!Number.isSafeInteger(tick) || tick < 0) {
+    throw new RangeError("Unit-state sync tick must be a non-negative integer.");
+  }
+
   for (const unit of game.units) {
+    if (unit.lifeState === "Dead") continue;
     if (unit.lifeState === "Dying" || unit.hp <= 0) {
-      unit.lifeState = "Dying";
-      unit.activity = "Idle";
-      unit.order = null;
-      unit.target = null;
-      unit.resource = null;
-      unit.constructionTask = null;
+      beginUnitDeath(unit, tick);
       continue;
     }
+    if (unit.lifeState === undefined) setUnitLifeState(unit, "Alive");
+    if (!isUnitAlive(unit)) {
+      throw new Error(`Unit ${unit.id} has an invalid lifecycle state: ${String(unit.lifeState)}.`);
+    }
 
-    unit.lifeState = "Alive";
     if (unit.attackTargetId || unit.attackTargetBuildingId) {
       // The fixed-tick combat system owns this activity.
       continue;
     }
     if (unit.formationMove) {
-      unit.activity = "Moving";
+      setUnitActivity(unit, "Moving");
       unit.order = {
         type: "Move",
         destination: { ...unit.formationMove.destination },
@@ -40,15 +92,15 @@ export function syncLegacyUnitStates(game) {
       const progress = building?.construction
         ? Math.floor(100 * building.construction.progressSeconds / building.construction.workRequiredSeconds)
         : 0;
-      unit.activity = task.state === "Building" ? "Building" : task.state === "Blocked" ? "Idle" : "Moving";
+      setUnitActivity(unit, task.state === "Building" ? "Building" : task.state === "Blocked" ? "Idle" : "Moving");
       unit.order = { type: "Build", targetBuildingId: task.buildingId, taskState: task.state, progress };
     } else if (unit.resourceTask) {
       const task = unit.resourceTask;
       const inventory = unit.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
       unit.inventory = inventory;
       unit.resource = task.resourceType ?? inventory.resourceType ?? null;
-      unit.activity = task.state === "Gathering" ? "Gathering"
-        : task.state === "Blocked" ? "Idle" : "Moving";
+      setUnitActivity(unit, task.state === "Gathering" ? "Gathering"
+        : task.state === "Blocked" ? "Idle" : "Moving");
       unit.order = {
         type: "Gather",
         resourceType: task.resourceType,
@@ -61,18 +113,17 @@ export function syncLegacyUnitStates(game) {
       const finalPoint = Array.isArray(unit.path) && unit.path.length > 0
         ? unit.path[unit.path.length - 1]
         : unit.target;
-      unit.activity = "Moving";
+      setUnitActivity(unit, "Moving");
       unit.order = {
         type: "Move",
         destination: { x: finalPoint.x, y: finalPoint.y }
       };
     } else {
-      unit.activity = "Idle";
+      setUnitActivity(unit, "Idle");
       unit.order = null;
     }
   }
 }
-
 function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()) {
   const occupiedEntities = [
     ...(game.buildings ?? []),
@@ -107,7 +158,7 @@ function validateOwnedUnits(game, playerId, unitIds) {
   }
 
   const units = unitIds.map((id) =>
-    game.units.find((unit) => unit.id === id && unit.team === "player" && unit.hp > 0) ?? null
+    game.units.find((unit) => unit.id === id && unit.team === "player" && unit.hp > 0 && isUnitAlive(unit)) ?? null
   );
   if (units.some((unit) => unit === null)) {
     return { accepted: false, reason: "The complete selection must contain only living units owned by player 1." };
@@ -165,8 +216,7 @@ function applyAttackOrder(game, envelope, target, targetType) {
     unit.order = targetType === "unit"
       ? { type: "Attack", targetId: target.id }
       : { type: "Attack", targetId: target.id, targetType: "building" };
-    unit.activity = "Moving";
-    unit.lifeState = "Alive";
+    setUnitActivity(unit, "Moving");
   }
   return { accepted: true };
 }
@@ -203,14 +253,14 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return;
 
   const availablePlayerUnits = (game.units ?? []).filter((candidate) =>
-    candidate.team === "player" && candidate.hp > 0 && candidate.lifeState !== "Dying"
+    candidate.team === "player" && candidate.hp > 0 && isUnitAlive(candidate)
   );
   const availablePlayerBuildings = (game.buildings ?? []).filter((candidate) =>
     candidate.team === "player" && candidate.hp > 0 && !candidate.construction
   );
 
   for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
-    if (unit.team !== "enemy" || unit.hp <= 0 || !getPrototypeAttackProfile(unit)) continue;
+    if (unit.team !== "enemy" || unit.hp <= 0 || !isUnitAlive(unit) || !getPrototypeAttackProfile(unit)) continue;
 
     const currentTarget = unit.attackTargetBuildingId
       ? availablePlayerBuildings.find((candidate) => candidate.id === unit.attackTargetBuildingId)
@@ -252,8 +302,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
     unit.order = targetType === "unit"
       ? { type: "Attack", targetId: target.id }
       : { type: "Attack", targetId: target.id, targetType: "building" };
-    unit.activity = "Moving";
-    unit.lifeState = "Alive";
+    setUnitActivity(unit, "Moving");
   }
 }
 
@@ -262,12 +311,13 @@ export function processPrototypeAttacks(game, tick) {
 
   const units = [...game.units].sort((a, b) => a.id - b.id);
   for (const unit of units) {
+    if (unit.lifeState === "Dead") continue;
     if (unit.lifeState === "Dying") {
-      if (tick - (unit.deathStartedTick ?? tick) >= 50) unit.lifeState = "Dead";
+      if (tick - (unit.deathStartedTick ?? tick) >= 50) finishUnitDeath(unit);
       continue;
     }
     if ((unit.team !== "player" && unit.team !== "enemy")
-      || (!unit.attackTargetId && !unit.attackTargetBuildingId) || unit.hp <= 0) continue;
+      || (!unit.attackTargetId && !unit.attackTargetBuildingId) || unit.hp <= 0 || !isUnitAlive(unit)) continue;
 
     const targetType = unit.attackTargetBuildingId ? "building" : "unit";
     const target = targetType === "building"
@@ -287,7 +337,7 @@ export function processPrototypeAttacks(game, tick) {
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.order = null;
-      unit.activity = "Idle";
+      setUnitActivity(unit, "Idle");
       unit.target = null;
       continue;
     }
@@ -314,7 +364,7 @@ export function processPrototypeAttacks(game, tick) {
     const approachDistance = Math.hypot(approach.x - unit.x, approach.y - unit.y);
     if (approachDistance > 0.16 || distance > profile.range) {
       unit.target = approach;
-      unit.activity = "Moving";
+      setUnitActivity(unit, "Moving");
       unit.attackStartedTick = null;
       unit.attackImpactTick = null;
       unit.attackImpactApplied = false;
@@ -328,13 +378,13 @@ export function processPrototypeAttacks(game, tick) {
       ? { x: dx / distance, y: dy / distance }
       : (unit.facing ?? { x: 0, y: -1 });
     if (unit.attackStartedTick === null || tick >= unit.attackNextTick) {
-      unit.activity = "Attacking";
+      setUnitActivity(unit, "Attacking");
       unit.attackStartedTick = tick;
       unit.attackImpactTick = tick + profile.impactDelayTicks;
       unit.attackNextTick = tick + profile.cooldownTicks;
       unit.attackImpactApplied = false;
     } else {
-      unit.activity = "Attacking";
+      setUnitActivity(unit, "Attacking");
     }
 
     if (!unit.attackImpactApplied && tick >= unit.attackImpactTick) {
@@ -348,16 +398,9 @@ export function processPrototypeAttacks(game, tick) {
           unit.attackStartedTick = null;
           unit.attackImpactTick = null;
           unit.order = null;
-          unit.activity = "Idle";
+          setUnitActivity(unit, "Idle");
         } else {
-          target.lifeState = "Dying";
-          target.deathStartedTick = tick;
-          target.activity = "Idle";
-          target.order = null;
-          target.target = null;
-          target.resource = null;
-          target.attackTargetId = null;
-          target.attackTargetBuildingId = null;
+          beginUnitDeath(target, tick);
         }
       }
     }
@@ -470,7 +513,6 @@ function applyConstructionAssignments(assignments, building) {
     unit.attackNextTick = 0;
     unit.attackImpactApplied = false;
     unit.attackApproach = null;
-    unit.lifeState = "Alive";
     setTaskRoute(unit, route);
   }
 }
@@ -569,7 +611,7 @@ function clearResourceTask(unit) {
   unit.target = null;
   unit.path = null;
   unit.pathIndex = 0;
-  unit.activity = "Idle";
+  setUnitActivity(unit, "Idle");
   unit.order = null;
 }
 
@@ -636,7 +678,6 @@ function assignGatherCommand(game, selection, node, mapSize) {
     unit.attackNextTick = 0;
     unit.attackImpactApplied = false;
     unit.attackApproach = null;
-    unit.lifeState = "Alive";
   }
 
   return { accepted: true, resourceType, unitIds: assignments.map(({ unit }) => unit.id) };
@@ -887,8 +928,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackApproach = null;
       unit.path = null;
       unit.pathIndex = 0;
-      unit.lifeState = "Alive";
-      // SimGame.update() derives facing from the actual per-tick displacement.
+        // SimGame.update() derives facing from the actual per-tick displacement.
 
       if (assignment.role === "formation") {
         unit.target = null;
@@ -918,7 +958,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
         setUnitNavigationPath(unit, individualRoutes.get(unit.id));
         unit.order = { type: "Move", destination: { ...assignment.destination }, formation: null };
       }
-      unit.activity = "Moving";
+      setUnitActivity(unit, "Moving");
     }
     return { accepted: true, formationType: plan.formationType, assignments: plan.assignments };
   }
@@ -943,9 +983,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.path = null;
       unit.pathIndex = 0;
       unit.order = null;
-      unit.activity = "Idle";
-      unit.lifeState = "Alive";
-    }
+      setUnitActivity(unit, "Idle");
+      }
     return { accepted: true };
   }
 
@@ -969,7 +1008,7 @@ export function createLegacySimulation(game, {
 
   const stepSeconds = 1 / tickRate;
   let nextPlayerSequence = 1;
-  syncLegacyUnitStates(game);
+  syncLegacyUnitStates(game, 0);
 
   const simulation = createFixedTickSimulation({
     initialState: { tick: 0 },
@@ -980,7 +1019,7 @@ export function createLegacySimulation(game, {
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
         if (opponentAiEnabled) processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
-        syncLegacyUnitStates(game);
+        syncLegacyUnitStates(game, tick);
         processPrototypeAttacks(game, tick);
       }
     ],
