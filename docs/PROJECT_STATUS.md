@@ -6,7 +6,7 @@
 
 ## Current delivery status
 
-<badge>Prototype — playable systems, full match still needs playtesting</badge>
+**Prototype — playable systems; the full match still needs playtesting.**
 
 The repository has a browser game loop and the core ingredients of a first match. It is not yet a balanced, complete RTS release.
 
