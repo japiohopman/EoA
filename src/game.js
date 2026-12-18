@@ -37,9 +37,9 @@ export class SimGame {
     this.resources = { ...(start.resources ?? defaults.resources) };
     this.enemyResources = { ...(start.enemyResources ?? defaults.enemyResources) };
     this.units = (start.units ?? defaults.units).map((unit) => ({
-      lifeState: "Alive",
-      activity: "Idle",
-      ...unit
+      ...unit,
+      lifeState: unit.lifeState ?? "Alive",
+      activity: unit.activity ?? "Idle"
     }));
     this.buildings = (start.buildings ?? defaults.buildings).map((building) => ({ ...building }));
     this.resourceNodes = (start.resourceNodes ?? defaults.resourceNodes).map((node) => ({ ...node }));
