@@ -176,3 +176,86 @@ test("an unfinished Mining Camp does not unlock Gold or Stone mining", () => {
   assert.equal(result.accepted, false);
   assert.match(result.reason, /Mining Camp/);
 });
+
+
+test("Barracks queues Sword and Bow units with their declared visual families", () => {
+  const game = makeGame();
+  game.buildings.push({
+    id: 12, type: "barracks", x: 16, y: 12,
+    hp: 280, maxHp: 280, team: "player", construction: null
+  });
+
+  assert.equal(game.queueProduction(10, "swordsman"), null, "Town Center cannot train combat units");
+  assert.equal(game.queueProduction(12, "villager"), null, "Barracks cannot train Villagers");
+
+  const sword = game.queueProduction(12, "swordsman");
+  const bow = game.queueProduction(12, "archer");
+  assert.ok(sword);
+  assert.ok(bow);
+  assert.equal(game.resources.food, 410);
+  assert.equal(game.resources.gold, 35);
+
+  game.update(30);
+  const swordUnit = game.units.find((unit) => unit.type === "swordsman");
+  assert.ok(swordUnit);
+  assert.equal(swordUnit.prototypeVisualFamily, "Sword");
+  assert.equal(swordUnit.prototypeFormationSubformation, 2);
+  assert.equal(swordUnit.hp, 55);
+  assert.equal(game.buildings.find((building) => building.id === 12).productionQueue.length, 1);
+
+  game.update(30);
+  const bowUnit = game.units.find((unit) => unit.type === "archer");
+  assert.ok(bowUnit);
+  assert.equal(bowUnit.prototypeVisualFamily, "Bow");
+  assert.equal(bowUnit.prototypeFormationSubformation, 3);
+  assert.equal(bowUnit.hp, 55);
+  assert.equal(game.buildings.find((building) => building.id === 12).productionQueue.length, 0);
+});
+
+test("production queue commands are team-aware for the opponent and refund its own stockpile", () => {
+  const game = makeGame();
+  game.buildings.push({
+    id: 12, type: "barracks", x: 45, y: 45,
+    hp: 280, maxHp: 280, team: "enemy", construction: null
+  });
+  const playerFoodBefore = game.resources.food;
+  const enemyFoodBefore = game.enemyResources.food;
+  const enemyGoldBefore = game.enemyResources.gold;
+
+  const playerCannotQueueEnemyUnit = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "QueueUnit", buildingId: 12, unitType: "swordsman" }
+  });
+  assert.equal(playerCannotQueueEnemyUnit.accepted, false);
+
+  const queued = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: { type: "QueueUnit", buildingId: 12, unitType: "swordsman" }
+  });
+  assert.equal(queued.accepted, true);
+  assert.equal(game.resources.food, playerFoodBefore);
+  assert.equal(game.enemyResources.food, enemyFoodBefore - 60);
+  assert.equal(game.enemyResources.gold, enemyGoldBefore - 20);
+
+  const cancelled = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: {
+      type: "CancelProduction",
+      buildingId: 12,
+      itemId: queued.productionItemId
+    }
+  });
+  assert.equal(cancelled.accepted, true);
+  assert.equal(game.enemyResources.food, enemyFoodBefore);
+  assert.equal(game.enemyResources.gold, enemyGoldBefore);
+
+  const playerCannotCancelEnemyQueue = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: {
+      type: "CancelProduction",
+      buildingId: 12,
+      itemId: queued.productionItemId
+    }
+  });
+  assert.equal(playerCannotCancelEnemyQueue.accepted, false);
+});
