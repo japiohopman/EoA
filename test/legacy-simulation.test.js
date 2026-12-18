@@ -510,7 +510,7 @@ test("a player combat unit can destroy the enemy Town Center and win the prototy
 });
 
 
-test("fixed-tick opponent AI attacks player units and can trigger defeat", () => {
+test("opponent attack intents are queued for the next tick and applied by shared command validation", () => {
   const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
   const enemySword = game.units.find((unit) => unit.team === "enemy" && unit.prototypeVisualFamily === "Sword");
   const playerVillager = game.units.find((unit) => unit.team === "player" && unit.type === "villager");
@@ -533,8 +533,34 @@ test("fixed-tick opponent AI attacks player units and can trigger defeat", () =>
     opponentAiEnabled: true,
     aiDecisionIntervalTicks: 1
   });
-  let sawEnemyAttack = false;
-  for (let tick = 0; tick < 200 && game.status === "playing"; tick += 1) {
+
+  const decisionStep = simulation.step();
+  assert.equal(decisionStep.commandResults.length, 0);
+  assert.equal(enemySword.attackTargetId, undefined);
+  const queued = simulation.getSnapshot().commandQueue.pending;
+  assert.equal(queued.length, 1);
+  assert.deepEqual({
+    tick: queued[0].tick,
+    playerId: queued[0].playerId,
+    sequence: queued[0].sequence,
+    type: queued[0].command.type,
+    targetId: queued[0].command.targetId
+  }, {
+    tick: 2,
+    playerId: 2,
+    sequence: 1,
+    type: "AttackUnits",
+    targetId: playerVillager.id
+  });
+
+  const applyStep = simulation.step();
+  const aiResult = applyStep.commandResults.find((result) => result.playerId === 2);
+  assert.equal(aiResult.accepted, true);
+  assert.equal(aiResult.type, "AttackUnits");
+  assert.equal(enemySword.attackTargetId, playerVillager.id);
+
+  let sawEnemyAttack = enemySword.activity === "Attacking";
+  for (let tick = 2; tick < 200 && game.status === "playing"; tick += 1) {
     simulation.step();
     sawEnemyAttack ||= enemySword.activity === "Attacking";
   }
@@ -543,6 +569,45 @@ test("fixed-tick opponent AI attacks player units and can trigger defeat", () =>
   assert.equal(playerVillager.lifeState, "Dying");
   assert.equal(game.buildings.some((building) => building.id === 10), false);
   assert.equal(game.status, "defeat");
+});
+
+test("opponent attack commands use enemy ownership and reject friendly targets and non-combat commands", () => {
+  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const enemySword = game.units.find((unit) => unit.team === "enemy" && unit.prototypeVisualFamily === "Sword");
+  const playerVillager = game.units.find((unit) => unit.team === "player" && unit.type === "villager");
+  const otherEnemy = game.units.find((unit) => unit.team === "enemy" && unit.id !== enemySword.id);
+
+  const accepted = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: { type: "AttackUnits", unitIds: [enemySword.id], targetId: playerVillager.id }
+  });
+  assert.equal(accepted.accepted, true);
+  assert.equal(enemySword.attackTargetId, playerVillager.id);
+
+  const friendlyTargetGame = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
+  const friendlyAttacker = friendlyTargetGame.units.find((unit) =>
+    unit.team === "enemy" && unit.prototypeVisualFamily === "Sword"
+  );
+  const friendlyTarget = friendlyTargetGame.units.find((unit) =>
+    unit.team === "enemy" && unit.id !== friendlyAttacker.id
+  );
+  const rejectedFriendly = applyLegacyPlayerCommand(friendlyTargetGame, {
+    playerId: 2,
+    command: { type: "AttackUnits", unitIds: [friendlyAttacker.id], targetId: friendlyTarget.id }
+  });
+  assert.equal(rejectedFriendly.accepted, false);
+  assert.equal(friendlyAttacker.attackTargetId, undefined);
+
+  const rejectedMove = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: {
+      type: "MoveUnits",
+      unitIds: [otherEnemy.id],
+      destination: { x: 12, y: 12 }
+    }
+  });
+  assert.equal(rejectedMove.accepted, false);
+  assert.equal(otherEnemy.target, null);
 });
 
 test("opponent AI makes deterministic decisions on fixed ticks", () => {
