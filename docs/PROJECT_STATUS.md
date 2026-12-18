@@ -1,7 +1,7 @@
 # EoA — current project status
 
 **Last reconciled:** 2026-12-18  
-**Implementation baseline inspected:** `93cd4bb16729e522a3b3573efb449955d349639d` (PR #54 merged)  
+**Implementation baseline inspected:** `59155ea32cec8a5d23fdd1a6c46f1443b091fb4c` (PR #56 merged)  
 **Product target:** a personal, non-commercial, local-first Age of Empires II-style game-jam game. See [Project Brief](PROJECT_BRIEF.md).
 
 ## Current delivery status
@@ -19,14 +19,14 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work.
 - Timed Town Center Villager queue, progress, population reservation, cancellation and blocked-spawn handling.
 - Prototype Bow/Sword target-based attacks, unit/building damage, Town Center victory/defeat and result/replay UI.
-- Fixed-tick opponent prototype: combat intents and Food/Wood gathering now use the shared command queue (PRs #52 and #54). Enemy Villagers receive deterministic gather priorities, use shared cargo/drop-off logic and deposit into the separate enemy stockpile. It still does **not** construct buildings or train an army.
+- Fixed-tick opponent prototype: combat, gathering and construction now use shared commands (PRs #52, #54 and #56). Enemy Villagers gather Food/Wood, build a House when approaching population capacity, then build their own Mining Camp; only after completion do Gold/Stone gather orders become eligible. Costs and cargo use the enemy stockpile. The AI still does **not** build a military production building or train an army.
 - Web Audio event controller and acknowledgement events for selected Villager and accepted Move/Gather commands.
 - Tests for the current simulation, scenario, navigation, construction/production, HUD, sprites, terrain, static server and audio controller.
 
 ### Not yet complete or manually verified
 
 - A full start-to-finish browser match, including build/train/attack/win/lose/replay, still needs Jaap's manual acceptance.
-- Opponent economy: Food/Wood gathering is implemented; AI construction, housing, Mining Camp/Gold/Stone access, military production and reinforcements remain unfinished.
+- Opponent economy: Food/Wood gathering, House/Mining Camp construction and the own-camp prerequisite for Gold/Stone workers are implemented. Military production, reinforcements and strategic army behavior remain unfinished.
 - Military production from a building; the Town Center queue currently trains Villagers.
 - Robust multi-tile building footprints, terrain-aware placement and moving-unit collision/avoidance.
 - Population/death/ownership edge cases and clear UI feedback for blocked actions.
@@ -86,11 +86,12 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #51](https://github.com/japiohopman/EoA/pull/51) — initial formal unit lifecycle/activity and terminal match-result transitions, with regression tests guarding the transition boundary.
 - [PR #52](https://github.com/japiohopman/EoA/pull/52) — combat-only opponent attack intents now use the shared fixed-tick command queue and side-aware command validation; the wider AI economy is still unfinished.
 - [PR #54](https://github.com/japiohopman/EoA/pull/54) — initial opponent Food/Wood gathering through the shared command queue and team-specific resource stockpile, merged as `93cd4bb16729e522a3b3573efb449955d349639d`.
+- [PR #56](https://github.com/japiohopman/EoA/pull/56) — side-aware construction commands; the opponent now builds its House and own Mining Camp before Gold/Stone gathering, merged as `59155ea32cec8a5d23fdd1a6c46f1443b091fb4c`.
 
 ## Verification and trust
 
-- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52 and #54 CI each passed **156** and **158 tests**, respectively, with 0 failures.
-- Post-merge `main` Actions runs passed for commits `633c2b0` (PR #49), `8bb5e26` (PR #50), `5798aab` (PR #51), `1cd2d9a` (PR #52) and `93cd4bb` (PR #54). The PR #54 post-merge run [#50409713354](https://github.com/japiohopman/EoA/actions/runs/50409713354) passed **158/158 tests**.
+- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54 and #56 CI passed **156**, **158** and **160 tests**, respectively, with 0 failures.
+- Post-merge `main` Actions runs passed for commits `633c2b0` (PR #49), `8bb5e26` (PR #50), `5798aab` (PR #51), `1cd2d9a` (PR #52), `93cd4bb` (PR #54) and `59155ea` (PR #56). The PR #56 post-merge run [#50411089167](https://github.com/japiohopman/EoA/actions/runs/50411089167) passed **160/160 tests**.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
 
