@@ -2,26 +2,33 @@
 
 Start with the current project intent and implementation facts:
 
-- [Project brief](PROJECT_BRIEF.md) — product goal, priorities, cost constraints and flexibility.
-- [Project status](PROJECT_STATUS.md) — current code reality, verified behavior, known gaps and next foundation tasks.
+- [Project brief](PROJECT_BRIEF.md) — the personal game-jam goal, local-first constraints and priorities.
+- [Project status](PROJECT_STATUS.md) — what is implemented, what is unfinished and what has actually been verified.
+- [Current game-jam roadmap](ROADMAP.md) — active work, parked work and delivery order.
 - [Development guide](DEVELOPMENT.md) — setup and exact local commands.
 - [Delivery workflow](WORKFLOW.md) — GitHub Actions, issues, pull requests and playtesting.
-- [Contribution guide](../CONTRIBUTING.md) and [agent instructions](../AGENTS.md).
+- [Contribution guide](../CONTRIBUTING.md) and [canonical agent instructions](../AGENTS.md).
 
 ## Architecture
 
 - [Architecture overview](architecture/overview.md) — target boundaries between core, commands, simulation, AI, client and rendering.
 - [Unit state and animation](architecture/unit-state-and-animation.md) — authoritative behavior versus visual presentation.
-- [State management and FSMs](architecture/state-management.md) — actual state implementation, finite state machines and whether Zustand is useful.
+- [State management and FSMs](architecture/state-management.md) — what exists today, finite state machines and whether Zustand is useful.
 - [ADR 0002 — simulation and presentation boundaries](decisions/0002-simulation-boundaries.md).
 
 ## Product and decisions
 
-- [Decision 0001 — ruleset and 0.1 scope](decisions/0001-ruleset-and-0-1-scope.md). Treat it as historical owner-approved context; the current game-jam brief takes priority where older assumptions no longer match the project.
-- [Project roadmap](ROADMAP.md).
-- [Issue #23 — first playable vertical slice](https://github.com/japiohopman/EoA/issues/23).
-- [Issue #7 — CI and verification](https://github.com/japiohopman/EoA/issues/7).
-- [Issue #25 — project docs and workflow](https://github.com/japiohopman/EoA/issues/25).
+- [Issue #1 — provisional game-jam ruleset](https://github.com/japiohopman/EoA/issues/1) — completed decision record; values remain revisitable after playtesting.
+- [Issue #23 — complete and playtest one local match](https://github.com/japiohopman/EoA/issues/23) — master acceptance tracker.
+- [Issue #6 — asset/research provenance release gate](https://github.com/japiohopman/EoA/issues/6).
+
+## Active gameplay issues
+
+[#9](https://github.com/japiohopman/EoA/issues/9), [#10](https://github.com/japiohopman/EoA/issues/10), [#11](https://github.com/japiohopman/EoA/issues/11), [#13](https://github.com/japiohopman/EoA/issues/13), [#14](https://github.com/japiohopman/EoA/issues/14), [#15](https://github.com/japiohopman/EoA/issues/15), [#16](https://github.com/japiohopman/EoA/issues/16), [#17](https://github.com/japiohopman/EoA/issues/17), [#18](https://github.com/japiohopman/EoA/issues/18), [#19](https://github.com/japiohopman/EoA/issues/19), [#21](https://github.com/japiohopman/EoA/issues/21) and [#26](https://github.com/japiohopman/EoA/issues/26).
+
+## Parked future work
+
+[#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.com/japiohopman/EoA/issues/3), [#4](https://github.com/japiohopman/EoA/issues/4), [#8](https://github.com/japiohopman/EoA/issues/8), [#12](https://github.com/japiohopman/EoA/issues/12), [#20](https://github.com/japiohopman/EoA/issues/20), [#22](https://github.com/japiohopman/EoA/issues/22), [#24](https://github.com/japiohopman/EoA/issues/24) and [#36](https://github.com/japiohopman/EoA/issues/36) are explicitly out of the first game-jam delivery. [Issue #6](https://github.com/japiohopman/EoA/issues/6) remains a rights/provenance check before distributing third-party material.
 
 ## Gameplay prototypes and research
 
@@ -32,4 +39,6 @@ Start with the current project intent and implementation facts:
 - [Art, sprite and audio pipeline](ART-PIPELINE.md).
 - [Unit-stat baseline review](research/unit-stat-baseline-review.md).
 
-Older issue descriptions, milestone numbering and prototype notes may contain superseded assumptions. Check [current project status](PROJECT_STATUS.md), current `main` and the latest owner direction before treating them as requirements.
+[Archived 2026-12-17 roadmap](archive/ROADMAP-2026-12-17.md) preserves the superseded planning detail for reference; it is not an active checklist.
+
+Old issue bodies and decision notes are historical context. Check the current Project Brief, Project Status, current `main` and Jaap's latest direction before treating them as requirements.
