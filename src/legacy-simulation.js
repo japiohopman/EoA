@@ -149,8 +149,19 @@ function setUnitNavigationPath(unit, plannedPath) {
   }
 }
 
+function getCommandTeam(playerId) {
+  if (playerId === 1) return "player";
+  if (playerId === 2) return "enemy";
+  return null;
+}
+
+function getOpposingTeam(team) {
+  return team === "player" ? "enemy" : team === "enemy" ? "player" : null;
+}
+
 function validateOwnedUnits(game, playerId, unitIds) {
-  if (playerId !== 1) return { accepted: false, reason: "This prototype command bridge currently supports player 1 only." };
+  const team = getCommandTeam(playerId);
+  if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
   if (!Array.isArray(unitIds) || unitIds.length === 0
     || unitIds.some((id) => !Number.isSafeInteger(id) || id <= 0)
     || new Set(unitIds).size !== unitIds.length) {
@@ -158,10 +169,10 @@ function validateOwnedUnits(game, playerId, unitIds) {
   }
 
   const units = unitIds.map((id) =>
-    game.units.find((unit) => unit.id === id && unit.team === "player" && unit.hp > 0 && isUnitAlive(unit)) ?? null
+    game.units.find((unit) => unit.id === id && unit.team === team && unit.hp > 0 && isUnitAlive(unit)) ?? null
   );
   if (units.some((unit) => unit === null)) {
-    return { accepted: false, reason: "The complete selection must contain only living units owned by player 1." };
+    return { accepted: false, reason: `The complete selection must contain only living units owned by ${team}.` };
   }
   return { accepted: true, units };
 }
@@ -226,10 +237,13 @@ function applyAttackCommand(game, envelope) {
   if (!Number.isSafeInteger(targetId) || targetId <= 0) {
     return { accepted: false, reason: "Attack target ID must be a positive integer." };
   }
+  const team = getCommandTeam(envelope.playerId);
+  const targetTeam = getOpposingTeam(team);
+  if (!targetTeam) return { accepted: false, reason: "Attack command has an unsupported player ID." };
   const target = game.units.find((unit) =>
-    unit.id === targetId && unit.team !== "player" && unit.hp > 0 && isUnitAlive(unit)
+    unit.id === targetId && unit.team === targetTeam && unit.hp > 0 && isUnitAlive(unit)
   );
-  if (!target) return { accepted: false, reason: "Attack target must be a living enemy unit." };
+  if (!target) return { accepted: false, reason: `Attack target must be a living ${targetTeam} unit.` };
   return applyAttackOrder(game, envelope, target, "unit");
 }
 
@@ -238,10 +252,13 @@ function applyAttackBuildingCommand(game, envelope) {
   if (!Number.isSafeInteger(targetId) || targetId <= 0) {
     return { accepted: false, reason: "Attack target ID must be a positive integer." };
   }
+  const team = getCommandTeam(envelope.playerId);
+  const targetTeam = getOpposingTeam(team);
+  if (!targetTeam) return { accepted: false, reason: "Attack command has an unsupported player ID." };
   const target = game.buildings.find((building) =>
-    building.id === targetId && building.team === "enemy" && building.hp > 0 && !building.construction
+    building.id === targetId && building.team === targetTeam && building.hp > 0 && !building.construction
   );
-  if (!target) return { accepted: false, reason: "Attack target must be a completed enemy building." };
+  if (!target) return { accepted: false, reason: `Attack target must be a completed ${targetTeam} building.` };
   return applyAttackOrder(game, envelope, target, "building");
 }
 
@@ -250,7 +267,7 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   if (!Number.isSafeInteger(decisionIntervalTicks) || decisionIntervalTicks <= 0) {
     throw new RangeError("AI decision interval must be a positive number of ticks.");
   }
-  if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return;
+  if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return [];
 
   const availablePlayerUnits = (game.units ?? []).filter((candidate) =>
     candidate.team === "player" && candidate.hp > 0 && isUnitAlive(candidate)
@@ -258,7 +275,10 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
   const availablePlayerBuildings = (game.buildings ?? []).filter((candidate) =>
     candidate.team === "player" && candidate.hp > 0 && !candidate.construction
   );
+  const commands = [];
 
+  // AI makes decisions only. The actual order is validated and applied next
+  // tick by the same command queue used for human-issued commands.
   for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
     if (unit.team !== "enemy" || unit.hp <= 0 || !isUnitAlive(unit) || !getPrototypeAttackProfile(unit)) continue;
 
@@ -277,33 +297,13 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20 } = 
     )[0];
     if (!target) continue;
 
-    const targetType = nearestUnit ? "unit" : "building";
-    const profile = getPrototypeAttackProfile(unit);
-    const angle = Math.atan2(unit.y - target.y, unit.x - target.x);
-    const approachRadius = profile.range * 0.72;
-    unit.resource = null;
-    unit.resourceTask = null;
-    unit.constructionTask = null;
-    unit.target = null;
-    unit.formationMove = null;
-    unit.path = null;
-    unit.pathIndex = 0;
-    unit.attackTargetId = targetType === "unit" ? target.id : null;
-    unit.attackTargetBuildingId = targetType === "building" ? target.id : null;
-    unit.attackLastTargetPosition = { x: target.x, y: target.y };
-    unit.attackApproach = {
-      x: target.x + Math.cos(angle) * approachRadius,
-      y: target.y + Math.sin(angle) * approachRadius
-    };
-    unit.attackStartedTick = null;
-    unit.attackImpactTick = null;
-    unit.attackNextTick = 0;
-    unit.attackImpactApplied = false;
-    unit.order = targetType === "unit"
-      ? { type: "Attack", targetId: target.id }
-      : { type: "Attack", targetId: target.id, targetType: "building" };
-    setUnitActivity(unit, "Moving");
+    commands.push({
+      type: nearestUnit ? "AttackUnits" : "AttackBuildings",
+      fields: { unitIds: [unit.id], targetId: target.id }
+    });
   }
+
+  return commands;
 }
 
 export function processPrototypeAttacks(game, tick) {
@@ -832,7 +832,11 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
 
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
-  if (envelope.playerId !== 1) return { accepted: false, reason: "This prototype command bridge currently supports player 1 only." };
+  const team = getCommandTeam(envelope.playerId);
+  if (!team) return { accepted: false, reason: "Command player ID must identify the player or opponent." };
+  if (envelope.playerId === 2 && !["AttackUnits", "AttackBuildings"].includes(command.type)) {
+    return { accepted: false, reason: "The opponent command bridge currently supports validated attack orders only." };
+  }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
     const item = game.queueProduction(command.buildingId, command.unitType, "player");
@@ -1008,10 +1012,28 @@ export function createLegacySimulation(game, {
   }
 
   const stepSeconds = 1 / tickRate;
-  let nextPlayerSequence = 1;
+  const nextSequenceByPlayer = new Map([[1, 1], [2, 1]]);
+  let simulation = null;
   syncLegacyUnitStates(game, 0);
 
-  const simulation = createFixedTickSimulation({
+  function enqueueMatchCommand(playerId, type, fields) {
+    if (!simulation) throw new Error("The simulation command queue is not initialized.");
+    if (!getCommandTeam(playerId)) {
+      return { accepted: false, reason: "Command player ID must identify the player or opponent." };
+    }
+    const sequence = nextSequenceByPlayer.get(playerId) ?? 1;
+    const envelope = {
+      tick: simulation.tick + 1,
+      playerId,
+      sequence,
+      command: { ...fields, type }
+    };
+    const result = simulation.enqueue(envelope);
+    if (result.accepted) nextSequenceByPlayer.set(playerId, sequence + 1);
+    return result;
+  }
+
+  simulation = createFixedTickSimulation({
     initialState: { tick: 0 },
     applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
@@ -1019,7 +1041,15 @@ export function createLegacySimulation(game, {
         game.update(stepSeconds);
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });
-        if (opponentAiEnabled) processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
+        if (opponentAiEnabled) {
+          const decisions = processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks });
+          for (const decision of decisions) {
+            const queued = enqueueMatchCommand(2, decision.type, decision.fields);
+            if (!queued.accepted) {
+              throw new Error(`Opponent AI generated an invalid command: ${queued.reason}`);
+            }
+          }
+        }
         syncLegacyUnitStates(game, tick);
         processPrototypeAttacks(game, tick);
       }
@@ -1030,15 +1060,7 @@ export function createLegacySimulation(game, {
   });
 
   function enqueuePlayerCommand(type, fields) {
-    const envelope = {
-      tick: simulation.tick + 1,
-      playerId: 1,
-      sequence: nextPlayerSequence,
-      command: { ...fields, type }
-    };
-    const result = simulation.enqueue(envelope);
-    if (result.accepted) nextPlayerSequence += 1;
-    return result;
+    return enqueueMatchCommand(1, type, fields);
   }
 
   return Object.freeze({
