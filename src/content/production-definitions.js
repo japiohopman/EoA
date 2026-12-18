@@ -13,6 +13,7 @@ export const BUILDER_WORK_RATE_PER_SECOND = 1;
 export const UNIT_PRODUCTION_DEFINITIONS = Object.freeze({
   villager: Object.freeze({
     id: "villager",
+    displayName: "Villager",
     maxHp: 25,
     cost: Object.freeze({ food: 50 }),
     trainingTimeSeconds: 17,
@@ -20,6 +21,32 @@ export const UNIT_PRODUCTION_DEFINITIONS = Object.freeze({
     populationCost: 1,
     source: "reverse_engineering/unit_stats/unit_stats.md (historical tables: 25s, 50F, 25 HP)",
     eoaOverride: "17-second Villager training target; provisional EoA tuning"
+  }),
+  swordsman: Object.freeze({
+    id: "swordsman",
+    displayName: "Sword Unit",
+    maxHp: 55,
+    cost: Object.freeze({ food: 60, gold: 20 }),
+    trainingTimeSeconds: 30,
+    productionBuildingTypes: Object.freeze(["barracks"]),
+    populationCost: 1,
+    prototypeVisualFamily: "Sword",
+    prototypeFormationSubformation: 2,
+    source: "Existing EoA Sword visual family; no historical unit-stat mapping is asserted",
+    eoaOverride: "Provisional game-jam cost, HP and training time"
+  }),
+  archer: Object.freeze({
+    id: "archer",
+    displayName: "Bow Unit",
+    maxHp: 55,
+    cost: Object.freeze({ food: 30, gold: 45 }),
+    trainingTimeSeconds: 30,
+    productionBuildingTypes: Object.freeze(["barracks"]),
+    populationCost: 1,
+    prototypeVisualFamily: "Bow",
+    prototypeFormationSubformation: 3,
+    source: "Existing EoA Bow visual family; no historical unit-stat mapping is asserted",
+    eoaOverride: "Provisional game-jam cost, HP and training time"
   })
 });
 
