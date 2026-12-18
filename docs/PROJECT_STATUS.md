@@ -19,7 +19,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work.
 - Timed Town Center Villager queue, progress, population reservation, cancellation and blocked-spawn handling.
 - Prototype Bow/Sword target-based attacks, unit/building damage, Town Center victory/defeat and result/replay UI.
-- Fixed-tick combat-only opponent: it chooses player unit/building targets and now routes `AttackUnits` / `AttackBuildings` intents through the shared command queue and ownership validator (PR #52). It does **not** yet gather, construct or train an army.
+- Fixed-tick opponent prototype: it routes combat intents through the shared queue (PR #52) and now has an initial Food/Wood worker policy using `GatherResources` commands, enemy cargo/drop-off processing and the separate enemy stockpile (PR #54, pending). It still does **not** construct buildings or train an army.
 - Web Audio event controller and acknowledgement events for selected Villager and accepted Move/Gather commands.
 - Tests for the current simulation, scenario, navigation, construction/production, HUD, sprites, terrain, static server and audio controller.
 
@@ -85,6 +85,7 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #49](https://github.com/japiohopman/EoA/pull/49) — agent instructions, project brief/status, FSM/Zustand analysis and CI hardening, merged.
 - [PR #51](https://github.com/japiohopman/EoA/pull/51) — initial formal unit lifecycle/activity and terminal match-result transitions, with regression tests guarding the transition boundary.
 - [PR #52](https://github.com/japiohopman/EoA/pull/52) — combat-only opponent attack intents now use the shared fixed-tick command queue and side-aware command validation; the wider AI economy is still unfinished.
+- [PR #54](https://github.com/japiohopman/EoA/pull/54) — initial opponent Food/Wood gathering through the shared command queue and team-specific resource stockpile, pending CI/review.
 
 ## Verification and trust
 
