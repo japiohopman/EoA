@@ -327,6 +327,7 @@ test("an individual Move order re-routes around a moving unit that enters its pa
 
 test("a stalled Gather worker re-plans its task route even when the next waypoint is still clear", () => {
   const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  game.resourceNodes = [{ id: 30, type: "berries", x: 10, y: 10, amount: 100, maxAmount: 100 }];
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
   const result = simulation.enqueuePlayerCommand("GatherResources", {
     unitIds: [1],
