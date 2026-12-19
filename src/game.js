@@ -1,7 +1,7 @@
 import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { transitionMatchState } from "./core/model/state-machines.js";
 
-export const UNIT_MOVE_SPEED = 0.40; // world tiles per second
+export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
 
 export class SimGame {
   constructor({ aiEnabled = true, ambientCombatEnabled = true, initialState = null } = {}) {
