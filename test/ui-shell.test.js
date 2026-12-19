@@ -116,6 +116,8 @@ test("camera and zoom changes refresh the build preview from the last pointer po
 
 test("combat HUD exposes distinct Offence/Defence stances and per-unit recognition/weapon range rings", () => {
   assert.match(main, /SetCombatStance/);
+  assert.match(main, /offenceButton\?\.setAttribute\("aria-pressed"/);
+  assert.match(main, /defenceButton\?\.setAttribute\("aria-pressed"/);
   assert.match(main, /label: "Offence"/);
   assert.match(main, /label: "Defence"/);
   assert.match(main, /drawUnitCombatRadii/);
