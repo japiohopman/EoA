@@ -1,4 +1,5 @@
 import { SimGame } from "./game.js";
+import { createAutomaticAttackCommand } from "./client/attack-targeting.js";
 import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
@@ -1242,6 +1243,27 @@ function handleWorldClick(event) {
   }
 
   if (event.button === 2) {
+    const clickedEntity = findEntityAtPointer(pointer, world);
+    const selectedCombatUnits = state.selectedIds
+      .map((id) => game.units.find((unit) => unit.id === id))
+      .filter(Boolean);
+    const clickedTargetKind = clickedEntity
+      ? game.units.some((unit) => unit.id === clickedEntity.id) ? "unit" : "building"
+      : null;
+    const attackCommand = createAutomaticAttackCommand({
+      selectedUnits: selectedCombatUnits,
+      selectionSize: state.selectedIds.length,
+      target: clickedEntity,
+      targetKind: clickedTargetKind
+    });
+    if (attackCommand) {
+      state.attackMode = false;
+      state.gatherMode = null;
+      state.buildMode = null;
+      dispatchPlayerCommand(attackCommand.type, attackCommand.fields);
+      return;
+    }
+
     state.attackMode = false;
     const destination = { x: Math.round(world.x), y: Math.round(world.y) };
     const unitIds = state.selectedIds.filter((id) =>
