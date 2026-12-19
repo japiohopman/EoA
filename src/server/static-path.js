@@ -11,6 +11,7 @@ const MIME_TYPES = Object.freeze({
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
+  ".cur": "image/vnd.microsoft.icon",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
   ".ogg": "audio/ogg",
