@@ -690,6 +690,15 @@ test("Defence stance does not proactively acquire targets but still returns fire
   });
   assert.equal(incoming.accepted, true);
   assert.equal(enemyBow.attackTargetId, playerSword.id, "the attacked Bow unit automatically returns fire");
+  assert.equal(enemyBow.attackAutomaticMode, "retaliation");
+  assert.deepEqual(enemyBow.attackAcquiredAt, { x: 9, y: 9 });
+
+  // Defence may return fire, but it does not pursue beyond its own recognition circle.
+  playerSword.x = 18;
+  processPrototypeAttacks(game, 2);
+  assert.equal(enemyBow.attackTargetId, null);
+  assert.equal(enemyBow.attackAutomaticMode, null);
+  assert.equal(enemyBow.activity, "Idle");
 });
 
 test("Offence pursuit stops when a target escapes the original recognition circle", () => {
@@ -724,6 +733,7 @@ test("SetCombatStance only accepts Bow/Sword units and cancels automatic pursuit
 
   sword.attackTargetId = 3;
   sword.attackIsAutomatic = true;
+  sword.attackAutomaticMode = "offence";
   sword.attackAcquiredAt = { x: sword.x, y: sword.y };
   const defence = applyLegacyPlayerCommand(game, {
     playerId: 1,
@@ -733,6 +743,7 @@ test("SetCombatStance only accepts Bow/Sword units and cancels automatic pursuit
   assert.equal(sword.combatStance, "defence");
   assert.equal(sword.attackTargetId, null);
   assert.equal(sword.attackIsAutomatic, false);
+  assert.equal(sword.attackAutomaticMode, null);
 
   const villagersCannotSetStance = applyLegacyPlayerCommand(game, {
     playerId: 1,
