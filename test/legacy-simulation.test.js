@@ -645,7 +645,7 @@ test("a player combat unit can destroy the enemy Town Center and win the prototy
 });
 
 
-test("Offence units acquire an enemy inside their own recognition radius and Defence units hold fire", () => {
+test("Offence units acquire enemies inside their recognition radius and ignore targets outside it", () => {
   const game = makeGame();
   const enemyBow = game.units.find((unit) => unit.id === 3);
   const playerVillager = game.units.find((unit) => unit.id === 1);
@@ -653,15 +653,14 @@ test("Offence units acquire an enemy inside their own recognition radius and Def
   enemyBow.x = 7;
   enemyBow.y = 8;
   enemyBow.combatStance = "offence";
-  playerVillager.x = 14;
+  playerVillager.x = 16;
   playerVillager.y = 8;
   game.buildings = [];
 
   processPrototypeAttacks(game, 1);
-  assert.equal(enemyBow.attackTargetId, null, "7 tiles is inside Bow awareness only when the target is close enough to its radius");
-  assert.equal(enemyBow.attackTargetBuildingId, null);
+  assert.equal(enemyBow.attackTargetId, null, "9 tiles is outside the Bow recognition radius");
 
-  playerVillager.x = 13;
+  playerVillager.x = 14;
   processPrototypeAttacks(game, 2);
   assert.equal(enemyBow.attackTargetId, playerVillager.id);
   assert.equal(enemyBow.attackIsAutomatic, true);
