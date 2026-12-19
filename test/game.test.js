@@ -157,7 +157,7 @@ test("head-on units make deterministic side steps and complete their movement or
   }
 
   assert.ok(game.units.every((unit) => unit.target === null),
-    "units facing one another must pass safely instead of remaining stuck");
+    `units facing one another must pass safely instead of remaining stuck: ${JSON.stringify(game.units.map(({ id, x, y, target }) => ({ id, x, y, target })))}`);
   assert.deepEqual({ x: game.units[0].x, y: game.units[0].y }, { x: 6, y: 5 });
   assert.deepEqual({ x: game.units[1].x, y: game.units[1].y }, { x: 5, y: 5 });
 });
@@ -184,7 +184,7 @@ test("units crossing on perpendicular paths avoid one another and reach their de
   }
 
   assert.ok(game.units.every((unit) => unit.target === null),
-    "crossing units must not deadlock at the route intersection");
+    `crossing units must not deadlock at the route intersection: ${JSON.stringify(game.units.map(({ id, x, y, target }) => ({ id, x, y, target })))}`);
 });
 
 test("several units converging on one point preserve minimum spacing without overlapping", () => {
