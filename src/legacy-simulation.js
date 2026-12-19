@@ -1096,6 +1096,18 @@ function assignGatherCommand(game, selection, node, mapSize) {
     }
 
     if (inventory.amount > 0) {
+      const currentDropoff = game.buildings.find((building) =>
+        building.id === resourceTask.dropOffId && building.team === unit.team
+        && building.hp > 0 && !building.construction
+        && dropOffAccepts(building, inventory.resourceType)
+      );
+      if (currentDropoff
+        && distanceToBuildingFootprint(unit, currentDropoff) <= RESOURCE_DROPOFF_RADIUS) {
+        clearUnitMovePath(unit);
+        resourceTask.state = "Returning";
+        resourceTask.blockedReason = null;
+        continue;
+      }
       if (!inventory.resourceType) {
         return { accepted: false, reason: `Villager ${unit.id} has carried resources without a resource type.` };
       }
@@ -1326,6 +1338,13 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         clearUnitMovePath(unit);
         continue;
       }
+      if (distanceToBuildingFootprint(unit, building) <= BUILDING_WORK_RADIUS) {
+        clearUnitMovePath(unit);
+        task.state = "Building";
+        task.blockedReason = null;
+        task.repathAttempts = 0;
+        continue;
+      }
       const route = findAdjacentRoute(game, unit, building, mapSize, new Set([unit.id]));
       if (route) {
         task.state = "MovingToSite";
@@ -1382,6 +1401,13 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
       resourceTask.state = "Blocked";
       resourceTask.blockedReason = "Build a Mining Camp before mining Gold or Stone.";
       clearUnitMovePath(unit);
+      continue;
+    }
+    if (Math.hypot(node.x - unit.x, node.y - unit.y) <= RESOURCE_WORK_RADIUS) {
+      clearUnitMovePath(unit);
+      resourceTask.state = "Gathering";
+      resourceTask.blockedReason = null;
+      resourceTask.repathAttempts = 0;
       continue;
     }
     const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
