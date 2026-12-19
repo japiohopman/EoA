@@ -788,7 +788,10 @@ export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
     const building = game.buildings.find((candidate) => candidate.id === task.buildingId
       && candidate.team === unit.team && candidate.construction);
     if (!building) { unit.constructionTask = null; continue; }
-    const distance = Math.hypot(building.x - unit.x, building.y - unit.y);
+    const footprintTiles = getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint);
+    const distance = Math.min(...footprintTiles.map((tile) =>
+      Math.hypot(tile.x - unit.x, tile.y - unit.y)
+    ));
     const hasRouteInProgress = Boolean(unit.target || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
     if (distance <= BUILDING_WORK_RADIUS && !hasRouteInProgress) {
       task.state = "Building"; task.blockedReason = null;
