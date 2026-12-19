@@ -1409,6 +1409,21 @@ function renderInteractionPanel() {
 
 function updateSelectionStatus() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
+  const selectedCombatUnits = selected.filter((entity) =>
+    game.units.some((unit) => unit.id === entity.id && unit.team === "player")
+      && getUnitCombatDefinition(entity)
+  );
+  const allInStance = (stance) => selectedCombatUnits.length > 0
+    && selectedCombatUnits.every((unit) =>
+      (unit.combatStance ?? COMBAT_STANCES.DEFENCE) === stance
+    );
+  const offenceButton = [...document.querySelectorAll("#command-grid .action-slot")]
+    .find((button) => button.getAttribute("aria-label") === "Offence");
+  const defenceButton = [...document.querySelectorAll("#command-grid .action-slot")]
+    .find((button) => button.getAttribute("aria-label") === "Defence");
+  offenceButton?.setAttribute("aria-pressed", allInStance(COMBAT_STANCES.OFFENCE) ? "true" : "false");
+  defenceButton?.setAttribute("aria-pressed", allInStance(COMBAT_STANCES.DEFENCE) ? "true" : "false");
+
   if (selected.length !== 1) {
     for (const portrait of document.querySelectorAll("#selection-panel .unit-portrait[data-unit-id]")) {
       const unitId = Number(portrait.dataset.unitId);
