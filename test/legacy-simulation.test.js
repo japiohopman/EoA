@@ -19,7 +19,7 @@ function makeGame() {
       {id:3,type:"spearman",x:5,y:5,hp:55,maxHp:55,team:"enemy",target:null,resource:null},
       {id:4,type:"spearman",x:4,y:4,hp:55,maxHp:55,team:"player",target:null,resource:null}
     ],
-    buildings:[{id:10,type:"town-center",x:2,y:3,hp:400,maxHp:400,team:"player"}],
+    buildings:[{id:10,type:"town-center",x:20,y:20,hp:400,maxHp:400,team:"player"}],
     resourceNodes:[{id:30,type:"berries",x:1,y:1,amount:100}],
     nextId:20,time:0,status:"playing",aiTimer:0,aiPhase:0,populationLimit:5,
     setMoveTarget(id,x,y){const unit=this.units.find(item=>item.id===id);if(unit)unit.target={x,y};},
@@ -343,7 +343,7 @@ test("queued Villagers spawn at distinct positions after sequential production t
 function makeResourceGame() {
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
  game.units=[
-  {id:1,type:"villager",x:8,y:8,hp:30,maxHp:30,team:"player",target:null,resource:null}
+  {id:1,type:"villager",x:7,y:10,hp:30,maxHp:30,team:"player",target:null,resource:null}
  ];
  game.buildings=[
   {id:10,type:"town-center",x:10,y:10,hp:400,maxHp:400,team:"player"},
@@ -631,7 +631,7 @@ test("opponent Villager gathers Food through the shared command queue and deposi
     { id: 10, type: "town-center", x: 30, y: 32, hp: 400, maxHp: 400, team: "enemy" },
     { id: 11, type: "town-center", x: 8, y: 8, hp: 400, maxHp: 400, team: "player" }
   ];
-  game.resourceNodes = [{ id: 40, type: "berries", x: 31, y: 30, amount: 1000 }];
+  game.resourceNodes = [{ id: 40, type: "berries", x: 27, y: 32, amount: 1000 }];
   game.resources = { food: 500, wood: 200, gold: 100, stone: 100 };
   game.enemyResources = { food: 100, wood: 300, gold: 100, stone: 100 };
 
