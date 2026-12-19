@@ -168,19 +168,19 @@ test("construction renderer reveals a foundation, rising walls, doorway and roof
 });
 
 test("game pointer uses original CUR assets and targets enemies contextually", async () => {
-  assert.match(css, /cursor:\\s*url\\("\.\.\\/public\\/assets\\/cursor\\/Cursor\\.cur"\\), default/);
-  assert.match(css, /data-cursor-mode="hand"[\\s\\S]*?Hand\\.cur"\\), pointer/);
-  assert.match(css, /data-cursor-mode="build"[\\s\\S]*?Hammer\\.cur"\\), crosshair/);
-  assert.match(css, /data-cursor-mode="attack"[\\s\\S]*?Sword\\.cur"\\), crosshair/);
-  assert.match(css, /data-cursor-mode="gather"[\\s\\S]*?Axe\\.cur"\\), crosshair/);
-  assert.match(css, /data-cursor-mode="unavailable"[\\s\\S]*?Unavailable\\.cur"\\), not-allowed/);
-  assert.match(main, /function setGameCursorMode\\(mode = "select"\\)/);
-  assert.match(main, /canBuildHere \\? "build" : "unavailable"/);
-  assert.match(main, /showResource && selectedVillager \\? "gather"/);
-  assert.match(main, /canAttackWithSelection/);
-  assert.match(main, /hoveringEnemy && canAttackWithSelection \\? "attack"/);
-  assert.match(main, /getPrototypeVisualFamily\\(unit\\)/);
-  assert.doesNotMatch(main, /gameCanvas\\.style\\.cursor\\s*=/);
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Cursor.cur"), default;'));
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Hand.cur"), pointer;'));
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Hammer.cur"), crosshair;'));
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Sword.cur"), crosshair;'));
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Axe.cur"), crosshair;'));
+  assert.ok(css.includes('cursor: url("../public/assets/cursor/Unavailable.cur"), not-allowed;'));
+  assert.ok(main.includes('function setGameCursorMode(mode = "select")'));
+  assert.ok(main.includes('canBuildHere ? "build" : "unavailable"'));
+  assert.ok(main.includes('showResource && selectedVillager ? "gather"'));
+  assert.ok(main.includes("canAttackWithSelection"));
+  assert.ok(main.includes('hoveringEnemy && canAttackWithSelection ? "attack"'));
+  assert.ok(main.includes("getPrototypeVisualFamily(unit)"));
+  assert.doesNotMatch(main, /gameCanvas\.style\.cursor\s*=/);
 
   const expected = [
     ["Cursor.cur", 0, 0],
