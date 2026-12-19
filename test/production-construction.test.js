@@ -393,3 +393,47 @@ test("a builder re-routes around a unit that blocks its construction path withou
   assert.equal(worker.constructionTask, null);
   assert.equal(site.hp, site.maxHp);
 });
+
+
+test("a destroyed unfinished site releases its builder and can never be completed or resurrected", () => {
+  const game = makeGame();
+  const worker = game.units[0];
+  worker.x = 15;
+  worker.y = 15;
+  const site = game.placeBuilding("house", 16, 16);
+  assert.ok(site?.construction);
+
+  const assigned = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "BuildBuilding", unitIds: [worker.id], buildingId: site.id }
+  });
+  assert.equal(assigned.accepted, true);
+  worker.target = null;
+  worker.path = null;
+  worker.pathIndex = 0;
+  processConstructionTasks(game, 24.9, { mapSize: 64, tick: 1 });
+  assert.ok(Math.abs(site.construction.progressSeconds - 24.9) < 1e-8);
+  assert.equal(worker.constructionTask.state, "Building");
+
+  site.hp = 0;
+  const reassignment = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "BuildBuilding", unitIds: [worker.id], buildingId: site.id }
+  });
+  assert.equal(reassignment.accepted, false,
+    "a destroyed construction site is not a valid build target");
+
+  processConstructionTasks(game, 1, { mapSize: 64, tick: 2 });
+  for (let tick = 3; tick < 30; tick += 1) {
+    processConstructionTasks(game, 1, { mapSize: 64, tick });
+  }
+
+  assert.equal(site.hp, 0, "construction must never restore a destroyed building's HP");
+  assert.ok(site.construction, "a destroyed site must not transition into a completed building");
+  assert.ok(Math.abs(site.construction.progressSeconds - 24.9) < 1e-8,
+    "construction progress must stop when the site is destroyed");
+  assert.equal(worker.constructionTask, null, "the assigned builder must be released");
+  assert.equal(worker.target, null);
+  assert.equal(worker.path, null);
+  assert.equal(game.resources.wood, 175, "destroying the site does not refund its placement cost");
+});
