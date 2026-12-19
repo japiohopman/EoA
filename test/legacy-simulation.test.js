@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
 import { FIRST_MATCH_SCENARIO } from "../src/content/scenarios/first-match.js";
+import { RESOURCE_CARRY_CAPACITY, RESOURCE_GATHERING_DEFINITIONS } from "../src/content/resource-definitions.js";
 import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
@@ -350,10 +351,10 @@ function makeResourceGame() {
   {id:11,type:"town-center",x:60,y:60,hp:400,maxHp:400,team:"enemy"}
  ];
  game.resourceNodes=[
-  {id:30,type:"berries",x:6,y:7,amount:80},
-  {id:31,type:"tree",x:14,y:4,amount:80},
-  {id:32,type:"gold",x:4,y:14,amount:80},
-  {id:33,type:"stone",x:14,y:13,amount:80}
+  {id:30,type:"berries",x:6,y:7,amount:80,maxAmount:80},
+  {id:31,type:"tree",x:14,y:4,amount:80,maxAmount:80},
+  {id:32,type:"gold",x:4,y:14,amount:80,maxAmount:80},
+  {id:33,type:"stone",x:14,y:13,amount:80,maxAmount:80}
  ];
  game.resources={food:100,wood:100,gold:100,stone:100};
  game.enemyResources={food:0,wood:0,gold:0,stone:0};
@@ -371,6 +372,58 @@ test("GatherResources is queued and does not change stockpile before a deposit",
  assert.equal(tick.commandResults[0].accepted,true);
  assert.equal(game.units[0].resourceTask.state,"MovingToResource");
  assert.equal(game.resources.food,before);
+});
+
+
+test("each resource uses its own fixed-tick work rate and a full carry takes meaningful time", () => {
+  const cases = [
+    { type: "berries", resourceType: "food" },
+    { type: "tree", resourceType: "wood" },
+    { type: "gold", resourceType: "gold" },
+    { type: "stone", resourceType: "stone" }
+  ];
+
+  for (const resourceCase of cases) {
+    const game = makeResourceGame();
+    const villager = game.units[0];
+    const node = game.resourceNodes.find((candidate) => candidate.type === resourceCase.type);
+    villager.x = node.x;
+    villager.y = node.y + 1;
+    if (resourceCase.resourceType === "gold" || resourceCase.resourceType === "stone") {
+      game.buildings.push({
+        id: 40,
+        type: "mining-camp",
+        x: 22,
+        y: 22,
+        hp: 200,
+        maxHp: 200,
+        team: "player",
+        construction: null
+      });
+    }
+
+    const definition = RESOURCE_GATHERING_DEFINITIONS[resourceCase.resourceType];
+    const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+    assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+      unitIds: [villager.id],
+      nodeId: node.id
+    }).accepted, true);
+
+    let gatherTicks = 0;
+    while (villager.inventory?.amount < RESOURCE_CARRY_CAPACITY && gatherTicks < 800) {
+      simulation.step();
+      gatherTicks += 1;
+    }
+
+    const expectedTicks = Math.ceil(RESOURCE_CARRY_CAPACITY / (definition.gatherRatePerSecond / 20) - 1e-9);
+    assert.equal(villager.inventory.amount, RESOURCE_CARRY_CAPACITY, resourceCase.resourceType + " reaches one full load");
+    assert.equal(gatherTicks, expectedTicks,
+      resourceCase.resourceType + " is gathered over its declared fixed-tick work duration");
+    assert.ok(gatherTicks >= 250,
+      resourceCase.resourceType + " cannot be gathered almost instantly");
+    assert.equal(villager.resourceTask.state, "Returning");
+    assert.ok(Math.abs(node.amount - (80 - RESOURCE_CARRY_CAPACITY)) < 1e-8);
+  }
 });
 
 test("Villager gathers into carried inventory and deposits exactly once at the Town Center",()=>{
@@ -1137,6 +1190,9 @@ test("a resource node depleted before a Villager arrives ends the task without g
   simulation.step();
 
   assert.equal(game.resourceNodes.some((candidate) => candidate.id === node.id), false);
+  assert.equal(game.resourceRemnants.some((remnant) =>
+    remnant.sourceId === node.id && remnant.remnantType === "withered-bush"
+  ), true, "depletion leaves a visible withered source remnant");
   assert.equal(villager.resourceTask, null);
   assert.equal(villager.inventory?.amount ?? 0, 0);
   assert.equal(game.resources.food, stockpileBefore);
@@ -1155,7 +1211,7 @@ test("a resource node depleted while a Villager carries cargo sends the cargo to
   }).accepted, true);
   simulation.step();
 
-  for (let tick = 0; tick < 100 && !(villager.inventory?.amount > 0); tick += 1) {
+  for (let tick = 0; tick < 600 && !(villager.inventory?.amount > 0); tick += 1) {
     simulation.step();
   }
   assert.ok(villager.inventory.amount > 0);
@@ -1164,6 +1220,9 @@ test("a resource node depleted while a Villager carries cargo sends the cargo to
   simulation.step();
 
   assert.equal(game.resourceNodes.some((candidate) => candidate.id === node.id), false);
+  assert.equal(game.resourceRemnants.some((remnant) =>
+    remnant.sourceId === node.id && remnant.remnantType === "withered-bush"
+  ), true, "the exhausted bush remains visible while cargo is returned");
   assert.equal(villager.resourceTask.state, "Returning");
   assert.equal(villager.inventory.resourceType, "food");
   assert.equal(villager.inventory.amount, carried);
