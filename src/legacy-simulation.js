@@ -131,7 +131,7 @@ export function syncLegacyUnitStates(game, tick = 0) {
 }
 function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()) {
   const unitBlockedCells = (game.units ?? [])
-    .filter((unit) => unit.hp > 0 && unit.lifeState !== "Dead" && !ignoredUnitIds.has(unit.id))
+    .filter((unit) => unit.hp > 0 && unit.lifeState !== "Dead" && unit.lifeState !== "Dying" && !ignoredUnitIds.has(unit.id))
     .flatMap((unit) => {
       const tiles = [{ x: Math.round(unit.x), y: Math.round(unit.y) }];
       const minX = Math.max(0, Math.floor(unit.x - UNIT_MIN_SEPARATION));
@@ -201,7 +201,8 @@ function hasBlockedMoveWaypoint(unit, grid) {
 
 function hasBlockedFormationWaypoint(movement, grid, offsets) {
   const route = movement.route?.slice(movement.routeIndex ?? 0) ?? [];
-  return route.some((point) => offsets.some((offset) =>
+  const remainingTargets = [...route, movement.destination];
+  return remainingTargets.some((point) => offsets.some((offset) =>
     isPointBlocked({ x: point.x + offset.x, y: point.y + offset.y }, grid)
   ));
 }
@@ -223,7 +224,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     left[0].formationMove.id.localeCompare(right[0].formationMove.id));
   for (const members of orderedGroups) {
     const reference = members[0].formationMove;
-    if (reference.phase !== "travel") continue;
+    if (members.some((unit) => unit.formationMove.phase !== "travel")) continue;
     const order = members[0].order;
     if (order?.type !== "Move") continue;
     const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
