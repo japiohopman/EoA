@@ -822,10 +822,6 @@ const ADJACENT_WORK_OFFSETS = Object.freeze([
   { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }, { x: -1, y: -1 }
 ]);
 
-function resourceKeyForNode(node) {
-  return RESOURCE_KEY_BY_NODE_TYPE[node?.type] ?? null;
-}
-
 function dropOffAccepts(building, resourceType) {
   if (building.type === "town-center") return true;
   if (building.type === "mill") return resourceType === "food";
