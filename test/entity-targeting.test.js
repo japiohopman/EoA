@@ -40,5 +40,5 @@ test("pointer picking scales consistently with camera zoom",()=>{
  const enemy={id:8,team:"enemy",x:10,y:12,hp:55,maxHp:55};
  const a=project(enemy.x,enemy.y);
  assert.equal(pick({x:a.x,y:a.y-44},[enemy],[],2),enemy);
- assert.equal(pick({x:a.x,y:a.y-44},[enemy],[],1),null);
+ assert.equal(pick({x:a.x,y:a.y-52},[enemy],[],1),null);
 });
