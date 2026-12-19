@@ -166,7 +166,7 @@ test("two builders contribute independently to the same construction site", () =
 
 test("Stop pauses construction without losing site progress; builders can resume", () => {
   const game = makeGame();
-  const site = game.placeBuilding("house", 15, 15);
+  const site = game.placeBuilding("house", 16, 16);
   const build = () => applyLegacyPlayerCommand(game, {
     playerId: 1,
     command: { type: "BuildBuilding", unitIds: [1], buildingId: site.id }
