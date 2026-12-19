@@ -35,17 +35,30 @@ test("first-match scenario gives both sides the same starting units and resource
   }
 });
 
-test("first-match resource nodes are mirrored with equal quantities", () => {
+test("first-match scenario provides broad, finite source fields for each side", () => {
   const { resourceNodes, mapSize } = FIRST_MATCH_SCENARIO;
-  const playerNodes = resourceNodes.filter((node) => node.id >= 30 && node.id <= 33);
-  const enemyNodes = resourceNodes.filter((node) => node.id >= 34 && node.id <= 37);
+  const playerNodes = resourceNodes.filter((node) => node.id >= 30 && node.id <= 49);
+  const enemyNodes = resourceNodes.filter((node) => node.id >= 50 && node.id <= 69);
+  const expectedCounts = { berries: 4, tree: 8, gold: 4, stone: 4 };
 
-  assert.equal(playerNodes.length, 4);
-  assert.equal(enemyNodes.length, 4);
+  assert.equal(playerNodes.length, 20);
+  assert.equal(enemyNodes.length, 20);
+  for (const [type, expectedCount] of Object.entries(expectedCounts)) {
+    assert.equal(playerNodes.filter((node) => node.type === type).length, expectedCount,
+      `player side has the expected number of ${type} sources`);
+    assert.equal(enemyNodes.filter((node) => node.type === type).length, expectedCount,
+      `enemy side has the expected number of ${type} sources`);
+  }
+
   for (const playerNode of playerNodes) {
-    const enemyNode = enemyNodes.find((node) => node.type === playerNode.type);
-    assert.ok(enemyNode, `missing mirrored ${playerNode.type} node`);
+    const enemyNode = enemyNodes.find((node) => node.id === playerNode.id + 20);
+    assert.ok(enemyNode, `missing mirrored source for node ${playerNode.id}`);
+    assert.equal(enemyNode.type, playerNode.type);
     assert.equal(enemyNode.amount, playerNode.amount);
+    assert.equal(enemyNode.maxAmount, playerNode.maxAmount);
+    assert.ok(playerNode.amount > 0);
+    assert.equal(playerNode.amount, playerNode.maxAmount,
+      "new source nodes begin at their complete finite reserve");
     assert.equal(enemyNode.x, mapSize - 1 - playerNode.x);
     assert.equal(enemyNode.y, mapSize - 1 - playerNode.y);
   }
@@ -58,8 +71,9 @@ test("SimGame copies the selected first-match scenario before simulation changes
   game.units[0].x = 0;
   game.buildings.pop();
   game.resourceNodes[0].amount = 0;
+  game.resourceRemnants.push({ sourceId: 30, type: "berries", x: 7, y: 8, remnantType: "withered-bush" });
 
   assert.equal(FIRST_MATCH_SCENARIO.units[0].x, originalUnitX);
   assert.equal(FIRST_MATCH_SCENARIO.buildings.length, 2);
-  assert.equal(FIRST_MATCH_SCENARIO.resourceNodes[0].amount, 1200);
+  assert.equal(FIRST_MATCH_SCENARIO.resourceNodes[0].amount, 90);
 });
