@@ -790,8 +790,10 @@ export function processPrototypeAttacks(game, tick) {
       x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
       y: target.y - (dy / Math.max(distance, 1e-8)) * profile.range * 0.72
     };
-    const approachDistance = Math.hypot(approach.x - unit.x, approach.y - unit.y);
-    if (approachDistance > 0.16 || distance > profile.range) {
+    // Attack range is the real stopping condition. Requiring every unit to
+    // reach its exact approach waypoint can make two opposing units converge
+    // on the same cell and block each other during an automatic retaliation.
+    if (distance > profile.range) {
       unit.target = approach;
       setUnitActivity(unit, "Moving");
       unit.attackStartedTick = null;
