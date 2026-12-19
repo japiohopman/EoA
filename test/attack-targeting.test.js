@@ -65,3 +65,16 @@ test("friendly, dead, dying and unfinished targets cannot become automatic attac
     target: { ...enemyBuilding, construction: { progressSeconds: 1 } }, targetKind: "building"
   }), null);
 });
+
+
+test("automatic hover target eligibility matches attack command eligibility", async () => {
+  const { isAutomaticAttackTargetEligible } = await import("../src/client/attack-targeting.js");
+  assert.equal(isAutomaticAttackTargetEligible(enemyUnit, "unit"), true);
+  assert.equal(isAutomaticAttackTargetEligible(enemyBuilding, "building"), true);
+  assert.equal(isAutomaticAttackTargetEligible({ ...enemyUnit, lifeState: "Dying" }, "unit"), false);
+  assert.equal(isAutomaticAttackTargetEligible({ ...enemyUnit, lifeState: "Dead" }, "unit"), false);
+  assert.equal(isAutomaticAttackTargetEligible({ ...enemyBuilding, construction: { progressSeconds: 2 } }, "building"), false);
+  assert.equal(isAutomaticAttackTargetEligible({ ...enemyBuilding, hp: 0 }, "building"), false);
+  assert.equal(isAutomaticAttackTargetEligible({ ...enemyBuilding, team: "player" }, "building"), false);
+  assert.equal(isAutomaticAttackTargetEligible(enemyBuilding, "unknown"), false);
+});
