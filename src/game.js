@@ -52,6 +52,9 @@ export class SimGame {
     this.enemyResources = { ...(start.enemyResources ?? defaults.enemyResources) };
     this.units = (start.units ?? defaults.units).map((unit) => ({
       ...unit,
+      ...(unit.prototypeVisualFamily ? {
+        combatStance: unit.combatStance ?? (unit.team === "enemy" ? "offence" : "defence")
+      } : {}),
       lifeState: unit.lifeState ?? "Alive",
       activity: unit.activity ?? "Idle"
     }));
@@ -217,7 +220,10 @@ export class SimGame {
           target: null,
           resource: null,
           ...(definition.prototypeVisualFamily
-            ? { prototypeVisualFamily: definition.prototypeVisualFamily }
+            ? {
+              prototypeVisualFamily: definition.prototypeVisualFamily,
+              combatStance: building.team === "enemy" ? "offence" : "defence"
+            }
             : {}),
           ...(definition.prototypeFormationSubformation !== undefined
             ? { prototypeFormationSubformation: definition.prototypeFormationSubformation }
