@@ -616,8 +616,8 @@ test("opponent Villager gathers Food through the shared command queue and deposi
   const enemyVillager = {
     id: 20,
     type: "villager",
-    x: 30,
-    y: 30,
+    x: 25,
+    y: 32,
     hp: 25,
     maxHp: 25,
     team: "enemy",
