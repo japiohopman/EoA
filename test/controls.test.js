@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getEdgeScrollCameraDelta } from "../src/controls.js";
+import { worldToScreen } from "../src/terrain.js";
 
 const viewport = { width: 1000, height: 600 };
 
@@ -26,6 +27,30 @@ test("edge scroll accelerates toward the edge and supports diagonal corners", ()
   const corner = getEdgeScrollCameraDelta({ x: 0, y: 0 }, viewport, 1, 0.05);
   assert.ok(Math.hypot(atEdge.x, atEdge.y) > Math.hypot(near.x, near.y));
   assert.ok(corner.x < 0 && corner.y < 0);
+});
+
+test("corners never scroll faster on screen than a single edge", () => {
+  const camera = { x: 32, y: 32 };
+  const zoom = 1.15;
+  const screenMovement = (pointer) => {
+    const delta = getEdgeScrollCameraDelta(pointer, viewport, zoom, 0.05);
+    const before = worldToScreen(40, 40, camera, viewport, zoom);
+    const after = worldToScreen(
+      40,
+      40,
+      { x: camera.x + delta.x, y: camera.y + delta.y },
+      viewport,
+      zoom
+    );
+    return Math.hypot(after.x - before.x, after.y - before.y);
+  };
+
+  const leftEdge = screenMovement({ x: 0, y: 300 });
+  const upperLeftCorner = screenMovement({ x: 0, y: 0 });
+  const lowerRightCorner = screenMovement({ x: 1000, y: 600 });
+  assert.ok(Math.abs(leftEdge - 27) < 1e-8);
+  assert.ok(Math.abs(upperLeftCorner - leftEdge) < 1e-8);
+  assert.ok(Math.abs(lowerRightCorner - leftEdge) < 1e-8);
 });
 
 test("edge scroll scales with zoom and elapsed time, and ignores pointers outside the viewport", () => {
