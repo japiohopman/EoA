@@ -398,10 +398,10 @@ test("a builder re-routes around a unit that blocks its construction path withou
 test("a destroyed unfinished site releases its builder and can never be completed or resurrected", () => {
   const game = makeGame();
   const worker = game.units[0];
-  worker.x = 15;
-  worker.y = 15;
   const site = game.placeBuilding("house", 16, 16);
   assert.ok(site?.construction);
+  worker.x = 15;
+  worker.y = 15;
 
   const assigned = applyLegacyPlayerCommand(game, {
     playerId: 1,
