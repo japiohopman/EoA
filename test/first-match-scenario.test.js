@@ -43,6 +43,11 @@ test("first-match scenario provides broad, finite source fields for each side", 
 
   assert.equal(playerNodes.length, 20);
   assert.equal(enemyNodes.length, 20);
+  assert.ok(FIRST_MATCH_SCENARIO.nextId > Math.max(
+    ...FIRST_MATCH_SCENARIO.resourceNodes.map((node) => node.id),
+    ...FIRST_MATCH_SCENARIO.units.map((unit) => unit.id),
+    ...FIRST_MATCH_SCENARIO.buildings.map((building) => building.id)
+  ), "new simulation entities cannot collide with source IDs");
   for (const [type, expectedCount] of Object.entries(expectedCounts)) {
     assert.equal(playerNodes.filter((node) => node.type === type).length, expectedCount,
       `player side has the expected number of ${type} sources`);
