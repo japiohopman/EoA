@@ -7,7 +7,7 @@ import {
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
-import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED } from "./game.js";
+import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED, UNIT_MOVEMENT_STUCK_TICKS } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
@@ -238,7 +238,11 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     const memberIds = new Set(members.map((unit) => unit.id));
     const grid = createPrototypeNavigationGrid(game, mapSize, memberIds);
     const offsets = members.map((unit) => unit.formationMove.offset);
-    if (!order.blockedReason && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
+    const formationIsStuck = members.some((unit) =>
+      (unit.order?.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS
+    );
+    if (!order.blockedReason && !formationIsStuck
+      && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -280,6 +284,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
         ...unit.order,
         repathAttempts: attempts + 1,
         lastRepathTick: tick,
+        movementBlockedTicks: 0,
         blockedReason: null
       };
     }
@@ -306,7 +311,8 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
-    if (!order.blockedReason && !hasBlockedMoveWaypoint(unit, grid)) continue;
+    const movementIsStuck = (order.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
+    if (!order.blockedReason && !movementIsStuck && !hasBlockedMoveWaypoint(unit, grid)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -332,6 +338,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
         ...order,
         repathAttempts: nextAttempts,
         lastRepathTick: tick,
+        movementBlockedTicks: 0,
         blockedReason: null
       };
       if (unit.target || unit.path) setUnitActivity(unit, "Moving");
