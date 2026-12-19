@@ -22,7 +22,7 @@ Each side receives the same mirrored field of 20 independently depletable source
 | Gold vein | Gold | 4 | 180 | 720 |
 | Stone deposit | Stone | 4 | 180 | 720 |
 
-The source IDs and coordinates are mirrored between the player and opponent. Each source stores its current amount and initial maximum amount. Exhausted sources leave the active economy and navigation/building occupancy, while a visible stump, withered bush or depleted ore remnant remains at the location.
+The source IDs and coordinates are mirrored between the player and opponent. Each source stores its current amount and initial maximum amount. Exhausted sources leave the active economy and navigation/building occupancy, while a visible stump, withered bush or depleted ore remnant remains at the location. Nature decoration placements are also authored in the scenario rather than hidden in the renderer; the first-match layout regression enforces at least three tiles between each decoration and every active source on both sides (PR #90).
 
 The first-match profile does not currently regrow or respawn depleted sources. Whether Food bushes should regrow or be replaced is deliberately left open for playtesting and a later rules decision.
 
@@ -45,7 +45,7 @@ Gold and Stone still require a completed same-team Mining Camp before a gather o
 
 PR #88 adds temporary procedural EoA Canvas source silhouettes, a remaining-reserve gauge, resource-specific work labels, and small picking/chopping/mining action overlays. Exhausted sources leave visible remnants.
 
-These visuals are not final art. Dedicated original resource sprites and true directional Villager work animations remain an art task. Browser verification is still required to check source readability, marker hit targets, overlap with terrain/decorations and whether the action feedback is clear at normal zoom.
+These visuals are not final art. Dedicated original resource sprites and true directional Villager work animations remain an art task. An automated scenario test now guards a minimum three-tile centre-distance between decorative props and all active resource nodes. Browser verification is still required to check rendered sprite bounds, marker hit targets and whether the sources/action feedback remain visually clear at normal zoom.
 
 ## Opponent targets
 
@@ -62,6 +62,6 @@ The opponent's provisional stockpile targets were aligned to the available mirro
 
 ## Verification
 
-PR #88 and its post-merge `main` run passed **208/208 automated tests**. Tests verify mirrored finite source fields, fixed-tick full-load gathering durations for each resource, depletion/remnant handling and the existing cargo/deposit safety rules.
+PR #88 and its post-merge `main` run passed **208/208 automated tests**. Tests verify mirrored finite source fields, fixed-tick full-load gathering durations for each resource, depletion/remnant handling and the existing cargo/deposit safety rules. PR #90 and its post-merge `main` run passed **209/209 tests**, including the three-tile decorative-prop clearance check.
 
 A green Node test suite does not prove that the browser visuals read well, that the gathering pace feels good, or that the game economy is balanced. Those remain open manual acceptance checks under Issues #15 and #23.
