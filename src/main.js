@@ -72,7 +72,9 @@ const tickAccumulator = createFixedTickAccumulator(() => {
       }
     }
     if (!commandResult.accepted) {
-      addEvent(`Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
+      addEvent(commandResult.type === "QueueUnit"
+        ? commandResult.reason
+        : `Opdracht ${commandResult.type} afgewezen: ${commandResult.reason}`);
     }
   }
   if (game.status !== state.matchStatus) {
