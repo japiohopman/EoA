@@ -1,9 +1,9 @@
 import { ISO_TILE } from "./terrain.js";
 
 export const CAMERA_EDGE_SCROLL_DEFAULTS = Object.freeze({
-  edgeSizePx: 36,
-  speedPxPerSecond: 360,
-  maxFrameDeltaMs: 100
+  edgeSizePx: 44,
+  speedPxPerSecond: 540,
+  maxFrameDeltaMs: 50
 });
 
 function clamp(value, minimum, maximum) {
@@ -62,14 +62,14 @@ export function advanceCameraAtViewportEdge(
 
   const activeBand = Math.min(edgeSizePx, viewport.width / 2, viewport.height / 2);
   const horizontal = pointer.x < activeBand
-    ? -(activeBand - pointer.x) / activeBand
+    ? -(((activeBand - pointer.x) / activeBand) ** 2)
     : pointer.x > viewport.width - activeBand
-      ? (pointer.x - (viewport.width - activeBand)) / activeBand
+      ? (((pointer.x - (viewport.width - activeBand)) / activeBand) ** 2)
       : 0;
   const vertical = pointer.y < activeBand
-    ? -(activeBand - pointer.y) / activeBand
+    ? -(((activeBand - pointer.y) / activeBand) ** 2)
     : pointer.y > viewport.height - activeBand
-      ? (pointer.y - (viewport.height - activeBand)) / activeBand
+      ? (((pointer.y - (viewport.height - activeBand)) / activeBand) ** 2)
       : 0;
 
   const edgeMagnitude = Math.hypot(horizontal, vertical);
