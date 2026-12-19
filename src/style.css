@@ -212,29 +212,29 @@ body { min-width: 760px; min-height: 520px; }
   display: block;
   width: 100%;
   height: 100%;
-  cursor: url("../public/assets/cursor/Cursor.cur") 0 0, default;
+  cursor: url("../public/assets/cursor/Cursor.cur"), default;
   touch-action: none;
   user-select: none;
 }
 
 #game[data-cursor-mode="hand"] {
-  cursor: url("../public/assets/cursor/Hand.cur") 0 0, pointer;
+  cursor: url("../public/assets/cursor/Hand.cur"), pointer;
 }
 
 #game[data-cursor-mode="build"] {
-  cursor: url("../public/assets/cursor/Hammer.cur") 0 16, crosshair;
+  cursor: url("../public/assets/cursor/Hammer.cur"), crosshair;
 }
 
 #game[data-cursor-mode="attack"] {
-  cursor: url("../public/assets/cursor/Sword.cur") 0 0, crosshair;
+  cursor: url("../public/assets/cursor/Sword.cur"), crosshair;
 }
 
 #game[data-cursor-mode="gather"] {
-  cursor: url("../public/assets/cursor/Axe.cur") 3 6, crosshair;
+  cursor: url("../public/assets/cursor/Axe.cur"), crosshair;
 }
 
 #game[data-cursor-mode="unavailable"] {
-  cursor: url("../public/assets/cursor/Unavailable.cur") 0 6, not-allowed;
+  cursor: url("../public/assets/cursor/Unavailable.cur"), not-allowed;
 }
 
 #hover-info {
