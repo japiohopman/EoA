@@ -112,7 +112,7 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 
 - PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**; PR #70 CI passed **187/187 tests**; PR #72 CI passed **191/191 tests**; PR #74 CI passed **194/194 tests**; PR #76 CI passed **196/196 tests**; PR #78 CI passed **198/198 tests**; PR #80 CI passed **204/204 tests**; PR #82 CI passed **205/205 tests**.
 - Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`), PR #64 (`5cfa6c2`), PR #70 (`7c44a60`), PR #72 (`1379638`), PR #74 (`70a9c29`), PR #76 (`4dcc318`) and PR #78 (`dbfe546`). The PR #78 post-merge run [#50520129429](https://github.com/japiohopman/EoA/actions/runs/50520129429) passed **198/198 tests**.
-- Post-merge `main` CI passed for PR #80 (run [#50525829942](https://github.com/japiohopman/EoA/actions/runs/50525829942), **204/204 tests**); PR #81 documentation merge CI passed at **204/204 tests**. PR #82's post-merge run is pending verification.
+- Post-merge `main` CI passed for PR #80 (run [#50525829942](https://github.com/japiohopman/EoA/actions/runs/50525829942), **204/204 tests**); PR #81 documentation merge CI passed at **204/204 tests**. PR #82 post-merge `main` CI run [#50526529468](https://github.com/japiohopman/EoA/actions/runs/50526529468) passed **205/205 tests**.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
 
