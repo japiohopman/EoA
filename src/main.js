@@ -1,4 +1,5 @@
 import { SimGame } from "./game.js";
+import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
@@ -323,25 +324,106 @@ function drawBuilding(building) {
   const s = state.zoom;
   const size = building.type === "town-center" ? 48 : building.type === "barracks" ? 39 : 30;
   const height = building.type === "town-center" ? 46 : 32;
+  const progress = building.construction
+    ? Math.max(0, Math.min(1,
+      building.construction.progressSeconds / building.construction.workRequiredSeconds))
+    : 1;
+  const stage = getBuildingConstructionVisual(progress);
+  const playerOwned = building.team === "player";
+  const wallColor = playerOwned ? "#b8945e" : "#98594c";
+  const wallShadow = playerOwned ? "#78603c" : "#653d35";
+  const timberColor = "#493522";
 
   gameContext.save();
   gameContext.translate(point.x, point.y);
   gameContext.scale(s, s);
-  drawDiamond(gameContext, 0, 0, size + 22, 18, "#4c5f3c", "rgba(16,25,16,.5)");
-  gameContext.fillStyle = building.team === "player" ? "#d9b36b" : "#9e5a48";
-  gameContext.fillRect(-size / 2, -height, size, height);
-  gameContext.fillStyle = building.team === "player" ? "#8c6237" : "#623a32";
-  gameContext.beginPath();
-  gameContext.moveTo(-size / 2 - 5, -height + 2);
-  gameContext.lineTo(0, -height - 18);
-  gameContext.lineTo(size / 2 + 5, -height + 2);
-  gameContext.closePath();
-  gameContext.fill();
-  gameContext.fillStyle = "#3c3324";
-  gameContext.fillRect(-4, -15, 8, 15);
+
+  // The foundation is visible from the first construction tick.
+  drawDiamond(gameContext, 0, 3, size + 22, 18,
+    building.construction ? "#6d5638" : "#4c5f3c", "rgba(16,25,16,.55)");
+  drawDiamond(gameContext, 0, 1, size * 0.82, 12,
+    building.construction ? "#9a7950" : "#8a764d", "#33271b");
+
+  // Early timber beams make the first stage read as a foundation, not a finished house.
+  if (progress < 0.34) {
+    gameContext.strokeStyle = timberColor;
+    gameContext.lineWidth = 3;
+    gameContext.beginPath();
+    gameContext.moveTo(-size * 0.36, -2);
+    gameContext.lineTo(size * 0.36, -2);
+    gameContext.moveTo(-size * 0.28, -5);
+    gameContext.lineTo(size * 0.28, -5);
+    gameContext.stroke();
+  }
+
+  // Walls rise from the foundation in proportion to the existing simulation build timer.
+  const wallHeight = height * stage.wallProgress;
+  if (wallHeight > 0.5) {
+    gameContext.fillStyle = wallShadow;
+    gameContext.fillRect(-size / 2, -wallHeight, size, wallHeight);
+    gameContext.fillStyle = wallColor;
+    gameContext.fillRect(-size / 2, -wallHeight, size - 5, wallHeight);
+
+    gameContext.fillStyle = playerOwned ? "#d0b078" : "#b87968";
+    gameContext.fillRect(-size / 2 + 3, -wallHeight, 3, wallHeight);
+    gameContext.fillStyle = wallShadow;
+    gameContext.fillRect(size / 2 - 7, -wallHeight, 5, wallHeight);
+
+    gameContext.strokeStyle = playerOwned ? "#7a603d" : "#603a33";
+    gameContext.lineWidth = 1;
+    for (let course = 1; course <= 3; course += 1) {
+      if (course / 4 >= stage.wallProgress) continue;
+      const courseY = -wallHeight + wallHeight * course / 4;
+      gameContext.beginPath();
+      gameContext.moveTo(-size / 2 + 2, courseY);
+      gameContext.lineTo(size / 2 - 7, courseY);
+      gameContext.stroke();
+    }
+
+    // A doorway only appears after enough wall height has been built.
+    if (stage.doorwayProgress > 0) {
+      const doorHeight = Math.min(height * 0.48, wallHeight * stage.doorwayProgress);
+      gameContext.fillStyle = "#302217";
+      gameContext.fillRect(-4, -doorHeight, 8, doorHeight);
+      gameContext.strokeStyle = "#c5a16b";
+      gameContext.lineWidth = 1;
+      gameContext.strokeRect(-4, -doorHeight, 8, doorHeight);
+    }
+  }
+
+  // Roof members are the final stage; the roof grows upward instead of appearing at once.
+  const roofHeight = 18 * stage.roofProgress;
+  if (roofHeight > 0.5) {
+    const roofBase = -wallHeight;
+    gameContext.fillStyle = playerOwned ? "#8c6237" : "#623a32";
+    gameContext.beginPath();
+    gameContext.moveTo(-size / 2 - 5, roofBase + 2);
+    gameContext.lineTo(0, roofBase - roofHeight);
+    gameContext.lineTo(size / 2 + 5, roofBase + 2);
+    gameContext.closePath();
+    gameContext.fill();
+    gameContext.strokeStyle = "#322419";
+    gameContext.lineWidth = 1.4;
+    gameContext.stroke();
+  }
+
+  // Temporary scaffolding remains visible until the roof is nearly complete.
+  if (building.construction && stage.scaffolding) {
+    const scaffoldHeight = Math.max(8, wallHeight + roofHeight);
+    gameContext.strokeStyle = "#57412a";
+    gameContext.lineWidth = 2;
+    for (const side of [-1, 1]) {
+      const x = side * (size / 2 + 6);
+      gameContext.beginPath();
+      gameContext.moveTo(x, 2);
+      gameContext.lineTo(x, -scaffoldHeight - 3);
+      gameContext.moveTo(x - 3, -scaffoldHeight * 0.52);
+      gameContext.lineTo(x + 3, -scaffoldHeight * 0.52);
+      gameContext.stroke();
+    }
+  }
+
   if (building.construction) {
-    const progress = Math.max(0, Math.min(1,
-      building.construction.progressSeconds / building.construction.workRequiredSeconds));
     const barWidth = size;
     gameContext.fillStyle = "#21170f";
     gameContext.fillRect(-barWidth / 2, -height - 26, barWidth, 5);
@@ -647,6 +729,22 @@ function entityIcon(entity) {
   return "./public/assets/UI/actions/buildings.svg";
 }
 
+function appendUnitHealthMeter(portrait, unit) {
+  const track = document.createElement("span");
+  track.className = "unit-health-track";
+  track.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("span");
+  fill.className = "unit-health-fill";
+  fill.style.width = `${Math.max(0, Math.min(100, 100 * unit.hp / unit.maxHp))}%`;
+  track.append(fill);
+  portrait.append(track);
+}
+
+function updateUnitHealthMeter(portrait, unit) {
+  const fill = portrait?.querySelector(".unit-health-fill");
+  if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * unit.hp / unit.maxHp))}%`;
+}
+
 function makeActionButton(label, icon, callback, disabled = false) {
   const button = document.createElement("button");
   button.type = "button";
@@ -682,11 +780,16 @@ function renderActionGrid(commands, actions) {
   }
 }
 
+function setGameCursorMode(mode = "select") {
+  const validModes = new Set(["select", "build", "attack", "gather"]);
+  gameCanvas.dataset.cursorMode = validModes.has(mode) ? mode : "select";
+}
+
 function enterBuildMode(buildingType) {
   state.buildMode = buildingType;
   state.attackMode = false;
   state.gatherMode = null;
-  gameCanvas.style.cursor = "copy";
+  setGameCursorMode("build");
 }
 
 function renderInteractionPanel() {
@@ -744,7 +847,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
-          gameCanvas.style.cursor = "crosshair";
+          setGameCursorMode("attack");
         }
       };
     }
@@ -758,10 +861,12 @@ function renderInteractionPanel() {
       portrait.title = entityLabel(unit);
       portrait.setAttribute("role", "img");
       portrait.setAttribute("aria-label", entityLabel(unit));
+      portrait.dataset.unitId = String(unit.id);
       const image = document.createElement("img");
       image.src = entityIcon(unit);
       image.alt = "";
       portrait.append(image);
+      appendUnitHealthMeter(portrait, unit);
       portraits.append(portrait);
     }
     info.append(portraits);
@@ -780,6 +885,7 @@ function renderInteractionPanel() {
   image.src = entityIcon(entity);
   image.alt = "";
   portrait.append(image);
+  if (isUnit) appendUnitHealthMeter(portrait, entity);
 
   const details = document.createElement("div");
   details.className = "entity-details";
@@ -869,7 +975,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
-          gameCanvas.style.cursor = "crosshair";
+          setGameCursorMode("attack");
         }
       };
     }
@@ -923,8 +1029,18 @@ function renderInteractionPanel() {
 
 function updateSelectionStatus() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
-  if (selected.length !== 1) return;
+  if (selected.length !== 1) {
+    for (const portrait of document.querySelectorAll("#selection-panel .unit-portrait[data-unit-id]")) {
+      const unitId = Number(portrait.dataset.unitId);
+      const unit = game.units.find((candidate) => candidate.id === unitId && candidate.team === "player");
+      if (unit) updateUnitHealthMeter(portrait, unit);
+    }
+    return;
+  }
   const entity = selected[0];
+  if (game.units.some((unit) => unit.id === entity.id)) {
+    updateUnitHealthMeter(document.querySelector("#selection-panel .entity-portrait"), entity);
+  }
   const value = document.querySelector("#selection-panel .entity-health-value");
   const fill = document.querySelector("#selection-panel .entity-health-fill");
   if (value) value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
@@ -1044,6 +1160,9 @@ function updateHover(pointer) {
   const label = showResource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
 
   state.hoveredTarget = hovered;
+  setGameCursorMode(state.buildMode ? "build"
+    : state.attackMode ? "attack"
+      : showResource && selectedVillager ? "gather" : "select");
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = label;
   hoverInfo.classList.toggle("is-visible", Boolean(label));
@@ -1085,6 +1204,7 @@ function handleWorldClick(event) {
       game.units.some((unit) => unit.id === id && unit.team === "player")
     );
     state.attackMode = false;
+    setGameCursorMode("select");
     if (target && unitIds.length) {
       dispatchPlayerCommand(targetType === "building" ? "AttackBuildings" : "AttackUnits", {
         unitIds,
@@ -1103,7 +1223,7 @@ function handleWorldClick(event) {
     if (unitIds.length) dispatchPlayerCommand("MoveUnits", { unitIds, destination });
     state.gatherMode = null;
     state.buildMode = null;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
     return;
   }
 
@@ -1119,7 +1239,7 @@ function handleWorldClick(event) {
       y: tile.y
     });
     state.buildMode = null;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
     return;
   }
 
@@ -1287,7 +1407,7 @@ window.addEventListener("keydown", (event) => {
     state.buildMode = null;
     state.gatherMode = null;
     state.attackMode = false;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
   }
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { camera.x -= step; state.manualCamera = true; }
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { camera.x += step; state.manualCamera = true; }
