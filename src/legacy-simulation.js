@@ -7,7 +7,7 @@ import {
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
-import { UNIT_MOVE_SPEED } from "./game.js";
+import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
@@ -129,6 +129,21 @@ export function syncLegacyUnitStates(game, tick = 0) {
   }
 }
 function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()) {
+  const unitBlockedCells = (game.units ?? [])
+    .filter((unit) => unit.hp > 0 && unit.lifeState !== "Dead" && !ignoredUnitIds.has(unit.id))
+    .flatMap((unit) => {
+      const tiles = [{ x: Math.round(unit.x), y: Math.round(unit.y) }];
+      const minX = Math.max(0, Math.floor(unit.x - UNIT_MIN_SEPARATION));
+      const maxX = Math.min(mapSize - 1, Math.ceil(unit.x + UNIT_MIN_SEPARATION));
+      const minY = Math.max(0, Math.floor(unit.y - UNIT_MIN_SEPARATION));
+      const maxY = Math.min(mapSize - 1, Math.ceil(unit.y + UNIT_MIN_SEPARATION));
+      for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+          if (Math.hypot(x - unit.x, y - unit.y) < UNIT_MIN_SEPARATION) tiles.push({ x, y });
+        }
+      }
+      return tiles;
+    });
   const blockedCells = [
     ...(game.buildings ?? []).flatMap((building) =>
       getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint)
@@ -137,9 +152,7 @@ function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()
       x: Math.round(node.x),
       y: Math.round(node.y)
     })),
-    ...(game.units ?? [])
-      .filter((unit) => unit.hp > 0 && !ignoredUnitIds.has(unit.id))
-      .map((unit) => ({ x: Math.round(unit.x), y: Math.round(unit.y) }))
+    ...unitBlockedCells
   ].map((tile) => ({
     x: Math.min(mapSize - 1, Math.max(0, tile.x)),
     y: Math.min(mapSize - 1, Math.max(0, tile.y))
@@ -169,18 +182,101 @@ function clearUnitMovePath(unit) {
   unit.pathIndex = 0;
 }
 
+function isPointBlocked(point, grid) {
+  if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y)
+    || point.x < 0 || point.y < 0 || point.x >= grid.width || point.y >= grid.height) return true;
+  const x = Math.min(grid.width - 1, Math.max(0, Math.round(point.x)));
+  const y = Math.min(grid.height - 1, Math.max(0, Math.round(point.y)));
+  return grid.blocked[y * grid.width + x] !== 0;
+}
+
 function hasBlockedMoveWaypoint(unit, grid) {
   const waypoints = [
     ...(unit.target ? [unit.target] : []),
     ...(Array.isArray(unit.path) ? unit.path.slice(unit.pathIndex ?? 0) : [])
   ];
-  return waypoints.some((point) => {
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)
-      || point.x < 0 || point.y < 0 || point.x >= grid.width || point.y >= grid.height) return true;
-    const x = Math.min(grid.width - 1, Math.max(0, Math.round(point.x)));
-    const y = Math.min(grid.height - 1, Math.max(0, Math.round(point.y)));
-    return grid.blocked[y * grid.width + x] !== 0;
-  });
+  return waypoints.some((point) => isPointBlocked(point, grid));
+}
+
+function hasBlockedFormationWaypoint(movement, grid, offsets) {
+  const route = movement.route?.slice(movement.routeIndex ?? 0) ?? [];
+  return route.some((point) => offsets.some((offset) =>
+    isPointBlocked({ x: point.x + offset.x, y: point.y + offset.y }, grid)
+  ));
+}
+
+/**
+ * Re-plan the shared route for an entire formation when an outside unit or
+ * structure occupies a remaining slot waypoint. All members keep one route.
+ */
+function processBlockedFormationMoves(game, tick, mapSize) {
+  const groups = new Map();
+  for (const unit of game.units) {
+    if (unit.hp <= 0 || !unit.formationMove?.id) continue;
+    const members = groups.get(unit.formationMove.id) ?? [];
+    members.push(unit);
+    groups.set(unit.formationMove.id, members);
+  }
+
+  const orderedGroups = [...groups.values()].sort((left, right) =>
+    left[0].formationMove.id.localeCompare(right[0].formationMove.id));
+  for (const members of orderedGroups) {
+    const reference = members[0].formationMove;
+    if (reference.phase !== "travel") continue;
+    const order = members[0].order;
+    if (order?.type !== "Move") continue;
+    const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
+    if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
+
+    const memberIds = new Set(members.map((unit) => unit.id));
+    const grid = createPrototypeNavigationGrid(game, mapSize, memberIds);
+    const offsets = members.map((unit) => unit.formationMove.offset);
+    if (!order.blockedReason && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
+
+    const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
+      ? order.lastRepathTick
+      : tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS;
+    if (tick - lastAttemptTick < DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS) continue;
+
+    const stopFormation = (reason) => {
+      for (const unit of members) {
+        unit.formationMove = null;
+        clearUnitMovePath(unit);
+        unit.order = {
+          ...unit.order,
+          repathAttempts: attempts + 1,
+          lastRepathTick: tick,
+          blockedReason: reason
+        };
+        setUnitActivity(unit, "Idle");
+      }
+    };
+
+    if (attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) {
+      stopFormation(order.blockedReason ?? DYNAMIC_MOVE_BLOCKED_REASON);
+      continue;
+    }
+
+    const route = planWorldPath(grid, reference.center, reference.destination, {
+      clearanceOffsets: offsets
+    });
+    if (!route.found) {
+      stopFormation(DYNAMIC_MOVE_BLOCKED_REASON);
+      continue;
+    }
+
+    const waypoints = route.waypoints.map((point) => ({ x: point.x, y: point.y }));
+    for (const unit of members) {
+      unit.formationMove.route = waypoints.map((point) => ({ ...point }));
+      unit.formationMove.routeIndex = 0;
+      unit.order = {
+        ...unit.order,
+        repathAttempts: attempts + 1,
+        lastRepathTick: tick,
+        blockedReason: null
+      };
+    }
+  }
 }
 
 /**
@@ -1378,6 +1474,7 @@ export function createLegacySimulation(game, {
     applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
       (_state, tick) => {
+        processBlockedFormationMoves(game, tick, mapSize);
         processBlockedMoveOrders(game, tick, mapSize);
         game.update(stepSeconds);
         processConstructionTasks(game, stepSeconds, { mapSize });
