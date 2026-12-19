@@ -134,7 +134,7 @@ test("queued Villagers do not spawn on the same cell",()=>{
 });
 
 
-test("moving units maintain a minimum separation when their paths converge", () => {
+test("units meeting head-on choose opposite side-steps and complete their crossing orders", () => {
   const game = new SimGame({
     aiEnabled: false,
     ambientCombatEnabled: false,
@@ -149,13 +149,18 @@ test("moving units maintain a minimum separation when their paths converge", () 
     }
   });
 
-  for (let tick = 0; tick < 40; tick += 1) {
+  for (let tick = 0; tick < 180; tick += 1) {
     game.update(0.05);
     const [first, second] = game.units;
     const distance = Math.hypot(first.x - second.x, first.y - second.y);
-    assert.ok(distance >= UNIT_MIN_SEPARATION - 1e-8);
+    assert.ok(distance >= UNIT_MIN_SEPARATION - 1e-8,
+      `unit separation fell below the safe radius at tick ${tick}`);
   }
 
-  assert.ok(game.units.every((unit) => unit.target !== null),
-    "a blocked movement step must not discard either unit's order");
+  const [first, second] = game.units;
+  assert.equal(first.target, null, "the first unit should reach its destination instead of remaining blocked");
+  assert.equal(second.target, null, "the second unit should reach its destination instead of remaining blocked");
+  assert.ok(Math.hypot(first.x - 6, first.y - 5) < 0.08);
+  assert.ok(Math.hypot(second.x - 5, second.y - 5) < 0.08);
+  assert.ok(first.x > second.x, "the two units should pass one another rather than form a permanent wall");
 });
