@@ -325,6 +325,30 @@ test("an individual Move order re-routes around a moving unit that enters its pa
   assert.ok(Math.hypot(mover.x - 12, mover.y - 5) < 0.08);
 });
 
+test("a stalled Gather worker re-plans its task route even when the next waypoint is still clear", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [1],
+    nodeId: 30
+  });
+  assert.equal(result.accepted, true);
+  simulation.step();
+
+  const worker = game.units[0];
+  assert.equal(worker.resourceTask.state, "MovingToResource");
+  assert.ok(worker.target || worker.path);
+  worker.movementBlockedTicks = 10;
+
+  simulation.step();
+  const snapshotWorker = simulation.getSnapshot().units.find((unit) => unit.id === worker.id);
+  assert.equal(worker.resourceTask.state, "MovingToResource");
+  assert.equal(worker.movementBlockedTicks, 0,
+    "a successful task-route recovery clears the consecutive blocked-step counter");
+  assert.equal(snapshotWorker.movementBlockedTicks, 0,
+    "the fixed-tick snapshot carries the authoritative movement recovery counter");
+});
+
 test("a stalled formation assembly falls back to safe individual routes", () => {
   const game = practiceGame([
     { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
@@ -338,7 +362,7 @@ test("a stalled formation assembly falls back to safe individual routes", () => 
 
   simulation.step();
   assert.ok(game.units.every((unit) => unit.formationMove?.phase === "assemble"));
-  for (const unit of game.units) unit.order.movementBlockedTicks = 10;
+  for (const unit of game.units) unit.movementBlockedTicks = 10;
 
   simulation.step();
   assert.ok(game.units.every((unit) => unit.formationMove === null),
