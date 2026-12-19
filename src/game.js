@@ -24,56 +24,38 @@ function canUnitMoveTo(unit, x, y, units) {
  * preference makes two units meeting head-on choose opposite sides instead
  * of repeatedly selecting the same blocked cell.
  */
-function findSafeUnitMovementStep(unit, target, maxStep, units) {
+function findSafeUnitMovementStep(unit, target, maxStep, units, mapSize) {
   const dx = target.x - unit.x;
   const dy = target.y - unit.y;
   const distance = Math.hypot(dx, dy);
-  const directDistance = Math.min(maxStep, distance);
-  const direct = distance > 1e-8
-    ? {
-      x: unit.x + (dx / distance) * directDistance,
-      y: unit.y + (dy / distance) * directDistance
-    }
-    : { x: unit.x, y: unit.y };
+  if (!Number.isFinite(distance) || maxStep <= 0) return null;
 
-  if (canUnitMoveTo(unit, direct.x, direct.y, units)) {
-    return {
-      x: direct.x,
-      y: direct.y,
-      reached: distance <= maxStep + 1e-8
-    };
+  if (distance < 1e-10) {
+    if (canUnitMoveTo(unit, target.x, target.y, units)) {
+      return { x: target.x, y: target.y, reached: true };
+    }
   }
 
-  if (maxStep <= 0) return null;
-  const heading = distance > 1e-8
+  const step = Math.min(maxStep, distance > 1e-10 ? distance : maxStep);
+  const heading = distance > 1e-10
     ? Math.atan2(dy, dx)
     : Math.atan2(unit.facing?.y ?? 0, unit.facing?.x ?? 1);
-  const preferredSide = unit.id % 2 === 0 ? -1 : 1;
-  const sideOrder = [preferredSide, -preferredSide];
-  const detourAngles = [35, 50, 65, 80, 90, 100];
-  let best = null;
+  const rotations = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2];
 
-  for (const side of sideOrder) {
-    for (const degrees of detourAngles) {
-      const angle = heading + side * degrees * Math.PI / 180;
-      const forwardProgress = Math.cos(angle - heading);
-      if (forwardProgress < -0.2) continue;
-      const candidate = {
-        x: unit.x + Math.cos(angle) * maxStep,
-        y: unit.y + Math.sin(angle) * maxStep
-      };
-      if (!canUnitMoveTo(unit, candidate.x, candidate.y, units)) continue;
+  for (const angle of rotations) {
+    const moveAngle = heading + angle;
+    const x = unit.x + Math.cos(moveAngle) * step;
+    const y = unit.y + Math.sin(moveAngle) * step;
+    if (x < 0 || y < 0 || x >= mapSize || y >= mapSize) continue;
+    if (!canUnitMoveTo(unit, x, y, units)) continue;
 
-      const remainingDistance = Math.hypot(target.x - candidate.x, target.y - candidate.y);
-      const sidePenalty = side === preferredSide ? 0 : maxStep * 0.02;
-      const score = remainingDistance + sidePenalty;
-      if (!best || score < best.score - 1e-10) {
-        best = { ...candidate, score };
-      }
-    }
+    return {
+      x,
+      y,
+      reached: angle === 0 && distance <= maxStep + 1e-10
+    };
   }
-
-  return best ? { x: best.x, y: best.y, reached: false } : null;
+  return null;
 }
 
 export class SimGame {
@@ -487,7 +469,7 @@ export class SimGame {
       } else if (unit.target) {
         const target = unit.target;
         const speed = UNIT_MOVE_SPEED * dt;
-        const movement = findSafeUnitMovementStep(unit, target, speed, this.units);
+        const movement = findSafeUnitMovementStep(unit, target, speed, this.units, this.mapSize);
         if (movement) {
           unit.x = movement.x;
           unit.y = movement.y;
