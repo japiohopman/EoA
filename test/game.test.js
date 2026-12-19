@@ -49,7 +49,7 @@ test("unit movement uses the slower walk-animation speed", () => {
   const startX = unit.x;
   unit.target = { x: startX + 4, y: unit.y };
   game.update(1);
-  assert.equal(UNIT_MOVE_SPEED, 0.40);
+  assert.equal(UNIT_MOVE_SPEED, 0.50);
   assert.ok(Math.abs((unit.x - startX) - UNIT_MOVE_SPEED) < 1e-10);
 });
 
