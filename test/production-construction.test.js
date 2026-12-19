@@ -430,12 +430,15 @@ test("a destroyed unfinished site releases its builder and can never be complete
   }
 
   assert.equal(site.hp, 0, "construction must never restore a destroyed building's HP");
-  assert.ok(site.construction, "a destroyed site must not transition into a completed building");
-  assert.ok(Math.abs(site.construction.progressSeconds - 24.9) < 1e-8,
+  assert.equal(game.buildings.some((building) => building.id === site.id), false,
+    "a destroyed unfinished site must be removed so its footprint is released");
+  assert.equal(site.construction.progressSeconds, 24.9,
     "construction progress must stop when the site is destroyed");
   assert.equal(worker.constructionTask, null, "the assigned builder must be released");
   assert.equal(worker.target, null);
   assert.equal(worker.path, null);
+  assert.equal(game.canPlaceBuilding("house", 16, 16), true,
+    "the former building footprint must be available for a new placement");
   assert.equal(game.resources.wood, 175, "destroying the site does not refund its placement cost");
 });
 
