@@ -167,17 +167,35 @@ test("construction renderer reveals a foundation, rising walls, doorway and roof
   assert.match(main, /building\.construction\.progressSeconds \/ building\.construction\.workRequiredSeconds/);
 });
 
-test("game pointer uses original contextual select, build, attack and gather cursors", async () => {
-  assert.match(css, /cursor:\s*url\("\.\.\/public\/assets\/UI\/cursors\/select\.svg"\)/);
-  assert.match(css, /data-cursor-mode="build"[\s\S]*?cursors\/build\.svg/);
-  assert.match(css, /data-cursor-mode="attack"[\s\S]*?cursors\/attack\.svg/);
-  assert.match(css, /data-cursor-mode="gather"[\s\S]*?cursors\/gather\.svg/);
+test("game pointer uses the original contextual Age of Empires CUR assets", async () => {
+  assert.match(css, /cursor:\s*url\("\.\.\/public\/assets\/cursor\/Cursor\.cur"\) 0 0/);
+  assert.match(css, /data-cursor-mode="hand"[\s\S]*?cursor:\s*url\("\.\.\/public\/assets\/cursor\/Hand\.cur"\) 0 0/);
+  assert.match(css, /data-cursor-mode="build"[\s\S]*?Hammer\.cur"\) 0 16/);
+  assert.match(css, /data-cursor-mode="attack"[\s\S]*?Sword\.cur"\) 0 0/);
+  assert.match(css, /data-cursor-mode="gather"[\s\S]*?Axe\.cur"\) 3 6/);
+  assert.match(css, /data-cursor-mode="unavailable"[\s\S]*?Unavailable\.cur"\) 0 6/);
   assert.match(main, /function setGameCursorMode\(mode = "select"\)/);
-  assert.match(main, /setGameCursorMode\("build"\)/);
-  assert.match(main, /setGameCursorMode\("attack"\)/);
+  assert.match(main, /canBuildHere \? "build" : "unavailable"/);
   assert.match(main, /showResource && selectedVillager \? "gather"/);
+  assert.match(main, /entity\?\.team === "player" \? "hand"/);
   assert.doesNotMatch(main, /gameCanvas\.style\.cursor\s*=/);
-  for (const cursor of ["select.svg", "build.svg", "attack.svg", "gather.svg"]) {
-    await access(new URL(`../public/assets/UI/cursors/${cursor}`, import.meta.url));
+
+  const expected = [
+    ["Cursor.cur", 0, 0],
+    ["Hand.cur", 0, 0],
+    ["Hammer.cur", 0, 16],
+    ["Sword.cur", 0, 0],
+    ["Axe.cur", 3, 6],
+    ["Unavailable.cur", 0, 6]
+  ];
+  for (const [filename, hotspotX, hotspotY] of expected) {
+    const file = await readFile(new URL(`../public/assets/cursor/${filename}`, import.meta.url));
+    assert.equal(file.readUInt16LE(0), 0, `${filename} reserved header`);
+    assert.equal(file.readUInt16LE(2), 2, `${filename} cursor file type`);
+    assert.equal(file.readUInt16LE(4), 1, `${filename} image count`);
+    assert.equal(file.readUInt16LE(10), hotspotX, `${filename} hotspot X`);
+    assert.equal(file.readUInt16LE(12), hotspotY, `${filename} hotspot Y`);
+    assert.equal(file[6], 32, `${filename} image width`);
+    assert.equal(file[7], 32, `${filename} image height`);
   }
 });
