@@ -63,16 +63,16 @@ function middle(value) {
 
 test("edge scrolling ramps smoothly with pointer distance from the edge", () => {
   const full = advance({ x: 0, y: 400 });
-  const half = advance({ x: 18, y: 400 });
+  const half = advance({ x: 22, y: 400 });
   const fullDistance = Math.hypot(full.x - CAMERA.x, full.y - CAMERA.y);
   const halfDistance = Math.hypot(half.x - CAMERA.x, half.y - CAMERA.y);
   assert.ok(fullDistance > 0);
-  assert.ok(Math.abs(halfDistance / fullDistance - 0.5) < 1e-8);
+  assert.ok(Math.abs(halfDistance / fullDistance - 0.25) < 1e-8);
 });
 
 test("edge scrolling is frame-time based and caps long frame pauses", () => {
-  const short = advance({ x: 0, y: 400 }, 50);
-  const double = advance({ x: 0, y: 400 }, 100);
+  const short = advance({ x: 0, y: 400 }, 25);
+  const double = advance({ x: 0, y: 400 }, 50);
   const long = advance({ x: 0, y: 400 }, 1000);
   const shortDistance = Math.hypot(short.x - CAMERA.x, short.y - CAMERA.y);
   const doubleDistance = Math.hypot(double.x - CAMERA.x, double.y - CAMERA.y);
@@ -94,7 +94,7 @@ test("all edge directions and corners have the same maximum screen scroll speed"
   const movements = pointers.map((pointer) => scenePixelMovement(CAMERA, advance(pointer)).distance);
 
   for (const distance of movements) {
-    assert.ok(Math.abs(distance - 36) < 1e-8, `expected 36px movement but received ${distance}`);
+    assert.ok(Math.abs(distance - 27) < 1e-8, `expected 27px movement but received ${distance}`);
   }
 });
 
