@@ -4,6 +4,17 @@ import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprint, getBuildingFootprintTiles } from "./building-footprints.js";
 
 export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
+export const UNIT_MIN_SEPARATION = 0.50; // minimum centre-to-centre spacing in world tiles
+
+function canUnitMoveTo(unit, x, y, units) {
+  return units.every((other) => {
+    if (other === unit || other.hp <= 0 || other.lifeState === "Dead" || other.lifeState === "Dying") return true;
+    const currentDistance = Math.hypot(unit.x - other.x, unit.y - other.y);
+    const nextDistance = Math.hypot(x - other.x, y - other.y);
+    if (nextDistance >= UNIT_MIN_SEPARATION - 1e-8) return true;
+    return nextDistance > currentDistance + 1e-8;
+  });
+}
 
 export class SimGame {
   constructor({ aiEnabled = true, ambientCombatEnabled = true, initialState = null } = {}) {
@@ -348,18 +359,22 @@ export class SimGame {
       const previousY = unit.y;
       if (unit.formationMove) {
         const movement = unit.formationMove;
-        movement.elapsedTicks += 1;
-
         if (movement.phase === "assemble") {
-          const progress = Math.min(1, movement.elapsedTicks / movement.totalTicks);
+          const nextElapsedTicks = movement.elapsedTicks + 1;
+          const progress = Math.min(1, nextElapsedTicks / movement.totalTicks);
           const slotX = movement.center.x + movement.offset.x;
           const slotY = movement.center.y + movement.offset.y;
-          unit.x = movement.start.x + (slotX - movement.start.x) * progress;
-          unit.y = movement.start.y + (slotY - movement.start.y) * progress;
-          if (progress >= 1) {
-            movement.phase = "travel";
-            movement.elapsedTicks = 0;
-            movement.totalTicks = movement.travelTicks;
+          const nextX = movement.start.x + (slotX - movement.start.x) * progress;
+          const nextY = movement.start.y + (slotY - movement.start.y) * progress;
+          if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
+            movement.elapsedTicks = nextElapsedTicks;
+            unit.x = nextX;
+            unit.y = nextY;
+            if (progress >= 1) {
+              movement.phase = "travel";
+              movement.elapsedTicks = 0;
+              movement.totalTicks = movement.travelTicks;
+            }
           }
         } else {
           const waypoint = movement.route?.[movement.routeIndex ?? 0];
@@ -368,24 +383,32 @@ export class SimGame {
             const dy = waypoint.y - movement.center.y;
             const distance = Math.hypot(dx, dy);
             const step = UNIT_MOVE_SPEED * dt;
-            if (distance <= step + 1e-10 || distance < 1e-8) {
-              movement.center = { x: waypoint.x, y: waypoint.y };
-              movement.routeIndex = (movement.routeIndex ?? 0) + 1;
-            } else {
-              movement.center = {
+            const reached = distance <= step + 1e-10 || distance < 1e-8;
+            const nextCenter = reached
+              ? { x: waypoint.x, y: waypoint.y }
+              : {
                 x: movement.center.x + (dx / distance) * step,
                 y: movement.center.y + (dy / distance) * step
               };
+            const nextX = nextCenter.x + movement.offset.x;
+            const nextY = nextCenter.y + movement.offset.y;
+            if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
+              movement.center = nextCenter;
+              if (reached) movement.routeIndex = (movement.routeIndex ?? 0) + 1;
+              unit.x = nextX;
+              unit.y = nextY;
             }
-            unit.x = movement.center.x + movement.offset.x;
-            unit.y = movement.center.y + movement.offset.y;
           }
 
-          if (!waypoint || (movement.routeIndex ?? 0) >= (movement.route?.length ?? 0)) {
-            unit.x = movement.destination.x + movement.offset.x;
-            unit.y = movement.destination.y + movement.offset.y;
-            unit.formationMove = null;
-            unit.target = null;
+          if (unit.formationMove && (movement.routeIndex ?? 0) >= (movement.route?.length ?? 0)) {
+            const destinationX = movement.destination.x + movement.offset.x;
+            const destinationY = movement.destination.y + movement.offset.y;
+            if (canUnitMoveTo(unit, destinationX, destinationY, this.units)) {
+              unit.x = destinationX;
+              unit.y = destinationY;
+              unit.formationMove = null;
+              unit.target = null;
+            }
           }
         }
       } else if (unit.target) {
@@ -396,22 +419,9 @@ export class SimGame {
         if (distance < 0.08) {
           // Snap to the accepted waypoint; otherwise workers can stop just outside
           // a resource/drop-off radius and continually re-plan the same final step.
-          unit.x = target.x;
-          unit.y = target.y;
-          if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
-            unit.target = { ...unit.path[unit.pathIndex] };
-            unit.pathIndex += 1;
-          } else {
-            unit.target = null;
-            unit.path = null;
-            unit.pathIndex = 0;
-          }
-        } else {
-          const speed = UNIT_MOVE_SPEED * dt;
-          const step = Math.min(speed, distance);
-          unit.x += dx / distance * step;
-          unit.y += dy / distance * step;
-          if (step >= distance - 1e-8) {
+          if (canUnitMoveTo(unit, target.x, target.y, this.units)) {
+            unit.x = target.x;
+            unit.y = target.y;
             if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
               unit.target = { ...unit.path[unit.pathIndex] };
               unit.pathIndex += 1;
@@ -419,6 +429,25 @@ export class SimGame {
               unit.target = null;
               unit.path = null;
               unit.pathIndex = 0;
+            }
+          }
+        } else {
+          const speed = UNIT_MOVE_SPEED * dt;
+          const step = Math.min(speed, distance);
+          const nextX = unit.x + dx / distance * step;
+          const nextY = unit.y + dy / distance * step;
+          if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
+            unit.x = nextX;
+            unit.y = nextY;
+            if (step >= distance - 1e-8) {
+              if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
+                unit.target = { ...unit.path[unit.pathIndex] };
+                unit.pathIndex += 1;
+              } else {
+                unit.target = null;
+                unit.path = null;
+                unit.pathIndex = 0;
+              }
             }
           }
         }
