@@ -1181,3 +1181,130 @@ test("a resource node depleted while a Villager carries cargo sends the cargo to
   assert.ok(Math.abs(game.resources.food - stockpileBefore - carried) < 1e-8,
     "the same cargo must not be deposited a second time");
 });
+
+
+for (const resourceCase of [
+  { label: "Food", nodeId: 30, resourceType: "food" },
+  { label: "Wood", nodeId: 31, resourceType: "wood" },
+  { label: "Gold", nodeId: 32, resourceType: "gold" },
+  { label: "Stone", nodeId: 33, resourceType: "stone" }
+]) {
+  test("Villager completes repeated " + resourceCase.label + " gather/deposit cycles", () => {
+    const game = makeResourceGame();
+    if (resourceCase.resourceType === "gold" || resourceCase.resourceType === "stone") {
+      game.buildings.push({
+        id: 41,
+        type: "mining-camp",
+        x: 22,
+        y: 22,
+        hp: 200,
+        maxHp: 200,
+        team: "player",
+        construction: null
+      });
+    }
+
+    const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+    const villager = game.units[0];
+    const node = game.resourceNodes.find((candidate) => candidate.id === resourceCase.nodeId);
+    const stockpileBefore = game.resources[resourceCase.resourceType];
+
+    assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+      unitIds: [villager.id],
+      nodeId: node.id
+    }).accepted, true);
+
+    let steps = 0;
+    while (game.resources[resourceCase.resourceType] - stockpileBefore < 20 - 1e-8 && steps < 4000) {
+      simulation.step();
+      steps += 1;
+    }
+
+    assert.ok(steps < 4000, "the Villager completes two trips for " + resourceCase.resourceType);
+    assert.ok(Math.abs(game.resources[resourceCase.resourceType] - stockpileBefore - 20) < 1e-8);
+    assert.ok(Math.abs(node.amount - 60) < 1e-8, "two full loads are removed from the finite node");
+    assert.equal(villager.inventory.amount, 0);
+    assert.equal(villager.inventory.resourceType, null);
+    assert.equal(villager.resourceTask.state, "MovingToResource",
+      "the worker resumes the same resource node after its second deposit");
+  });
+}
+
+test("a blocked returning Villager safely resumes when a same-team Town Center is built later", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  const stockpileBefore = game.resources.food;
+  villager.x = 15;
+  villager.y = 15;
+  villager.inventory = { resourceType: "food", amount: 4, capacity: 10 };
+  villager.resourceTask = {
+    nodeId: 31,
+    resourceType: "food",
+    state: "Returning",
+    dropOffId: 10,
+    blockedReason: null
+  };
+  game.buildings.find((building) => building.id === 10).hp = 0;
+
+  simulation.step();
+  assert.equal(villager.resourceTask.state, "Blocked");
+  assert.equal(villager.inventory.amount, 4);
+  for (let tick = 0; tick < 45; tick += 1) simulation.step();
+  assert.equal(villager.resourceTask.state, "Blocked");
+  assert.equal(villager.inventory.amount, 4);
+  assert.equal(game.resources.food, stockpileBefore);
+
+  game.buildings.push({
+    id: 12,
+    type: "town-center",
+    x: 30,
+    y: 30,
+    hp: 400,
+    maxHp: 400,
+    team: "player",
+    construction: null
+  });
+
+  for (let tick = 0; tick < 1000 && game.resources.food === stockpileBefore; tick += 1) {
+    simulation.step();
+  }
+
+  assert.equal(game.resources.food - stockpileBefore, 4);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(villager.inventory.resourceType, null);
+  for (let tick = 0; tick < 20; tick += 1) simulation.step();
+  assert.equal(game.resources.food - stockpileBefore, 4,
+    "cargo remains deposited once after the task resumes");
+});
+
+test("GatherResources rejects cross-team Villager selections without assigning either task", () => {
+  const game = makeResourceGame();
+  game.units.push({
+    id: 2,
+    type: "villager",
+    x: 50,
+    y: 50,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null
+  });
+
+  const playerUsingEnemyVillager = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "GatherResources", unitIds: [2], nodeId: 30 }
+  });
+  const opponentUsingPlayerVillager = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: { type: "GatherResources", unitIds: [1], nodeId: 30 }
+  });
+
+  assert.equal(playerUsingEnemyVillager.accepted, false);
+  assert.equal(opponentUsingPlayerVillager.accepted, false);
+  assert.match(playerUsingEnemyVillager.reason, /owned by player/);
+  assert.match(opponentUsingPlayerVillager.reason, /owned by enemy/);
+  assert.equal(game.units[0].resourceTask, undefined);
+  assert.equal(game.units[1].resourceTask, undefined);
+});
