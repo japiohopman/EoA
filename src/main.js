@@ -20,6 +20,7 @@ import {
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { createSoundController } from "./client/audio/sound-controller.js";
 import { getZoomKeyboardAction } from "./controls.js";
+import { advanceCameraAtViewportEdge } from "./camera-controls.js";
 import {
   getIsometricFacingSuffix,
   getPrototypeVisualFamily,
@@ -1570,6 +1571,24 @@ function refreshHoverFromLastPointer() {
   if (state.lastPointer) updateHover(state.lastPointer);
 }
 
+function updateEdgeCameraScroll(elapsedMs) {
+  if (!state.lastPointer) return;
+  const nextCamera = advanceCameraAtViewportEdge(
+    camera,
+    state.lastPointer,
+    elapsedMs,
+    { width: gameCanvas.clientWidth, height: gameCanvas.clientHeight },
+    state.zoom,
+    MAP_SIZE
+  );
+  if (nextCamera.x === camera.x && nextCamera.y === camera.y) return;
+
+  camera.x = nextCamera.x;
+  camera.y = nextCamera.y;
+  state.manualCamera = true;
+  refreshHoverFromLastPointer();
+}
+
 function handleWorldClick(event) {
   const pointer = pointerPosition(event);
   const world = worldFromPointer(pointer);
@@ -1826,6 +1845,7 @@ function frame(now) {
   state.lastTime = now;
   state.presentationTime = now;
   tickAccumulator.advance(elapsedMs);
+  updateEdgeCameraScroll(elapsedMs);
   updateHud();
   drawWorld();
   drawMinimap();
