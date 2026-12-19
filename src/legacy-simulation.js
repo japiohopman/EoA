@@ -47,6 +47,7 @@ function clearUnitBehavior(unit) {
   unit.attackIsAutomatic = false;
   unit.attackAutomaticMode = null;
   unit.attackAcquiredAt = null;
+  unit.movementBlockedTicks = 0;
 }
 
 function beginUnitDeath(unit, tick) {
@@ -238,7 +239,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     const grid = createPrototypeNavigationGrid(game, mapSize, memberIds);
     const offsets = members.map((unit) => unit.formationMove.offset);
     const formationIsStuck = members.some((unit) =>
-      (unit.order?.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS
+      (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS
     );
 
     if (members.some((unit) => unit.formationMove.phase !== "travel")) {
@@ -260,11 +261,11 @@ function processBlockedFormationMoves(game, tick, mapSize) {
         for (const unit of members) {
           unit.formationMove = null;
           clearUnitMovePath(unit);
+          unit.movementBlockedTicks = 0;
           unit.order = {
             ...unit.order,
             repathAttempts: attempts + 1,
             lastRepathTick: tick,
-            movementBlockedTicks: 0,
             blockedReason: DYNAMIC_MOVE_BLOCKED_REASON
           };
           setUnitActivity(unit, "Idle");
@@ -274,6 +275,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
           const { unit, destination, route } = plan;
           unit.formationMove = null;
           setUnitNavigationPath(unit, route);
+          unit.movementBlockedTicks = 0;
           unit.order = {
             ...unit.order,
             type: "Move",
@@ -282,7 +284,6 @@ function processBlockedFormationMoves(game, tick, mapSize) {
             formationType: null,
             repathAttempts: 0,
             lastRepathTick: tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS,
-            movementBlockedTicks: 0,
             blockedReason: null
           };
           if (unit.target || unit.path) setUnitActivity(unit, "Moving");
@@ -361,7 +362,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
-    const movementIsStuck = (order.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
+    const movementIsStuck = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
     if (!order.blockedReason && !movementIsStuck && !hasBlockedMoveWaypoint(unit, grid)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
@@ -1018,6 +1019,7 @@ function findAdjacentRoute(game, unit, target, mapSize, ignoredUnitIds, reserved
 function setTaskRoute(unit, route) {
   setUnitNavigationPath(unit, route.route);
   unit.formationMove = null;
+  unit.movementBlockedTicks = 0;
 }
 
 function distanceToBuildingFootprint(unit, building) {
@@ -1460,11 +1462,12 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
     const hasRouteInProgress = Boolean(unit.target
       || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
     const retryBlockedTask = task.state === "Blocked" && !hasRouteInProgress;
-    if (!hasRouteInProgress && !retryBlockedTask) continue;
+    const movementIsStuck = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
+    if (!hasRouteInProgress && !retryBlockedTask && !movementIsStuck) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
     const pathBlocked = hasRouteInProgress && hasBlockedMoveWaypoint(unit, grid);
-    if (!pathBlocked && !retryBlockedTask) continue;
+    if (!pathBlocked && !retryBlockedTask && !movementIsStuck) continue;
 
     const lastRepathTick = Number.isSafeInteger(task.lastRepathTick)
       ? task.lastRepathTick
@@ -1915,6 +1918,7 @@ export function createLegacySimulationSnapshot(game, tick, {
       } : {}),
       ...(Object.hasOwn(entity, "activity") ? { activity: entity.activity } : {}),
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
+      ...(Object.hasOwn(entity, "movementBlockedTicks") ? { movementBlockedTicks: entity.movementBlockedTicks } : {}),
       ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
       ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
       ...(Object.hasOwn(entity, "combatStance") ? { combatStance: entity.combatStance } : {}),
