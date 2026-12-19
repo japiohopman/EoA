@@ -1043,3 +1043,74 @@ test("a blocked return-to-dropoff route is recalculated without losing carried r
   assert.equal(villager.inventory.resourceType, null);
   assert.equal(villager.resourceTask.state, "MovingToResource");
 });
+
+
+test("a destroyed drop-off never receives cargo when no alternative is available", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  const stockpileBefore = game.resources.food;
+  villager.inventory = { resourceType: "food", amount: 4, capacity: 10 };
+  villager.resourceTask = {
+    nodeId: 31,
+    resourceType: "food",
+    state: "Returning",
+    dropOffId: 10,
+    blockedReason: null
+  };
+  game.buildings.find((building) => building.id === 10).hp = 0;
+
+  simulation.step();
+
+  assert.equal(villager.resourceTask.state, "Blocked");
+  assert.match(villager.resourceTask.blockedReason, /drop-off/);
+  assert.equal(villager.inventory.resourceType, "food");
+  assert.equal(villager.inventory.amount, 4);
+  assert.equal(game.resources.food, stockpileBefore,
+    "cargo must not be deposited into the destroyed Town Center");
+});
+
+test("a destroyed drop-off is replaced by another eligible Town Center without losing cargo", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  villager.x = 15;
+  villager.y = 15;
+  const stockpileBefore = game.resources.food;
+  villager.inventory = { resourceType: "food", amount: 4, capacity: 10 };
+  villager.resourceTask = {
+    nodeId: 31,
+    resourceType: "food",
+    state: "Returning",
+    dropOffId: 10,
+    blockedReason: null
+  };
+  game.buildings.find((building) => building.id === 10).hp = 0;
+  game.buildings.push({
+    id: 12,
+    type: "town-center",
+    x: 20,
+    y: 20,
+    hp: 400,
+    maxHp: 400,
+    team: "player",
+    construction: null
+  });
+
+  simulation.step();
+
+  assert.equal(villager.resourceTask.state, "Returning");
+  assert.equal(villager.resourceTask.dropOffId, 12);
+  assert.equal(villager.resourceTask.blockedReason, null);
+  assert.equal(villager.inventory.resourceType, "food");
+  assert.equal(villager.inventory.amount, 4);
+  assert.equal(game.resources.food, stockpileBefore);
+
+  for (let tick = 0; tick < 500 && game.resources.food === stockpileBefore; tick += 1) {
+    simulation.step();
+  }
+
+  assert.equal(game.resources.food - stockpileBefore, 4);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(villager.inventory.resourceType, null);
+});
