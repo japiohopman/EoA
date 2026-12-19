@@ -729,6 +729,22 @@ function entityIcon(entity) {
   return "./public/assets/UI/actions/buildings.svg";
 }
 
+function appendUnitHealthMeter(portrait, unit) {
+  const track = document.createElement("span");
+  track.className = "unit-health-track";
+  track.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("span");
+  fill.className = "unit-health-fill";
+  fill.style.width = `${Math.max(0, Math.min(100, 100 * unit.hp / unit.maxHp))}%`;
+  track.append(fill);
+  portrait.append(track);
+}
+
+function updateUnitHealthMeter(portrait, unit) {
+  const fill = portrait?.querySelector(".unit-health-fill");
+  if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * unit.hp / unit.maxHp))}%`;
+}
+
 function makeActionButton(label, icon, callback, disabled = false) {
   const button = document.createElement("button");
   button.type = "button";
@@ -840,10 +856,12 @@ function renderInteractionPanel() {
       portrait.title = entityLabel(unit);
       portrait.setAttribute("role", "img");
       portrait.setAttribute("aria-label", entityLabel(unit));
+      portrait.dataset.unitId = String(unit.id);
       const image = document.createElement("img");
       image.src = entityIcon(unit);
       image.alt = "";
       portrait.append(image);
+      appendUnitHealthMeter(portrait, unit);
       portraits.append(portrait);
     }
     info.append(portraits);
@@ -862,6 +880,7 @@ function renderInteractionPanel() {
   image.src = entityIcon(entity);
   image.alt = "";
   portrait.append(image);
+  if (isUnit) appendUnitHealthMeter(portrait, entity);
 
   const details = document.createElement("div");
   details.className = "entity-details";
@@ -1005,8 +1024,18 @@ function renderInteractionPanel() {
 
 function updateSelectionStatus() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
-  if (selected.length !== 1) return;
+  if (selected.length !== 1) {
+    for (const portrait of document.querySelectorAll("#selection-panel .unit-portrait[data-unit-id]")) {
+      const unitId = Number(portrait.dataset.unitId);
+      const unit = game.units.find((candidate) => candidate.id === unitId && candidate.team === "player");
+      if (unit) updateUnitHealthMeter(portrait, unit);
+    }
+    return;
+  }
   const entity = selected[0];
+  if (game.units.some((unit) => unit.id === entity.id)) {
+    updateUnitHealthMeter(document.querySelector("#selection-panel .entity-portrait"), entity);
+  }
   const value = document.querySelector("#selection-panel .entity-health-value");
   const fill = document.querySelector("#selection-panel .entity-health-fill");
   if (value) value.textContent = `${Math.ceil(entity.hp)} / ${entity.maxHp} HP`;
