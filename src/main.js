@@ -19,7 +19,7 @@ import {
 } from "./terrain.js";
 import { createSelectionRect, selectOwnedUnitsInRect } from "./selection.js";
 import { createSoundController } from "./client/audio/sound-controller.js";
-import { getZoomKeyboardAction } from "./controls.js";
+import { getEdgeScrollCameraDelta, getZoomKeyboardAction } from "./controls.js";
 import {
   getIsometricFacingSuffix,
   getPrototypeVisualFamily,
@@ -192,6 +192,23 @@ function resize() {
   resizeCanvas(gameCanvas, gameContext);
   resizeCanvas(miniCanvas, miniContext);
   if (!state.cameraInitialized) focusStartingArea();
+  refreshHoverFromLastPointer();
+}
+
+function updateEdgeScroll(elapsedMs) {
+  // Keep selection rectangles stable while the player is dragging the mouse.
+  if (!state.lastPointer || state.pointerDown) return;
+  const delta = getEdgeScrollCameraDelta(
+    state.lastPointer,
+    { width: gameCanvas.clientWidth, height: gameCanvas.clientHeight },
+    state.zoom,
+    Math.min(Math.max(0, elapsedMs), 50) / 1000
+  );
+  if (Math.abs(delta.x) + Math.abs(delta.y) <= 1e-10) return;
+
+  camera.x = Math.max(0, Math.min(MAP_SIZE, camera.x + delta.x));
+  camera.y = Math.max(0, Math.min(MAP_SIZE, camera.y + delta.y));
+  state.manualCamera = true;
   refreshHoverFromLastPointer();
 }
 
@@ -1820,12 +1837,17 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("resize", resize);
+window.addEventListener("blur", () => {
+  state.lastPointer = null;
+  state.pointerDown = null;
+});
 
 function frame(now) {
   const elapsedMs = Math.max(0, now - state.lastTime);
   state.lastTime = now;
   state.presentationTime = now;
   tickAccumulator.advance(elapsedMs);
+  updateEdgeScroll(elapsedMs);
   updateHud();
   drawWorld();
   drawMinimap();
