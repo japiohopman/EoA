@@ -175,9 +175,10 @@ function hasBlockedMoveWaypoint(unit, grid) {
     ...(Array.isArray(unit.path) ? unit.path.slice(unit.pathIndex ?? 0) : [])
   ];
   return waypoints.some((point) => {
-    const x = Math.round(point.x);
-    const y = Math.round(point.y);
-    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return true;
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)
+      || point.x < 0 || point.y < 0 || point.x >= grid.width || point.y >= grid.height) return true;
+    const x = Math.min(grid.width - 1, Math.max(0, Math.round(point.x)));
+    const y = Math.min(grid.height - 1, Math.max(0, Math.round(point.y)));
     return grid.blocked[y * grid.width + x] !== 0;
   });
 }
