@@ -215,3 +215,77 @@ test("MoveUnits accepts orders and unit positions near the east and south map ed
     );
   }
 });
+
+
+test("an individual move replans around a building that appears on its accepted route", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 12, y: 5 }
+  }).accepted, true);
+
+  simulation.step();
+  const unit = game.units[0];
+  const house = { id: 90, type: "house", x: 7, y: 5, hp: 180, maxHp: 180, team: "neutral" };
+  game.buildings.push(house);
+  const blockedTiles = new Set(
+    Array.from({ length: 2 }, (_, y) =>
+      Array.from({ length: 2 }, (_, x) => `${6 + x},${4 + y}`)
+    ).flat()
+  );
+
+  simulation.step();
+  assert.equal(unit.order.destination.x, 12);
+  assert.equal(unit.order.destination.y, 5);
+  assert.equal(unit.order.repathAttempts, 1);
+  assert.equal(unit.order.blockedReason, null);
+
+  for (let tick = 0; tick < 700 && (unit.target || unit.path); tick += 1) {
+    simulation.step();
+    assert.ok(
+      !blockedTiles.has(`${Math.round(unit.x)},${Math.round(unit.y)}`),
+      "the unit must not enter the newly occupied building footprint"
+    );
+  }
+
+  assert.equal(unit.target, null);
+  assert.equal(unit.path, null);
+  assert.equal(unit.order, null);
+  assert.ok(Math.hypot(unit.x - 12, unit.y - 5) < 0.08);
+});
+
+test("a move stops with a clear blocked reason after three bounded re-path attempts", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 20 }]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 12, y: 20 }
+  }).accepted, true);
+
+  simulation.step();
+  const unit = game.units[0];
+  game.buildings.push(...Array.from({ length: 64 }, (_, y) => ({
+    id: 200 + y,
+    type: "house",
+    x: 8,
+    y,
+    hp: 180,
+    maxHp: 180,
+    team: "neutral"
+  })));
+
+  for (let tick = 0; tick < 25 && (unit.order?.repathAttempts ?? 0) < 3; tick += 1) {
+    simulation.step();
+  }
+
+  assert.equal(unit.order.repathAttempts, 3);
+  assert.match(unit.order.blockedReason, /No clear route remains/);
+  assert.equal(unit.target, null);
+  assert.equal(unit.path, null);
+  assert.equal(unit.activity, "Idle");
+  const stoppedPosition = { x: unit.x, y: unit.y };
+  for (let tick = 0; tick < 15; tick += 1) simulation.step();
+  assert.deepEqual({ x: unit.x, y: unit.y }, stoppedPosition);
+  assert.equal(unit.order.repathAttempts, 3);
+});
