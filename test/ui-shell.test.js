@@ -114,6 +114,12 @@ test("camera and zoom changes refresh the build preview from the last pointer po
   assert.match(main, /function handleMinimapClick\(event\)[\s\S]*?refreshHoverFromLastPointer\(\);/);
 });
 
+test("edge camera scrolling is disabled during drag selection and when the window loses focus", () => {
+  assert.match(main, /function updateEdgeCameraScroll\(elapsedMs\)[\\s\\S]*?if \(!state\.lastPointer \|\| state\.pointerDown\) return;/);
+  assert.match(main, /window\.addEventListener\("blur", \(\) => \{[\\s\\S]*?state\.lastPointer = null;[\\s\\S]*?state\.pointerDown = null;/);
+  assert.match(main, /updateEdgeCameraScroll\(elapsedMs\);/);
+});
+
 test("combat HUD exposes distinct Offence/Defence stances and per-unit recognition/weapon range rings", () => {
   assert.match(main, /SetCombatStance/);
   assert.match(main, /offenceButton\?\.setAttribute\("aria-pressed"/);
