@@ -198,10 +198,12 @@ function processBlockedMoveOrders(game, tick, mapSize) {
 
   for (const unit of movingUnits) {
     const order = unit.order;
+    const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
+    if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
+
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
     if (!order.blockedReason && !hasBlockedMoveWaypoint(unit, grid)) continue;
 
-    const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
       : tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS;
@@ -1296,7 +1298,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
           destination: { ...assignment.destination },
           formation: null,
           repathAttempts: 0,
-          lastRepathTick: -1,
+          lastRepathTick: -DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS,
           blockedReason: null
         };
       }
