@@ -142,7 +142,7 @@ test("units crossing on perpendicular paths avoid one another and reach their de
   }
 
   assert.ok(game.units.every((unit) => unit.target === null),
-    "crossing units must not deadlock at the route intersection");
+    `crossing units must not deadlock; states: ${JSON.stringify(game.units.map(({ id, x, y, target, movementBlockedTicks }) => ({ id, x, y, target, movementBlockedTicks })))}`);
 });
 
 test("several units converging on one point preserve minimum spacing without overlapping", () => {
@@ -213,7 +213,8 @@ test("units meeting head-on choose opposite side-steps and complete their crossi
   }
 
   const [first, second] = game.units;
-  assert.equal(first.target, null, "the first unit should reach its destination instead of remaining blocked");
+  assert.equal(first.target, null,
+    `the first unit should reach its destination; state: ${JSON.stringify({ x: first.x, y: first.y, target: first.target, blocked: first.movementBlockedTicks, other: { x: second.x, y: second.y } })}`);
   assert.equal(second.target, null, "the second unit should reach its destination instead of remaining blocked");
   assert.ok(Math.hypot(first.x - 6, first.y - 5) < 0.08);
   assert.ok(Math.hypot(second.x - 5, second.y - 5) < 0.08);
