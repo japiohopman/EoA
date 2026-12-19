@@ -121,6 +121,8 @@ test("world camera edge-scrolls smoothly on all four viewport edges", () => {
   assert.match(main, /updateEdgeScroll\(elapsedMs\);/);
   assert.match(main, /Math\.min\(Math\.max\(0, elapsedMs\), 50\) \/ 1000/);
   assert.match(main, /if \(!state\.lastPointer \|\| state\.pointerDown\) return;/);
+  assert.match(main, /camera\.x = Math\.max\(0, Math\.min\(MAP_SIZE, camera\.x \+ delta\.x\)\);/);
+  assert.match(main, /camera\.y = Math\.max\(0, Math\.min\(MAP_SIZE, camera\.y \+ delta\.y\)\);/);
   assert.match(main, /window\.addEventListener\("blur"/);
   assert.match(controls, /export function getEdgeScrollCameraDelta/);
   assert.match(controls, /screenShiftX/);
