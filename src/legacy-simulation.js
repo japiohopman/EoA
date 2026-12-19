@@ -173,6 +173,7 @@ function setUnitNavigationPath(unit, plannedPath) {
     : null;
   unit.pathIndex = 0;
   unit.target = null;
+  unit.movementBlockedTicks = 0;
   if (unit.path) {
     unit.target = { ...unit.path[0] };
     unit.pathIndex = 1;
@@ -304,6 +305,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
       for (const unit of members) {
         unit.formationMove = null;
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         unit.order = {
           ...unit.order,
           repathAttempts: attempts + 1,
@@ -331,11 +333,11 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     for (const unit of members) {
       unit.formationMove.route = waypoints.map((point) => ({ ...point }));
       unit.formationMove.routeIndex = 0;
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...unit.order,
         repathAttempts: attempts + 1,
         lastRepathTick: tick,
-        movementBlockedTicks: 0,
         blockedReason: null
       };
     }
@@ -1486,6 +1488,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
       }
       if (distanceToBuildingFootprint(unit, building) <= BUILDING_WORK_RADIUS) {
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         task.state = "Building";
         task.blockedReason = null;
         task.repathAttempts = 0;
@@ -1501,6 +1504,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         task.state = "Blocked";
         task.blockedReason = "No reachable construction position.";
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
       }
       continue;
     }
@@ -1537,6 +1541,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         resourceTask.state = "Blocked";
         resourceTask.blockedReason = "No eligible drop-off is reachable.";
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         continue;
       }
       resourceTask.state = "Returning";
