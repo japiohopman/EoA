@@ -1,5 +1,7 @@
 import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { transitionMatchState } from "./core/model/state-machines.js";
+import { createDemoCornerMap } from "./terrain.js";
+import { getBuildingFootprint, getBuildingFootprintTiles } from "./building-footprints.js";
 
 export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
 
@@ -51,6 +53,8 @@ export class SimGame {
     this.aiTimer = 0;
     this.aiPhase = 0;
     this.populationLimit = start.populationLimit ?? 5;
+    this.mapSize = start.mapSize ?? 64;
+    this.terrainCorners = createDemoCornerMap(this.mapSize);
   }
 
   getEntity(id) {
@@ -213,8 +217,16 @@ export class SimGame {
 
   canPlaceBuilding(type, x, y, team = "player") {
     const definition = BUILDING_CONSTRUCTION_DEFINITIONS[type];
-    if (!definition || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)
-      || x < 0 || y < 0 || x >= 64 || y >= 64 || this.isOccupied(x, y)) return false;
+    if (!definition || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return false;
+
+    const footprint = getBuildingFootprint(type, definition.footprint);
+    const tiles = getBuildingFootprintTiles(type, x, y, footprint);
+    if (!tiles.length || tiles.some((tile) =>
+      tile.x < 0 || tile.y < 0 || tile.x >= this.mapSize || tile.y >= this.mapSize
+      || !this.isBuildableTerrainTile(tile.x, tile.y)
+      || this.isOccupied(tile.x, tile.y)
+    )) return false;
+
     const pool = team === "player" ? this.resources : this.enemyResources;
     return Object.entries(definition.cost).every(([resource, amount]) => (pool[resource] ?? 0) >= amount);
   }
@@ -232,6 +244,7 @@ export class SimGame {
       hp: definition.maxHp,
       maxHp: definition.maxHp,
       team,
+      footprint: { ...getBuildingFootprint(type, definition.footprint) },
       construction: {
         progressSeconds: 0,
         workRequiredSeconds: definition.workRequiredSeconds
@@ -254,10 +267,31 @@ export class SimGame {
     return this.placeBuilding("mining-camp", x, y, team);
   }
 
+  isBuildableTerrainTile(x, y) {
+    const corners = [
+      this.terrainCorners[y]?.[x],
+      this.terrainCorners[y]?.[x + 1],
+      this.terrainCorners[y + 1]?.[x + 1],
+      this.terrainCorners[y + 1]?.[x]
+    ];
+    return corners.every((terrain) => terrain === "grass" || terrain === "dirt");
+  }
+
   isOccupied(x, y) {
-    return [...this.buildings, ...this.resourceNodes].some((entity) =>
-      Math.abs(entity.x - x) <= 0.5 && Math.abs(entity.y - y) <= 0.5
+    const tileX = Math.round(x);
+    const tileY = Math.round(y);
+    const buildingOccupied = this.buildings.some((building) =>
+      getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint)
+        .some((tile) => tile.x === tileX && tile.y === tileY)
     );
+    const resourceOccupied = this.resourceNodes.some((node) =>
+      Math.round(node.x) === tileX && Math.round(node.y) === tileY
+    );
+    const unitOccupied = this.units.some((unit) =>
+      unit.hp > 0 && unit.lifeState !== "Dead"
+      && Math.round(unit.x) === tileX && Math.round(unit.y) === tileY
+    );
+    return buildingOccupied || resourceOccupied || unitOccupied;
   }
 
   setMoveTarget(entityId, x, y) {
