@@ -12,6 +12,7 @@ import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
 import { BUILDER_WORK_RATE_PER_SECOND, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
+import { RESOURCE_CARRY_CAPACITY, RESOURCE_GATHERING_DEFINITIONS, RESOURCE_SOURCE_NODE_DEFINITIONS } from "./content/resource-definitions.js";
 
 function setUnitActivity(unit, activity) {
   const result = transitionUnitActivity(unit, activity);
@@ -98,7 +99,7 @@ export function syncLegacyUnitStates(game, tick = 0) {
       unit.order = { type: "Build", targetBuildingId: task.buildingId, taskState: task.state, progress };
     } else if (unit.resourceTask) {
       const task = unit.resourceTask;
-      const inventory = unit.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
+      const inventory = unit.inventory ?? { resourceType: null, amount: 0, capacity: RESOURCE_CARRY_CAPACITY };
       unit.inventory = inventory;
       unit.resource = task.resourceType ?? inventory.resourceType ?? null;
       setUnitActivity(unit, task.state === "Gathering" ? "Gathering"
@@ -149,7 +150,7 @@ function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()
     ...(game.buildings ?? []).flatMap((building) =>
       getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint)
     ),
-    ...(game.resourceNodes ?? []).map((node) => ({
+    ...(game.resourceNodes ?? []).filter((node) => node.amount > 1e-8).map((node) => ({
       x: Math.round(node.x),
       y: Math.round(node.y)
     })),
@@ -578,11 +579,11 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
   // hidden resource grants. Gold/Stone become available only after its camp
   // has been fully completed by the enemy's own Villagers.
   const resourceTargets = [
-    { resourceType: "food", targetStockpile: 800, maxWorkers: 2, priority: 0 },
-    { resourceType: "wood", targetStockpile: 600, maxWorkers: 2, priority: 1 },
+    { resourceType: "food", targetStockpile: 550, maxWorkers: 2, priority: 0 },
+    { resourceType: "wood", targetStockpile: 550, maxWorkers: 2, priority: 1 },
     ...(hasMiningCamp(game, "enemy") ? [
-      { resourceType: "gold", targetStockpile: 300, maxWorkers: 1, priority: 2 },
-      { resourceType: "stone", targetStockpile: 300, maxWorkers: 1, priority: 3 }
+      { resourceType: "gold", targetStockpile: 450, maxWorkers: 1, priority: 2 },
+      { resourceType: "stone", targetStockpile: 450, maxWorkers: 1, priority: 3 }
     ] : [])
   ];
   const assignedWorkers = new Map(resourceTargets.map(({ resourceType }) => [resourceType, 0]));
@@ -806,24 +807,20 @@ export function processPrototypeAttacks(game, tick) {
   game.units = game.units.filter((unit) => unit.lifeState !== "Dead");
 }
 
-const RESOURCE_KEY_BY_NODE_TYPE = Object.freeze({
-  berries: "food",
-  tree: "wood",
-  gold: "gold",
-  stone: "stone"
-});
-const RESOURCE_GATHER_RATE_PER_SECOND = 8; // EoA prototype tuning; final balance remains open.
-const RESOURCE_CARRY_CAPACITY = 10; // EoA prototype tuning; final balance remains open.
+function resourceDefinitionForNode(node) {
+  return RESOURCE_SOURCE_NODE_DEFINITIONS[node?.type] ?? null;
+}
+
+function resourceKeyForNode(node) {
+  return resourceDefinitionForNode(node)?.resourceType ?? null;
+}
+
 const RESOURCE_WORK_RADIUS = 1.45;
 const RESOURCE_DROPOFF_RADIUS = 1.45;
 const ADJACENT_WORK_OFFSETS = Object.freeze([
   { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 },
   { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }, { x: -1, y: -1 }
 ]);
-
-function resourceKeyForNode(node) {
-  return RESOURCE_KEY_BY_NODE_TYPE[node?.type] ?? null;
-}
 
 function dropOffAccepts(building, resourceType) {
   if (building.type === "town-center") return true;
@@ -1243,7 +1240,18 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
         continue;
       }
       inventory.resourceType = task.resourceType;
-      const gathered = Math.min(RESOURCE_GATHER_RATE_PER_SECOND * dt, node.amount, inventory.capacity - inventory.amount);
+      const gatheringDefinition = RESOURCE_GATHERING_DEFINITIONS[task.resourceType];
+      if (!gatheringDefinition || !Number.isFinite(gatheringDefinition.gatherRatePerSecond)
+        || gatheringDefinition.gatherRatePerSecond <= 0) {
+        task.state = "Blocked";
+        task.blockedReason = "No valid gathering rate is defined for this resource.";
+        continue;
+      }
+      const gathered = Math.min(
+        gatheringDefinition.gatherRatePerSecond * dt,
+        node.amount,
+        inventory.capacity - inventory.amount
+      );
       if (gathered > 0) {
         node.amount -= gathered;
         inventory.amount += gathered;
@@ -1784,8 +1792,16 @@ export function createLegacySimulationSnapshot(game, tick, {
     enemyResources: orderedResources(game.enemyResources),
     units: orderEntities(game.units),
     buildings: orderEntities(game.buildings),
-    resourceNodes: [...game.resourceNodes].sort((a, b) => a.id - b.id).map((node) => ({
-      id: node.id, type: node.type, x: node.x, y: node.y, amount: node.amount
+    resourceNodes: [...(game.resourceNodes ?? [])].sort((a, b) => a.id - b.id).map((node) => ({
+      id: node.id, type: node.type, x: node.x, y: node.y, amount: node.amount,
+      maxAmount: node.maxAmount ?? node.amount
+    })),
+    resourceRemnants: [...(game.resourceRemnants ?? [])].sort((a, b) => a.sourceId - b.sourceId).map((remnant) => ({
+      sourceId: remnant.sourceId,
+      type: remnant.type,
+      x: remnant.x,
+      y: remnant.y,
+      remnantType: remnant.remnantType
     })),
     nextEntityId: game.nextId,
     nextProductionItemId: game.nextProductionItemId ?? 1,

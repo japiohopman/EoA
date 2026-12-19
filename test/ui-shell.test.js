@@ -66,6 +66,16 @@ test("world hover identifies units, buildings and resource nodes", () => {
   assert.match(main, /hoverInfo\.classList\.toggle\("is-visible", Boolean\(label\)\)/);
 });
 
+test("the resource world shows finite reserves, depleted-source remnants and work-action tools", () => {
+  assert.match(main, /function drawResourceRemnant\(remnant\)/);
+  assert.match(main, /function drawResourceWorkAction\(unit, point\)/);
+  assert.match(main, /RESOURCE_GATHERING_DEFINITIONS\[task\?\.resourceType\]/);
+  assert.match(main, /node\.maxAmount \?\? node\.amount/);
+  assert.match(main, /game\.resourceRemnants/);
+  assert.match(main, /withered-bush/);
+  assert.match(main, /depleted-gold-vein/);
+});
+
 test("selected Villagers send a fixed-tick GatherResources order from a visible resource marker", () => {
   assert.match(main, /const selectedVillagers = state\.selectedIds\.filter/);
   assert.match(main, /dispatchPlayerCommand\("GatherResources", \{[\s\S]*?unitIds: selectedVillagers,[\s\S]*?nodeId: node\.id/);

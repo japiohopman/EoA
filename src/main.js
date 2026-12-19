@@ -3,6 +3,7 @@ import { createAutomaticAttackCommand, isAutomaticAttackTargetEligible } from ".
 import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
+import { RESOURCE_CARRY_CAPACITY, RESOURCE_GATHERING_DEFINITIONS } from "./content/resource-definitions.js";
 import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
 import { createFixedTickAccumulator } from "./client/fixed-tick-accumulator.js";
@@ -300,26 +301,191 @@ function drawResourceNode(node) {
     gold: "#d5ad4c",
     stone: "#a6aaa6"
   }[node.type];
-  if (!color) return;
+  if (!color || node.amount <= 1e-8) return;
 
+  const zoom = state.zoom;
   const hovered = state.hoveredTarget?.kind === "resource"
     && state.hoveredTarget.id === node.id;
-  const radius = Math.max(10, 9 * state.zoom);
-  const markerY = point.y + 3 * state.zoom;
-  const letters = { berries: "F", tree: "W", gold: "G", stone: "S" };
+  const reserve = Math.max(0, node.maxAmount ?? node.amount);
+  const remaining = reserve > 0 ? Math.max(0, Math.min(1, node.amount / reserve)) : 0;
+
   gameContext.save();
+  gameContext.translate(point.x, point.y);
+
+  // Procedural EoA source silhouettes are deliberate temporary art, not generic UI markers.
+  if (node.type === "tree") {
+    gameContext.fillStyle = "#60452b";
+    gameContext.fillRect(-3.2 * zoom, -13 * zoom, 6.4 * zoom, 19 * zoom);
+    gameContext.fillStyle = "#354b2c";
+    gameContext.beginPath();
+    gameContext.ellipse(0, -23 * zoom, 13 * zoom, 14 * zoom, 0, 0, Math.PI * 2);
+    gameContext.fill();
+    gameContext.fillStyle = "#536b37";
+    gameContext.beginPath();
+    gameContext.ellipse(-5 * zoom, -28 * zoom, 8 * zoom, 8 * zoom, -0.3, 0, Math.PI * 2);
+    gameContext.ellipse(5 * zoom, -22 * zoom, 8 * zoom, 9 * zoom, 0.2, 0, Math.PI * 2);
+    gameContext.fill();
+  } else if (node.type === "berries") {
+    gameContext.fillStyle = "#486137";
+    for (const [x, y, rx, ry] of [[-8, -4, 8, 6], [0, -7, 9, 7], [8, -3, 7, 6]]) {
+      gameContext.beginPath();
+      gameContext.ellipse(x * zoom, y * zoom, rx * zoom, ry * zoom, 0, 0, Math.PI * 2);
+      gameContext.fill();
+    }
+    gameContext.fillStyle = "#b94c43";
+    for (const [x, y] of [[-6, -7], [0, -11], [5, -5], [2, -2], [-10, -2]]) {
+      gameContext.beginPath();
+      gameContext.arc(x * zoom, y * zoom, 2.1 * zoom, 0, Math.PI * 2);
+      gameContext.fill();
+    }
+  } else {
+    gameContext.fillStyle = "#5b5e5a";
+    gameContext.beginPath();
+    gameContext.moveTo(-12 * zoom, 2 * zoom);
+    gameContext.lineTo(-8 * zoom, -9 * zoom);
+    gameContext.lineTo(1 * zoom, -13 * zoom);
+    gameContext.lineTo(12 * zoom, -5 * zoom);
+    gameContext.lineTo(10 * zoom, 4 * zoom);
+    gameContext.closePath();
+    gameContext.fill();
+    gameContext.fillStyle = node.type === "gold" ? "#d9b84e" : "#a8aca8";
+    gameContext.beginPath();
+    gameContext.moveTo(-5 * zoom, -7 * zoom);
+    gameContext.lineTo(1 * zoom, -11 * zoom);
+    gameContext.lineTo(5 * zoom, -4 * zoom);
+    gameContext.closePath();
+    gameContext.fill();
+    if (node.type === "gold") {
+      gameContext.fillStyle = "#f4d875";
+      gameContext.fillRect(-2 * zoom, -5 * zoom, 2 * zoom, 2 * zoom);
+      gameContext.fillRect(5 * zoom, -2 * zoom, 2 * zoom, 2 * zoom);
+    }
+  }
+
+  // Reserve gauge: a player can read at a glance how close this source is to depletion.
+  const gaugeWidth = 22 * zoom;
+  gameContext.fillStyle = "#211a13";
+  gameContext.fillRect(-gaugeWidth / 2, 8 * zoom, gaugeWidth, 3 * zoom);
+  gameContext.fillStyle = remaining <= 0.2 ? "#c86b45" : "#b7ba72";
+  gameContext.fillRect(-gaugeWidth / 2, 8 * zoom, gaugeWidth * remaining, 3 * zoom);
+
+  const markerY = 19 * zoom;
+  const radius = Math.max(8, 8 * zoom);
+  const letters = { berries: "F", tree: "W", gold: "G", stone: "S" };
   gameContext.fillStyle = hovered ? "#3c291dee" : "#241b13ee";
   gameContext.strokeStyle = hovered ? "#f5d79d" : color;
   gameContext.lineWidth = hovered ? 2.2 : 1.5;
   gameContext.beginPath();
-  gameContext.arc(point.x, markerY, radius, 0, Math.PI * 2);
+  gameContext.arc(0, markerY, radius, 0, Math.PI * 2);
   gameContext.fill();
   gameContext.stroke();
   gameContext.fillStyle = "#f3e5c7";
-  gameContext.font = `bold ${Math.max(11, 12 * state.zoom)}px Georgia, serif`;
+  gameContext.font = `bold ${Math.max(10, 11 * zoom)}px Georgia, serif`;
   gameContext.textAlign = "center";
   gameContext.textBaseline = "middle";
-  gameContext.fillText(letters[node.type] ?? "?", point.x, markerY + 0.5);
+  gameContext.fillText(letters[node.type] ?? "?", 0, markerY + 0.5);
+  gameContext.restore();
+}
+
+function drawResourceRemnant(remnant) {
+  const point = worldPoint(remnant.x, remnant.y);
+  const zoom = state.zoom;
+  gameContext.save();
+  gameContext.translate(point.x, point.y);
+
+  if (remnant.remnantType === "stump") {
+    gameContext.fillStyle = "#59402b";
+    gameContext.beginPath();
+    gameContext.ellipse(0, 1 * zoom, 7 * zoom, 4 * zoom, 0, 0, Math.PI * 2);
+    gameContext.fill();
+    gameContext.strokeStyle = "#ba9460";
+    gameContext.lineWidth = 1.2 * zoom;
+    gameContext.beginPath();
+    gameContext.ellipse(0, 0, 4.5 * zoom, 2.4 * zoom, 0, 0, Math.PI * 2);
+    gameContext.stroke();
+  } else if (remnant.remnantType === "withered-bush") {
+    gameContext.strokeStyle = "#69563e";
+    gameContext.lineWidth = 2 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(-8 * zoom, 2 * zoom);
+    gameContext.lineTo(-3 * zoom, -6 * zoom);
+    gameContext.lineTo(2 * zoom, 1 * zoom);
+    gameContext.lineTo(7 * zoom, -5 * zoom);
+    gameContext.stroke();
+  } else if (remnant.remnantType === "depleted-gold-vein") {
+    gameContext.fillStyle = "#655c42";
+    gameContext.beginPath();
+    gameContext.moveTo(-10 * zoom, 3 * zoom);
+    gameContext.lineTo(-7 * zoom, -5 * zoom);
+    gameContext.lineTo(2 * zoom, -8 * zoom);
+    gameContext.lineTo(10 * zoom, -2 * zoom);
+    gameContext.lineTo(8 * zoom, 4 * zoom);
+    gameContext.closePath();
+    gameContext.fill();
+    gameContext.strokeStyle = "#96845a";
+    gameContext.lineWidth = 1 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(-4 * zoom, -4 * zoom);
+    gameContext.lineTo(2 * zoom, -7 * zoom);
+    gameContext.stroke();
+  } else {
+    gameContext.fillStyle = "#555753";
+    gameContext.beginPath();
+    gameContext.moveTo(-10 * zoom, 3 * zoom);
+    gameContext.lineTo(-7 * zoom, -5 * zoom);
+    gameContext.lineTo(2 * zoom, -8 * zoom);
+    gameContext.lineTo(10 * zoom, -2 * zoom);
+    gameContext.lineTo(8 * zoom, 4 * zoom);
+    gameContext.closePath();
+    gameContext.fill();
+    gameContext.strokeStyle = "#898d88";
+    gameContext.lineWidth = 1 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(-4 * zoom, -4 * zoom);
+    gameContext.lineTo(2 * zoom, -7 * zoom);
+    gameContext.stroke();
+  }
+  gameContext.restore();
+}
+
+function drawResourceWorkAction(unit, point) {
+  const task = unit.resourceTask;
+  const definition = RESOURCE_GATHERING_DEFINITIONS[task?.resourceType];
+  if (!definition) return;
+
+  const zoom = state.zoom;
+  const swing = Math.sin(state.presentationTime * 0.012) * 0.42;
+  gameContext.save();
+  gameContext.translate(point.x + 10 * zoom, point.y - 20 * zoom);
+  gameContext.rotate(swing);
+  gameContext.lineCap = "round";
+
+  if (definition.workAction === "forage") {
+    gameContext.strokeStyle = "#d9b985";
+    gameContext.lineWidth = 2.1 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(0, 8 * zoom);
+    gameContext.lineTo(-3 * zoom, 1 * zoom);
+    gameContext.stroke();
+    gameContext.fillStyle = "#b94c43";
+    gameContext.beginPath();
+    gameContext.arc(-3 * zoom, 0, 2.4 * zoom, 0, Math.PI * 2);
+    gameContext.fill();
+  } else {
+    const isChopping = definition.workAction === "chop";
+    gameContext.strokeStyle = "#704c2d";
+    gameContext.lineWidth = 2.5 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(-5 * zoom, 8 * zoom);
+    gameContext.lineTo(4 * zoom, -7 * zoom);
+    gameContext.stroke();
+    gameContext.strokeStyle = isChopping ? "#b9b8a4" : "#858b8a";
+    gameContext.lineWidth = 3.2 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(1 * zoom, -5 * zoom);
+    gameContext.lineTo(8 * zoom, -9 * zoom);
+    gameContext.stroke();
+  }
   gameContext.restore();
 }
 
@@ -496,6 +662,10 @@ function drawUnit(unit) {
     }
   }
 
+  if (unit.activity === "Gathering" && unit.resourceTask) {
+    drawResourceWorkAction(unit, point);
+  }
+
   if (selected) {
     gameContext.strokeStyle = "#f2dc83";
     gameContext.lineWidth = 1.8;
@@ -516,6 +686,7 @@ function drawWorldObjects() {
   const objects = [
     ...naturePlacements.map(([name, x, y]) => ({ kind: "nature", name, x, y })),
     ...game.resourceNodes.map((node) => ({ kind: "resource", entity: node, x: node.x, y: node.y })),
+    ...(game.resourceRemnants ?? []).map((remnant) => ({ kind: "resource-remnant", entity: remnant, x: remnant.x, y: remnant.y })),
     ...game.buildings.map((building) => ({ kind: "building", entity: building, x: building.x, y: building.y })),
     ...game.units.map((unit) => ({ kind: "unit", entity: unit, x: unit.x, y: unit.y }))
   ].sort((a, b) => (a.x + a.y) - (b.x + b.y));
@@ -523,6 +694,7 @@ function drawWorldObjects() {
   for (const object of objects) {
     if (object.kind === "nature") drawNatureProp(object.name, object.x, object.y);
     if (object.kind === "resource") drawResourceNode(object.entity);
+    if (object.kind === "resource-remnant") drawResourceRemnant(object.entity);
     if (object.kind === "building") drawBuilding(object.entity);
     if (object.kind === "unit") drawUnit(object.entity);
   }
@@ -695,20 +867,25 @@ function entityRole(entity) {
       return `${label} · ${progress}%`;
     }
     const task = entity.resourceTask;
-    const inventory = entity.inventory ?? { resourceType: null, amount: 0, capacity: 10 };
+    const inventory = entity.inventory ?? {
+      resourceType: null,
+      amount: 0,
+      capacity: RESOURCE_CARRY_CAPACITY
+    };
     if (task) {
+      const gatheringLabel = RESOURCE_GATHERING_DEFINITIONS[task.resourceType]?.activityLabel ?? "Gathering";
       const labels = {
         MovingToResource: "Walking to resource",
-        Gathering: "Gathering",
+        Gathering: gatheringLabel,
         Returning: "Returning to drop-off",
         Blocked: `Blocked: ${task.blockedReason ?? "no route"}`
       };
-      const carried = inventory.amount > 0
-        ? ` · ${inventory.resourceType} ${inventory.amount.toFixed(1)}/${inventory.capacity}`
+      const carried = inventory.amount > 0 || task.state === "Gathering"
+        ? ` · ${inventory.amount.toFixed(1)}/${inventory.capacity}`
         : "";
       return `${labels[task.state] ?? "Working"}${carried}`;
     }
-    if (inventory.amount > 0) return `Carrying ${inventory.resourceType} ${inventory.amount.toFixed(1)}`;
+    if (inventory.amount > 0) return `Carrying ${inventory.resourceType} ${inventory.amount.toFixed(1)}/${inventory.capacity}`;
     return entity.activity && entity.activity !== "Idle" ? entity.activity : "Idle";
   }
   if (game.units.some((unit) => unit.id === entity.id)) {
@@ -1146,7 +1323,7 @@ function findResourceNodeAt(pointer) {
   for (const node of game.resourceNodes) {
     if (node.amount <= 0) continue;
     const marker = worldPoint(node.x, node.y);
-    const distance = Math.hypot(pointer.x - marker.x, pointer.y - (marker.y + 3 * state.zoom));
+    const distance = Math.hypot(pointer.x - marker.x, pointer.y - (marker.y + 19 * state.zoom));
     if (distance <= hitRadius && distance < closestDistance) {
       closest = node;
       closestDistance = distance;
