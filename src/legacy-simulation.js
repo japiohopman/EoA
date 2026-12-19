@@ -7,7 +7,7 @@ import {
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
-import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED } from "./game.js";
+import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED, UNIT_MOVEMENT_STALL_TICKS } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
@@ -238,7 +238,10 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     const memberIds = new Set(members.map((unit) => unit.id));
     const grid = createPrototypeNavigationGrid(game, mapSize, memberIds);
     const offsets = members.map((unit) => unit.formationMove.offset);
-    if (!order.blockedReason && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
+    const stalled = members.some((unit) =>
+      (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STALL_TICKS
+    );
+    if (!order.blockedReason && !stalled && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -276,6 +279,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     for (const unit of members) {
       unit.formationMove.route = waypoints.map((point) => ({ ...point }));
       unit.formationMove.routeIndex = 0;
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...unit.order,
         repathAttempts: attempts + 1,
@@ -306,7 +310,8 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
-    if (!order.blockedReason && !hasBlockedMoveWaypoint(unit, grid)) continue;
+    const stalled = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STALL_TICKS;
+    if (!order.blockedReason && !stalled && !hasBlockedMoveWaypoint(unit, grid)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -328,6 +333,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     const nextAttempts = attempts + 1;
     if (route.found) {
       setUnitNavigationPath(unit, route);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         repathAttempts: nextAttempts,
@@ -1407,7 +1413,8 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
     const pathBlocked = hasRouteInProgress && hasBlockedMoveWaypoint(unit, grid);
-    if (!pathBlocked && !retryBlockedTask) continue;
+    const stalled = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STALL_TICKS;
+    if (!pathBlocked && !retryBlockedTask && !stalled) continue;
 
     const lastRepathTick = Number.isSafeInteger(task.lastRepathTick)
       ? task.lastRepathTick
@@ -1436,6 +1443,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         task.state = "MovingToSite";
         task.blockedReason = null;
         task.repathAttempts = 0;
+        unit.movementBlockedTicks = 0;
         setTaskRoute(unit, route);
       } else {
         task.state = "Blocked";
@@ -1483,6 +1491,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
       resourceTask.dropOffId = dropoff.building.id;
       resourceTask.blockedReason = null;
       resourceTask.repathAttempts = 0;
+      unit.movementBlockedTicks = 0;
       setTaskRoute(unit, dropoff.approach);
       continue;
     }
@@ -1519,6 +1528,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
     resourceTask.dropOffId = null;
     resourceTask.blockedReason = null;
     resourceTask.repathAttempts = 0;
+    unit.movementBlockedTicks = 0;
     setTaskRoute(unit, route);
   }
 }
@@ -1831,6 +1841,7 @@ export function createLegacySimulationSnapshot(game, tick, {
       y: entity.y,
       hp: entity.hp,
       maxHp: entity.maxHp,
+      movementBlockedTicks: entity.movementBlockedTicks ?? 0,
       ...(Object.hasOwn(entity, "target") ? { target: entity.target ? { x: entity.target.x, y: entity.target.y } : null } : {}),
       ...(Object.hasOwn(entity, "resource") ? { resource: entity.resource } : {}),
       ...(Object.hasOwn(entity, "inventory") ? { inventory: entity.inventory ? { ...entity.inventory } : null } : {}),
