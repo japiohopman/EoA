@@ -378,3 +378,53 @@ test("a military formation replans one shared route around a unit that enters it
   assert.ok(Math.hypot(game.units[0].x - game.units[1].x, game.units[0].y - game.units[1].y) > 0.5);
   assert.ok(game.units[0].order === null && game.units[1].order === null);
 });
+
+
+test("a formation stops together when another unit occupies its final formation slot", () => {
+  const game = practiceGame([
+    { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
+    { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const destination = { x: 12, y: 5 };
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination
+  }).accepted, true);
+
+  simulation.step();
+  const formation = game.units[0].formationMove;
+  for (let tick = 0; tick < 100 && formation.phase !== "travel"; tick += 1) {
+    simulation.step();
+  }
+  assert.equal(formation.phase, "travel");
+
+  const firstSlot = {
+    x: destination.x + formation.offset.x,
+    y: destination.y + formation.offset.y
+  };
+  game.units.push({
+    id: 90,
+    type: "villager",
+    x: firstSlot.x,
+    y: firstSlot.y,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null
+  });
+  const stoppedPositions = game.units.slice(0, 2).map((unit) => ({ x: unit.x, y: unit.y }));
+  simulation.step();
+
+  for (const unit of game.units.slice(0, 2)) {
+    assert.equal(unit.formationMove, null);
+    assert.equal(unit.target, null);
+    assert.match(unit.order.blockedReason, /No clear route remains/);
+    assert.equal(unit.activity, "Idle");
+  }
+  for (let tick = 0; tick < 20; tick += 1) simulation.step();
+  assert.deepEqual(
+    game.units.slice(0, 2).map((unit) => ({ x: unit.x, y: unit.y })),
+    stoppedPositions
+  );
+});
