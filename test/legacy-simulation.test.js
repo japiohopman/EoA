@@ -175,6 +175,25 @@ test("a Bow/Sword unit immediately counterattacks when targeted and cancels its 
  assert.equal(playerSword.activity,"Moving");
 });
 
+test("an attacked Bow unit also cancels a stale Move order and retaliates",()=>{
+ const game=makeGame();
+ const enemySword=game.units.find(unit=>unit.id===3);
+ const playerBow=game.units.find(unit=>unit.id===4);
+ playerBow.prototypeVisualFamily="Bow";
+ playerBow.target={x:12,y:4};
+ playerBow.order={type:"Move",destination:{x:12,y:4}};
+ playerBow.activity="Moving";
+
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:2,command:{type:"AttackUnits",unitIds:[enemySword.id],targetId:playerBow.id}
+ });
+
+ assert.equal(result.accepted,true);
+ assert.equal(playerBow.attackTargetId,enemySword.id);
+ assert.equal(playerBow.target,null);
+ assert.deepEqual(playerBow.order,{type:"Attack",targetId:enemySword.id});
+});
+
 test("an attacked Villager does not counterattack the enemy combat unit",()=>{
  const game=makeGame();
  const enemySword=game.units.find(unit=>unit.id===3);
