@@ -14,9 +14,9 @@ export class SimGame {
       resources: { food: 300, wood: 200, gold: 100, stone: 100 },
       enemyResources: { food: 300, wood: 200, gold: 100, stone: 100 },
       units: [
-        { id: 1, type: "villager", x: 8, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-        { id: 2, type: "villager", x: 9, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-        { id: 3, type: "spearman", x: 7, y: 9, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+        { id: 1, type: "villager", x: 7, y: 10, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+        { id: 2, type: "villager", x: 10, y: 7, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+        { id: 3, type: "spearman", x: 13, y: 10, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
         { id: 4, type: "spearman", x: 5, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 },
         { id: 5, type: "spearman", x: 6, y: 5, hp: 55, maxHp: 55, team: "enemy", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
         { id: 6, type: "spearman", x: 11, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
