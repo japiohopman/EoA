@@ -494,7 +494,7 @@ function clearCombatAttack(unit) {
   unit.attackAcquiredAt = null;
   unit.target = null;
   unit.order = null;
-  if (unit.lifeState === "Alive" && unit.activity !== "Idle") setUnitActivity(unit, "Idle");
+  if (unit.lifeState !== "Dying" && unit.lifeState !== "Dead" && unit.activity !== "Idle") setUnitActivity(unit, "Idle");
 }
 
 function findAutomaticCombatTarget(game, unit, profile) {
