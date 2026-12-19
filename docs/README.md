@@ -16,6 +16,7 @@ Start with the current project intent and implementation facts:
 - [State management and FSMs](architecture/state-management.md) — what exists today, finite state machines and whether Zustand is useful.
 - [ADR 0002 — simulation and presentation boundaries](decisions/0002-simulation-boundaries.md).
 - [Provisional resource-gathering profile](decisions/0003-provisional-resource-gathering-profile.md) — current first-match reserves, work rates, finite source layout and explicit outstanding economy/art decisions.
+- [Combat acquisition radii, stances and production queue](decisions/0004-combat-acquisition-and-production-queue.md) — provisional Bow/Sword recognition and weapon ranges, Offence/Defence behavior and repeated production-queue rules.
 
 ## Product and decisions
 
