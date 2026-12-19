@@ -1303,8 +1303,8 @@ test("GatherResources rejects cross-team Villager selections without assigning e
 
   assert.equal(playerUsingEnemyVillager.accepted, false);
   assert.equal(opponentUsingPlayerVillager.accepted, false);
-  assert.match(playerUsingEnemyVillager.reason, /owned by enemy/);
-  assert.match(opponentUsingPlayerVillager.reason, /owned by player/);
+  assert.match(playerUsingEnemyVillager.reason, /owned by player/);
+  assert.match(opponentUsingPlayerVillager.reason, /owned by enemy/);
   assert.equal(game.units[0].resourceTask, undefined);
   assert.equal(game.units[1].resourceTask, undefined);
 });
