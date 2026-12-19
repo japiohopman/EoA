@@ -119,22 +119,7 @@ const state = {
 
 let feedbackTimer = null;
 
-const naturePlacements = [
-  ["bush_large_r0", 3.2, 5.4], ["bush_large_r2", 5.1, 4.2],
-  ["bush_r1", 2.8, 13.2], ["bush_r3", 5.6, 14.1],
-  ["rock_small_r2", 15.8, 4.1], ["boulders_r1", 18.5, 5.3],
-  ["grass_tuft_r0", 7.1, 5.1], ["flowers_r2", 10.2, 4.5],
-  ["rock_large_r3", 22.4, 7.8], ["bush_r0", 23.2, 11.6],
-  ["log_r1", 16.2, 16.4], ["stump_r2", 8.2, 20.2],
-  ["pebbles_r0", 12.2, 18.5], ["grass_tuft_r3", 4.1, 21.3],
-  ["flowers_r1", 14.2, 23.2], ["bush_large_r1", 24.2, 23.4],
-  ["bush_large_r0", 30.2, 12.4], ["bush_large_r2", 35.1, 14.2],
-  ["boulders_r1", 29.5, 33.8], ["rock_large_r3", 38.4, 20.8],
-  ["rock_small_r2", 47.8, 11.3], ["bush_r1", 43.8, 29.2],
-  ["bush_r3", 51.6, 42.1], ["grass_tuft_r0", 26.1, 38.2],
-  ["flowers_r2", 40.2, 44.5], ["log_r1", 54.2, 23.4],
-  ["stump_r2", 35.2, 51.2], ["pebbles_r0", 14.2, 45.5]
-];
+const naturePlacements = FIRST_MATCH_SCENARIO.decorations.map(({ name, x, y }) => [name, x, y]);
 
 function imageAt(url) {
   if (state.imageCache.has(url)) return state.imageCache.get(url);
