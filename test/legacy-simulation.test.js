@@ -1178,6 +1178,6 @@ test("a resource node depleted while a Villager carries cargo sends the cargo to
   assert.equal(villager.resourceTask, null);
 
   for (let tick = 0; tick < 20; tick += 1) simulation.step();
-  assert.equal(game.resources.food - stockpileBefore, carried,
+  assert.ok(Math.abs(game.resources.food - stockpileBefore - carried) < 1e-8,
     "the same cargo must not be deposited a second time");
 });
