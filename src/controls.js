@@ -41,9 +41,14 @@ export function getEdgeScrollCameraDelta(
   const vertical = edgeStrength(pointer.y, viewport.height);
   if (horizontal === 0 && vertical === 0) return zero;
 
+  // Normalize corner movement so diagonal scrolling is not faster than a single edge.
+  const edgeMagnitude = Math.hypot(horizontal, vertical);
+  const edgeIntensity = Math.min(1, edgeMagnitude);
+  const edgeScale = edgeIntensity / edgeMagnitude;
+
   // A left-edge cursor moves the map right on screen, and vice versa.
-  const screenShiftX = -horizontal * maxScreenSpeed * elapsedSeconds;
-  const screenShiftY = -vertical * maxScreenSpeed * elapsedSeconds;
+  const screenShiftX = -horizontal * edgeScale * maxScreenSpeed * elapsedSeconds;
+  const screenShiftY = -vertical * edgeScale * maxScreenSpeed * elapsedSeconds;
   const isoX = screenShiftX / (32 * zoom);
   const isoY = screenShiftY / (16 * zoom);
 
