@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 
 const [html, css, main] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
@@ -145,4 +145,39 @@ test("Barracks expose contextual Bow and Sword production actions", () => {
   assert.match(main, /label: "Train Bow Unit"/);
   assert.match(main, /unitType: "archer"/);
   assert.match(main, /Training \$\{unitName\}/);
+});
+
+
+test("group selection uses three fixed rows with per-unit HP overlays inside each portrait", () => {
+  assert.match(css, /\.selection-units\s*\{[^}]*grid-auto-flow:\s*column;[^}]*grid-template-rows:\s*repeat\(3,\s*40px\)/s);
+  assert.match(css, /\.unit-portrait\s*\{[^}]*position:\s*relative;[^}]*overflow:\s*hidden;/s);
+  assert.match(css, /\.unit-health-track\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*3px;/s);
+  assert.match(main, /function appendUnitHealthMeter\(portrait, unit\)/);
+  assert.match(main, /portrait\.dataset\.unitId = String\(unit\.id\)/);
+  assert.match(main, /appendUnitHealthMeter\(portrait, unit\)/);
+  assert.match(main, /for \(const portrait of document\.querySelectorAll\("#selection-panel \.unit-portrait\[data-unit-id\]"\)\)/);
+  assert.match(main, /updateUnitHealthMeter\(document\.querySelector\("#selection-panel \.entity-portrait"\), entity\)/);
+});
+
+test("construction renderer reveals a foundation, rising walls, doorway and roof from build progress", () => {
+  assert.match(main, /getBuildingConstructionVisual\(progress\)/);
+  assert.match(main, /const wallHeight = height \* stage\.wallProgress/);
+  assert.match(main, /const roofHeight = 18 \* stage\.roofProgress/);
+  assert.match(main, /Temporary scaffolding remains visible/);
+  assert.match(main, /building\.construction\.progressSeconds \/ building\.construction\.workRequiredSeconds/);
+});
+
+test("game pointer uses original contextual select, build, attack and gather cursors", async () => {
+  assert.match(css, /cursor:\s*url\("\.\.\/public\/assets\/UI\/cursors\/select\.svg"\)/);
+  assert.match(css, /data-cursor-mode="build"[\s\S]*?cursors\/build\.svg/);
+  assert.match(css, /data-cursor-mode="attack"[\s\S]*?cursors\/attack\.svg/);
+  assert.match(css, /data-cursor-mode="gather"[\s\S]*?cursors\/gather\.svg/);
+  assert.match(main, /function setGameCursorMode\(mode = "select"\)/);
+  assert.match(main, /setGameCursorMode\("build"\)/);
+  assert.match(main, /setGameCursorMode\("attack"\)/);
+  assert.match(main, /showResource && selectedVillager \? "gather"/);
+  assert.doesNotMatch(main, /gameCanvas\.style\.cursor\s*=/);
+  for (const cursor of ["select.svg", "build.svg", "attack.svg", "gather.svg"]) {
+    await access(new URL(`../public/assets/UI/cursors/${cursor}`, import.meta.url));
+  }
 });
