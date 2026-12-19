@@ -1096,18 +1096,6 @@ function assignGatherCommand(game, selection, node, mapSize) {
     }
 
     if (inventory.amount > 0) {
-      const currentDropoff = game.buildings.find((building) =>
-        building.id === resourceTask.dropOffId && building.team === unit.team
-        && building.hp > 0 && !building.construction
-        && dropOffAccepts(building, inventory.resourceType)
-      );
-      if (currentDropoff
-        && distanceToBuildingFootprint(unit, currentDropoff) <= RESOURCE_DROPOFF_RADIUS) {
-        clearUnitMovePath(unit);
-        resourceTask.state = "Returning";
-        resourceTask.blockedReason = null;
-        continue;
-      }
       if (!inventory.resourceType) {
         return { accepted: false, reason: `Villager ${unit.id} has carried resources without a resource type.` };
       }
@@ -1368,6 +1356,18 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
     unit.inventory = inventory;
 
     if (inventory.amount > 0) {
+      const currentDropoff = game.buildings.find((building) =>
+        building.id === resourceTask.dropOffId && building.team === unit.team
+        && building.hp > 0 && !building.construction
+        && dropOffAccepts(building, inventory.resourceType)
+      );
+      if (currentDropoff
+        && distanceToBuildingFootprint(unit, currentDropoff) <= RESOURCE_DROPOFF_RADIUS) {
+        clearUnitMovePath(unit);
+        resourceTask.state = "Returning";
+        resourceTask.blockedReason = null;
+        continue;
+      }
       if (!inventory.resourceType) {
         resourceTask.state = "Blocked";
         resourceTask.blockedReason = "Carried resources have no resource type.";
