@@ -7,6 +7,7 @@ import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
   createLegacySimulationSnapshot,
+  processPrototypeAttacks,
   syncLegacyUnitStates
 } from "../src/legacy-simulation.js";
 
@@ -644,65 +645,101 @@ test("a player combat unit can destroy the enemy Town Center and win the prototy
 });
 
 
-test("opponent attack intents are queued for the next tick and applied by shared command validation", () => {
-  const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
-  const enemySword = game.units.find((unit) => unit.team === "enemy" && unit.prototypeVisualFamily === "Sword");
-  const playerVillager = game.units.find((unit) => unit.team === "player" && unit.type === "villager");
-  enemySword.x = 7;
-  enemySword.y = 8;
-  playerVillager.x = 8;
+test("Offence units acquire an enemy inside their own recognition radius and Defence units hold fire", () => {
+  const game = makeGame();
+  const enemyBow = game.units.find((unit) => unit.id === 3);
+  const playerVillager = game.units.find((unit) => unit.id === 1);
+  game.units = [enemyBow, playerVillager];
+  enemyBow.x = 7;
+  enemyBow.y = 8;
+  enemyBow.combatStance = "offence";
+  playerVillager.x = 14;
   playerVillager.y = 8;
-  playerVillager.hp = 10;
-  playerVillager.maxHp = 10;
-  game.units = [enemySword, playerVillager];
-  game.buildings = [
-    { id: 10, type: "town-center", x: 8, y: 9, hp: 12, maxHp: 12, team: "player" },
-    { id: 11, type: "town-center", x: 50, y: 50, hp: 400, maxHp: 400, team: "enemy" }
-  ];
-  game.resourceNodes = [];
+  game.buildings = [];
 
-  const simulation = createLegacySimulation(game, {
-    tickRate: 20,
-    mapSize: 64,
-    opponentAiEnabled: true,
-    aiDecisionIntervalTicks: 1
+  processPrototypeAttacks(game, 1);
+  assert.equal(enemyBow.attackTargetId, null, "7 tiles is inside Bow awareness only when the target is close enough to its radius");
+  assert.equal(enemyBow.attackTargetBuildingId, null);
+
+  playerVillager.x = 13;
+  processPrototypeAttacks(game, 2);
+  assert.equal(enemyBow.attackTargetId, playerVillager.id);
+  assert.equal(enemyBow.attackIsAutomatic, true);
+  assert.deepEqual(enemyBow.attackAcquiredAt, { x: 7, y: 8 });
+});
+
+test("Defence stance does not proactively acquire targets but still returns fire when attacked", () => {
+  const game = makeGame();
+  const enemyBow = game.units.find((unit) => unit.id === 3);
+  const playerSword = game.units.find((unit) => unit.id === 4);
+  game.units = [enemyBow, playerSword];
+  enemyBow.x = 9;
+  enemyBow.y = 9;
+  playerSword.x = 12;
+  playerSword.y = 9;
+  enemyBow.combatStance = "defence";
+  playerSword.combatStance = "defence";
+  game.buildings = [];
+
+  processPrototypeAttacks(game, 1);
+  assert.equal(enemyBow.attackTargetId, null);
+  assert.equal(playerSword.attackTargetId, null);
+
+  const incoming = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "AttackUnits", unitIds: [playerSword.id], targetId: enemyBow.id }
   });
+  assert.equal(incoming.accepted, true);
+  assert.equal(enemyBow.attackTargetId, playerSword.id, "the attacked Bow unit automatically returns fire");
+});
 
-  const decisionStep = simulation.step();
-  assert.equal(decisionStep.commandResults.length, 0);
-  assert.equal(enemySword.attackTargetId, undefined);
-  const queued = simulation.getSnapshot().commandQueue.pending;
-  assert.equal(queued.length, 1);
-  assert.deepEqual({
-    tick: queued[0].tick,
-    playerId: queued[0].playerId,
-    sequence: queued[0].sequence,
-    type: queued[0].command.type,
-    targetId: queued[0].command.targetId
-  }, {
-    tick: 2,
-    playerId: 2,
-    sequence: 1,
-    type: "AttackUnits",
-    targetId: playerVillager.id
+test("Offence pursuit stops when a target escapes the original recognition circle", () => {
+  const game = makeGame();
+  const enemyBow = game.units.find((unit) => unit.id === 3);
+  const playerVillager = game.units.find((unit) => unit.id === 1);
+  game.units = [enemyBow, playerVillager];
+  enemyBow.x = 7;
+  enemyBow.y = 8;
+  enemyBow.combatStance = "offence";
+  playerVillager.x = 10;
+  playerVillager.y = 8;
+  game.buildings = [];
+
+  processPrototypeAttacks(game, 1);
+  assert.equal(enemyBow.attackTargetId, playerVillager.id);
+  playerVillager.x = 20;
+  processPrototypeAttacks(game, 2);
+  assert.equal(enemyBow.attackTargetId, null);
+  assert.equal(enemyBow.attackIsAutomatic, false);
+});
+
+test("SetCombatStance only accepts Bow/Sword units and cancels automatic pursuit on Defence", () => {
+  const game = makeGame();
+  const sword = game.units.find((unit) => unit.id === 4);
+  const offence = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "SetCombatStance", unitIds: [sword.id], stance: "offence" }
   });
+  assert.equal(offence.accepted, true);
+  assert.equal(sword.combatStance, "offence");
 
-  const applyStep = simulation.step();
-  const aiResult = applyStep.commandResults.find((result) => result.playerId === 2);
-  assert.equal(aiResult.accepted, true);
-  assert.equal(aiResult.type, "AttackUnits");
-  assert.equal(enemySword.attackTargetId, playerVillager.id);
+  sword.attackTargetId = 3;
+  sword.attackIsAutomatic = true;
+  sword.attackAcquiredAt = { x: sword.x, y: sword.y };
+  const defence = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "SetCombatStance", unitIds: [sword.id], stance: "defence" }
+  });
+  assert.equal(defence.accepted, true);
+  assert.equal(sword.combatStance, "defence");
+  assert.equal(sword.attackTargetId, null);
+  assert.equal(sword.attackIsAutomatic, false);
 
-  let sawEnemyAttack = enemySword.activity === "Attacking";
-  for (let tick = 2; tick < 200 && game.status === "playing"; tick += 1) {
-    simulation.step();
-    sawEnemyAttack ||= enemySword.activity === "Attacking";
-  }
-
-  assert.equal(sawEnemyAttack, true);
-  assert.equal(playerVillager.lifeState, "Dying");
-  assert.equal(game.buildings.some((building) => building.id === 10), false);
-  assert.equal(game.status, "defeat");
+  const villagersCannotSetStance = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "SetCombatStance", unitIds: [1], stance: "offence" }
+  });
+  assert.equal(villagersCannotSetStance.accepted, false);
 });
 
 test("opponent attack commands use enemy ownership and reject friendly targets and non-combat commands", () => {
