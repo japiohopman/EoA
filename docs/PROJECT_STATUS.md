@@ -1,7 +1,7 @@
 # EoA — current project status
 
 **Last reconciled:** 2026-12-19  
-**Implementation baseline inspected:** `5cfa6c2073178e561e848f8a4a6ee8c4cf86c096` (PR #64 merged)  
+**Implementation baseline inspected:** `3465ada2c9c7f08e97a5489799e7c3d1c82b1d96` (PR #68 merged)  
 **Product target:** a personal, non-commercial, local-first Age of Empires II-style game-jam game. See [Project Brief](PROJECT_BRIEF.md).
 
 ## Current delivery status
@@ -14,11 +14,11 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 
 - Canvas 2D isometric world, 64×64 match map, terrain manifest, camera, minimap and compact contextual HUD.
 - Dedicated mirrored `FIRST_MATCH_SCENARIO`: one Town Center per side, two Villagers and provisional Bow/Sword units per side, equal starting stockpiles and mirrored resource nodes.
-- Click/drag selection, group movement, keyboard zoom and deterministic A* path planning. The group HUD uses a fixed three-row grid and HP overlays inside unit portraits. Original `.cur` assets provide select/hand/build/gather/attack/unavailable cursors; Bow/Sword-only selections automatically show the attack cursor over enemy units/buildings (PRs #62–#63).
+- Click/drag selection, group movement, keyboard zoom and deterministic A* path planning. The group HUD uses a fixed three-row grid and HP overlays inside unit portraits. Original `.cur` assets provide select/hand/build/gather/attack/unavailable cursors (PRs #62–#63). Combat-only Bow/Sword selections right-click enemy units/buildings to attack and ground to move (PR #66); cursor hover and attack commands share the same eligibility rules for live enemy targets (PR #67).
 - Four-resource Villager loop: berries/Food, finite trees/Wood, Gold and Stone; carry, return and deposit; completed Mining Camp prerequisite for Gold/Stone.
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work; the renderer progressively reveals foundation, walls, doorway and roof from that same progress (PR #60).
 - Full building placement footprints and validation: Town Center 4×4, House 2×2, Mining Camp 2×2 and Barracks 3×3. Every footprint cell is checked for bounds, grass/dirt terrain, units, resources and other buildings; a matching green/red preview is rendered. Navigation and builder/resource drop-off routes use the footprint perimeter (PR #64).
-- Timed Town Center Villager and Barracks Bow/Sword production queues, progress, population reservation, cancellation, team-specific costs and blocked-spawn handling.
+- Timed Town Center Villager and Barracks Bow/Sword production queues, progress, population reservation, cancellation, team-specific costs and blocked-spawn handling. Rejected production orders explain invalid/unfinished buildings, incompatible unit/building combinations, queue capacity, population caps and exact resource shortages without deducting resources (PR #68).
 - Prototype Bow/Sword target-based attacks, unit/building damage, Town Center victory/defeat and result/replay UI.
 - Fixed-tick opponent prototype: combat, gathering, construction and production now use shared commands (PRs #52, #54, #56 and #58). Enemy Villagers gather Food/Wood, build a House near population capacity, build their own Mining Camp and then a Barracks, and unlock Gold/Stone only after camp completion. The AI queues and spawns Bow/Sword reinforcements using the same costs, queue timing, population and spawn rules as the player. Its strategy and difficulty still need playtesting.
 - Web Audio event controller and acknowledgement events for selected Villager and accepted Move/Gather commands.
@@ -34,7 +34,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Dedicated original building sprite sheets: current buildings are drawn with simple Canvas geometry, not SVG or sprite-sheet artwork.
 - Manual playtest of full-footprint building placement, the green/red preview and workers approaching/building/delivering from structure edges.
 - Moving-unit collision/avoidance and occupancy for static decorative nature props still need separate validation.
-- Population/death/ownership edge cases and clear UI feedback for blocked actions.
+- Population/death/ownership edge cases and clear feedback for blocked non-production actions remain open; production rejection reasons are now explicit (PR #68).
 - Combat and economy pacing/balance based on actual playtesting.
 - Manual speaker/browser verification; per-asset provenance and applicable generation/service terms before distributing a public build.
 - Save/load, Fog of War and other post-game-jam systems are deliberately parked.
@@ -97,10 +97,13 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #62](https://github.com/japiohopman/EoA/pull/62) — original public-domain `.cur` cursor set replaces temporary SVG pointers; embedded hotspots used; merged as `ae1d4e54298ce860f5b8b3cb8edc5baa65aedb57`.
 - [PR #63](https://github.com/japiohopman/EoA/pull/63) — serve `.cur` with the correct image MIME type and show Sword cursor automatically over enemy targets when a Bow/Sword-only selection is active; merged as `cca27a042f0322688ab9baa96cedb25bdee80f40`.
 - [PR #64](https://github.com/japiohopman/EoA/pull/64) — full structure footprints, terrain/occupancy validation, matching multi-tile preview and footprint-aware navigation/construction/drop-off; merged as `5cfa6c2073178e561e848f8a4a6ee8c4cf86c096`.
+- [PR #66](https://github.com/japiohopman/EoA/pull/66) — right-click enemy targets attacks with a combat-only selection, while ground right-click remains movement; merged as `2ac0e63e7be5b09679aacc56592245f1ceb33fb2`.
+- [PR #67](https://github.com/japiohopman/EoA/pull/67) — shared target eligibility keeps automatic attack cursor feedback aligned with actual attack commands; merged as `e97e9dde1d6b359d1505fd7be988d38aebadb9c1`.
+- [PR #68](https://github.com/japiohopman/EoA/pull/68) — specific side-aware production rejection reasons and regression tests; merged as `3465ada2c9c7f08e97a5489799e7c3d1c82b1d96`.
 
 ## Verification and trust
 
-- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures.
+- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**.
 - Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`) and PR #64 (`5cfa6c2`). The PR #64 post-merge run [#50497540207](https://github.com/japiohopman/EoA/actions/runs/50497540207) passed **176/176 tests**.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
