@@ -1081,9 +1081,11 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
   }
   if (command.type === "QueueUnit") {
     if (!Number.isSafeInteger(command.buildingId) || command.buildingId <= 0) return { accepted: false, reason: "Production building ID must be a positive integer." };
+    const rejectionReason = game.getProductionQueueRejectionReason(command.buildingId, command.unitType, team);
+    if (rejectionReason) return { accepted: false, reason: rejectionReason };
     const item = game.queueProduction(command.buildingId, command.unitType, team);
     return item ? { accepted: true, productionItemId: item.id }
-      : { accepted: false, reason: "Production is unavailable: check the building, queue capacity, population and resources." };
+      : { accepted: false, reason: "Production could not be queued. Check the selected building and try again." };
   }
   if (command.type === "CancelProduction") {
     return game.cancelProduction(command.buildingId, command.itemId, team)

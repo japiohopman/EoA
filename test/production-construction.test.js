@@ -210,7 +210,11 @@ test("Barracks queues Sword and Bow units with their declared visual families", 
   });
 
   assert.equal(game.queueProduction(10, "swordsman"), null, "Town Center cannot train combat units");
+  assert.match(game.getProductionQueueRejectionReason(10, "swordsman"), /cannot train Sword Unit/);
   assert.equal(game.queueProduction(12, "villager"), null, "Barracks cannot train Villagers");
+  assert.match(game.getProductionQueueRejectionReason(12, "villager"), /cannot train Villager/);
+  assert.match(game.getProductionQueueRejectionReason(999, "villager"), /no longer exists/);
+  assert.match(game.getProductionQueueRejectionReason(11, "villager", "player"), /not owned by your side/);
 
   const sword = game.queueProduction(12, "swordsman");
   const bow = game.queueProduction(12, "archer");
@@ -282,4 +286,66 @@ test("production queue commands are team-aware for the opponent and refund its o
     }
   });
   assert.equal(playerCannotCancelEnemyQueue.accepted, false);
+});
+
+
+test("production rejection reasons identify missing resources, population caps, full queues and invalid buildings", () => {
+  const resourceGame = makeGame();
+  resourceGame.buildings.push({
+    id: 12, type: "barracks", x: 16, y: 12,
+    hp: 280, maxHp: 280, team: "player", construction: null
+  });
+  resourceGame.resources.gold = 10;
+  const beforeFood = resourceGame.resources.food;
+  const beforeGold = resourceGame.resources.gold;
+  const insufficient = applyLegacyPlayerCommand(resourceGame, {
+    playerId: 1,
+    command: { type: "QueueUnit", buildingId: 12, unitType: "swordsman" }
+  });
+  assert.equal(insufficient.accepted, false);
+  assert.match(insufficient.reason, /Not enough resources/);
+  assert.match(insufficient.reason, /Gold: 10\/20/);
+  assert.equal(resourceGame.resources.food, beforeFood);
+  assert.equal(resourceGame.resources.gold, beforeGold);
+
+  const populationGame = makeGame();
+  for (let index = 0; index < 4; index += 1) {
+    assert.ok(populationGame.queueProduction(10, "villager"));
+  }
+  const populationRejected = applyLegacyPlayerCommand(populationGame, {
+    playerId: 1,
+    command: { type: "QueueUnit", buildingId: 10, unitType: "villager" }
+  });
+  assert.equal(populationRejected.accepted, false);
+  assert.match(populationRejected.reason, /Population cap reached \(5\/5\)/);
+  assert.equal(populationGame.buildings[0].productionQueue.length, 4);
+
+  const queueGame = makeGame();
+  queueGame.buildings.push({
+    id: 14, type: "house", x: 18, y: 18,
+    hp: 180, maxHp: 180, team: "player", construction: null
+  });
+  for (let index = 0; index < 5; index += 1) {
+    assert.ok(queueGame.queueProduction(10, "villager"));
+  }
+  const queueRejected = applyLegacyPlayerCommand(queueGame, {
+    playerId: 1,
+    command: { type: "QueueUnit", buildingId: 10, unitType: "villager" }
+  });
+  assert.equal(queueRejected.accepted, false);
+  assert.match(queueRejected.reason, /Production queue is full \(5\/5\)/);
+  assert.equal(queueGame.buildings[0].productionQueue.length, 5);
+
+  const unfinishedGame = makeGame();
+  unfinishedGame.buildings.push({
+    id: 15, type: "barracks", x: 18, y: 18,
+    hp: 280, maxHp: 280, team: "player",
+    construction: { progressSeconds: 1, workRequiredSeconds: 80 }
+  });
+  const unfinishedRejected = applyLegacyPlayerCommand(unfinishedGame, {
+    playerId: 1,
+    command: { type: "QueueUnit", buildingId: 15, unitType: "swordsman" }
+  });
+  assert.equal(unfinishedRejected.accepted, false);
+  assert.match(unfinishedRejected.reason, /fully constructed/);
 });
