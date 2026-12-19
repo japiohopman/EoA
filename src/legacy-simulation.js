@@ -13,6 +13,7 @@ import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from ".
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
 import { BUILDER_WORK_RATE_PER_SECOND, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { RESOURCE_CARRY_CAPACITY, RESOURCE_GATHERING_DEFINITIONS, RESOURCE_SOURCE_NODE_DEFINITIONS } from "./content/resource-definitions.js";
+import { COMBAT_STANCES, getDefaultCombatStance, getUnitCombatDefinition } from "./content/combat-definitions.js";
 
 function setUnitActivity(unit, activity) {
   const result = transitionUnitActivity(unit, activity);
@@ -43,6 +44,8 @@ function clearUnitBehavior(unit) {
   unit.attackImpactTick = null;
   unit.attackNextTick = 0;
   unit.attackImpactApplied = false;
+  unit.attackIsAutomatic = false;
+  unit.attackAcquiredAt = null;
 }
 
 function beginUnitDeath(unit, tick) {
@@ -373,17 +376,10 @@ function validateOwnedUnits(game, playerId, unitIds) {
 }
 
 function getPrototypeAttackProfile(unit) {
-  const family = getPrototypeVisualFamily(unit);
-  if (family === "Sword") {
-    return Object.freeze({ family, range: 1.25, damage: 12, cooldownTicks: 40, impactDelayTicks: 18 });
-  }
-  if (family === "Bow") {
-    return Object.freeze({ family, range: 4.5, damage: 8, cooldownTicks: 40, impactDelayTicks: 20 });
-  }
-  return null;
+  return getUnitCombatDefinition(unit);
 }
 
-function applyAttackOrder(game, envelope, target, targetType) {
+function applyAttackOrder(game, envelope, target, targetType, { automatic = false, acquiredAt = null } = {}) {
   const { unitIds } = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, unitIds);
   if (!selection.accepted) return selection;
@@ -412,6 +408,8 @@ function applyAttackOrder(game, envelope, target, targetType) {
     unit.attackImpactTick = null;
     unit.attackNextTick = 0;
     unit.attackImpactApplied = false;
+    unit.attackIsAutomatic = automatic;
+    unit.attackAcquiredAt = automatic && acquiredAt ? { ...acquiredAt } : null;
     const profile = profiles[index];
     const angle = averageAngle + (2 * Math.PI * index) / selection.units.length;
     const approachRadius = profile.range * 0.72;
@@ -471,6 +469,69 @@ function applyAttackCommand(game, envelope) {
   );
   if (!target) return { accepted: false, reason: `Attack target must be a living ${targetTeam} unit.` };
   return applyAttackOrder(game, envelope, target, "unit");
+}
+
+function clearCombatAttack(unit) {
+  unit.attackTargetId = null;
+  unit.attackTargetBuildingId = null;
+  unit.attackApproach = null;
+  unit.attackStartedTick = null;
+  unit.attackImpactTick = null;
+  unit.attackNextTick = 0;
+  unit.attackImpactApplied = false;
+  unit.attackIsAutomatic = false;
+  unit.attackAcquiredAt = null;
+  unit.target = null;
+  unit.order = null;
+  if (unit.lifeState === "Alive" && unit.activity !== "Idle") setUnitActivity(unit, "Idle");
+}
+
+function findAutomaticCombatTarget(game, unit, profile) {
+  const targetTeam = getOpposingTeam(unit.team);
+  const nearest = (entities) => entities
+    .filter((entity) => entity.team === targetTeam && entity.hp > 0
+      && (entity.lifeState === undefined || isUnitAlive(entity))
+      && !entity.construction)
+    .map((entity) => ({ entity, distance: Math.hypot(entity.x - unit.x, entity.y - unit.y) }))
+    .filter((candidate) => candidate.distance <= profile.recognitionRadius)
+    .sort((a, b) => a.distance - b.distance || a.entity.id - b.entity.id)[0]?.entity ?? null;
+
+  // Units take priority over structures. Once the nearby opposing force is
+  // cleared, an offensive unit can acquire a completed enemy building.
+  const target = nearest(game.units);
+  if (target) return { target, targetType: "unit" };
+  const building = nearest(game.buildings);
+  return building ? { target: building, targetType: "building" } : null;
+}
+
+/**
+ * Offence stance automatically acquires the nearest visible hostile target
+ * inside this unit's own recognition radius. Defence stance holds fire unless
+ * an enemy explicitly attacks the unit, in which case the retaliation path
+ * returns fire.
+ */
+function processAutomaticCombatTargeting(game) {
+  const units = [...game.units].sort((a, b) => a.id - b.id);
+  for (const unit of units) {
+    if (unit.hp <= 0 || !isUnitAlive(unit) || !getPrototypeAttackProfile(unit)) continue;
+    if ((unit.combatStance ?? getDefaultCombatStance(unit)) !== COMBAT_STANCES.OFFENCE) continue;
+    if (unit.attackTargetId || unit.attackTargetBuildingId) continue;
+
+    const profile = getPrototypeAttackProfile(unit);
+    const candidate = findAutomaticCombatTarget(game, unit, profile);
+    if (!candidate) continue;
+    const playerId = unit.team === "player" ? 1 : unit.team === "enemy" ? 2 : null;
+    if (!playerId) continue;
+
+    const result = applyAttackOrder(game, {
+      playerId,
+      command: { unitIds: [unit.id] }
+    }, candidate.target, candidate.targetType, {
+      automatic: true,
+      acquiredAt: { x: unit.x, y: unit.y }
+    });
+    if (!result.accepted) throw new Error(`Automatic combat targeting failed: ${result.reason}`);
+  }
 }
 
 function applyAttackBuildingCommand(game, envelope) {
@@ -705,38 +766,15 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
     }
   }
 
-  // AI makes decisions only. The actual order is validated and applied next
-  // tick by the same command queue used for human-issued commands.
-  for (const unit of [...(game.units ?? [])].sort((a, b) => a.id - b.id)) {
-    if (unit.team !== "enemy" || unit.hp <= 0 || !isUnitAlive(unit) || !getPrototypeAttackProfile(unit)) continue;
-
-    const currentTarget = unit.attackTargetBuildingId
-      ? availablePlayerBuildings.find((candidate) => candidate.id === unit.attackTargetBuildingId)
-      : availablePlayerUnits.find((candidate) => candidate.id === unit.attackTargetId);
-    if (currentTarget) continue;
-
-    const nearestUnit = [...availablePlayerUnits].sort((a, b) =>
-      Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y)
-      || a.id - b.id
-    )[0];
-    const target = nearestUnit ?? [...availablePlayerBuildings].sort((a, b) =>
-      Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y)
-      || a.id - b.id
-    )[0];
-    if (!target) continue;
-
-    commands.push({
-      type: nearestUnit ? "AttackUnits" : "AttackBuildings",
-      fields: { unitIds: [unit.id], targetId: target.id }
-    });
-  }
-
+  // Target acquisition is handled by the shared combat system for both teams.
+  // The opponent's Offence stance uses each unit's own recognition radius.
   return commands;
 }
 
 export function processPrototypeAttacks(game, tick) {
   if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError("Combat tick must be a non-negative integer.");
 
+  processAutomaticCombatTargeting(game);
   const units = [...game.units].sort((a, b) => a.id - b.id);
   for (const unit of units) {
     if (unit.lifeState === "Dead") continue;
@@ -760,14 +798,15 @@ export function processPrototypeAttacks(game, tick) {
       );
     const profile = getPrototypeAttackProfile(unit);
     if (!target || !profile) {
-      unit.attackTargetId = null;
-      unit.attackTargetBuildingId = null;
-      unit.attackApproach = null;
-      unit.attackStartedTick = null;
-      unit.attackImpactTick = null;
-      unit.order = null;
-      setUnitActivity(unit, "Idle");
-      unit.target = null;
+      clearCombatAttack(unit);
+      continue;
+    }
+    if (unit.attackIsAutomatic && unit.attackAcquiredAt
+      && Math.hypot(target.x - unit.attackAcquiredAt.x, target.y - unit.attackAcquiredAt.y)
+        > profile.recognitionRadius) {
+      // Offensive units stop chasing once the target has escaped the radius
+      // in which it was originally detected. Manual attack orders are exempt.
+      clearCombatAttack(unit);
       continue;
     }
 
@@ -828,6 +867,8 @@ export function processPrototypeAttacks(game, tick) {
           unit.attackApproach = null;
           unit.attackStartedTick = null;
           unit.attackImpactTick = null;
+          unit.attackIsAutomatic = false;
+          unit.attackAcquiredAt = null;
           unit.order = null;
           setUnitActivity(unit, "Idle");
         } else {
@@ -1513,6 +1554,23 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
     return assignGatherCommand(game, selection, node, mapSize);
   }
 
+  if (command.type === "SetCombatStance") {
+    const { stance } = command;
+    if (stance !== COMBAT_STANCES.OFFENCE && stance !== COMBAT_STANCES.DEFENCE) {
+      return { accepted: false, reason: "Combat stance must be Offence or Defence." };
+    }
+    const selection = validateOwnedUnits(game, envelope.playerId, command.unitIds);
+    if (!selection.accepted) return selection;
+    if (selection.units.some((unit) => !getPrototypeAttackProfile(unit))) {
+      return { accepted: false, reason: "Combat stances are only available to Bow and Sword units." };
+    }
+    for (const unit of selection.units) {
+      unit.combatStance = stance;
+      if (stance === COMBAT_STANCES.DEFENCE && unit.attackIsAutomatic) clearCombatAttack(unit);
+    }
+    return { accepted: true, stance };
+  }
+
   if (command.type === "MoveUnits") {
     const destination = command.destination;
     if (!destination || !Number.isFinite(destination.x) || !Number.isFinite(destination.y)
@@ -1582,6 +1640,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
       unit.attackApproach = null;
+      unit.attackIsAutomatic = false;
+      unit.attackAcquiredAt = null;
       unit.path = null;
       unit.pathIndex = 0;
       // SimGame.update() derives facing from the actual per-tick displacement.
@@ -1642,6 +1702,8 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackImpactTick = null;
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
+      unit.attackIsAutomatic = false;
+      unit.attackAcquiredAt = null;
       unit.formationMove = null;
       unit.path = null;
       unit.pathIndex = 0;
@@ -1787,6 +1849,11 @@ export function createLegacySimulationSnapshot(game, tick, {
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
       ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
       ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
+      ...(Object.hasOwn(entity, "combatStance") ? { combatStance: entity.combatStance } : {}),
+      ...(Object.hasOwn(entity, "attackIsAutomatic") ? { attackIsAutomatic: entity.attackIsAutomatic } : {}),
+      ...(Object.hasOwn(entity, "attackAcquiredAt") ? {
+        attackAcquiredAt: entity.attackAcquiredAt ? { ...entity.attackAcquiredAt } : null
+      } : {}),
       ...(Object.hasOwn(entity, "attackLastTargetPosition") ? {
         attackLastTargetPosition: entity.attackLastTargetPosition ? { ...entity.attackLastTargetPosition } : null
       } : {}),
