@@ -1,7 +1,7 @@
 # EoA — current project status
 
 **Last reconciled:** 2026-12-19  
-**Implementation baseline inspected:** `70a9c29abd5c18147784aa08c77f3150c76143b1` (PR #74 merged)  
+**Implementation baseline inspected:** `4dcc3188f66bdc98859e3ed04c3f021a10bde338` (PR #76 merged)  
 **Product target:** a personal, non-commercial, local-first Age of Empires II-style game-jam game. See [Project Brief](PROJECT_BRIEF.md).
 
 ## Current delivery status
@@ -15,7 +15,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Canvas 2D isometric world, 64×64 match map, terrain manifest, camera, minimap and compact contextual HUD.
 - Dedicated mirrored `FIRST_MATCH_SCENARIO`: one Town Center per side, two Villagers and provisional Bow/Sword units per side, equal starting stockpiles and mirrored resource nodes.
 - Click/drag selection, group movement, keyboard zoom and deterministic A* path planning. Ordinary individual Move orders re-path around newly blocked waypoints with a bounded retry budget and visible blocked status (PR #70). Movement enforces deterministic 0.50-tile centre spacing, reserves nearby unit-clearance cells and re-plans military formations as one shared group when a unit/building blocks a formation slot (PR #72). Villager Gather/Build task routes also re-plan around newly occupied waypoints or retry a blocked task every 10 fixed ticks; cargo, resource-node amounts, stockpiles and construction progress are preserved (PR #74). The group HUD uses a fixed three-row grid and HP overlays inside unit portraits. Original `.cur` assets provide select/hand/build/gather/attack/unavailable cursors (PRs #62–#63). Combat-only Bow/Sword selections right-click enemy units/buildings to attack and ground to move (PR #66); cursor hover and attack commands share the same eligibility rules for live enemy targets (PR #67).
-- Four-resource Villager loop: berries/Food, finite trees/Wood, Gold and Stone; carry, return and deposit; completed Mining Camp prerequisite for Gold/Stone.
+- Four-resource Villager loop: berries/Food, finite trees/Wood, Gold and Stone; carry, return and deposit; completed Mining Camp prerequisite for Gold/Stone. A destroyed or otherwise ineligible drop-off is never used for a deposit: cargo stays with the Villager if no valid alternative exists, or is routed to another eligible same-team Town Center and deposited exactly once (PR #76).
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work; the renderer progressively reveals foundation, walls, doorway and roof from that same progress (PR #60).
 - Full building placement footprints and validation: Town Center 4×4, House 2×2, Mining Camp 2×2 and Barracks 3×3. Every footprint cell is checked for bounds, grass/dirt terrain, units, resources and other buildings; a matching green/red preview is rendered. Navigation and builder/resource drop-off routes use the footprint perimeter (PR #64).
 - Timed Town Center Villager and Barracks Bow/Sword production queues, progress, population reservation, cancellation, team-specific costs and blocked-spawn handling. Rejected production orders explain invalid/unfinished buildings, incompatible unit/building combinations, queue capacity, population caps and exact resource shortages without deducting resources (PR #68).
@@ -103,11 +103,12 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #70](https://github.com/japiohopman/EoA/pull/70) — bounded fixed-tick re-pathing for individual Move orders, retention of the assigned destination and a visible blocked reason after three failed attempts; merged as `7c44a606ee4d17e22d5cc1bb32487951b8700a03`.
 - [PR #72](https://github.com/japiohopman/EoA/pull/72) — deterministic 0.50-tile unit separation, unit-clearance path cells, shared dynamic formation re-routing and whole-formation stop feedback for an unreachable final slot; merged as `1379638de300c9950850c1b4f4446bfcb514112d`.
 - [PR #74](https://github.com/japiohopman/EoA/pull/74) — dynamic Gather/Build worker-route recovery with cargo, resource and construction-progress preservation; merged as `70a9c29abd5c18147784aa08c77f3150c76143b1`.
+- [PR #76](https://github.com/japiohopman/EoA/pull/76) — never deposit cargo at a destroyed/unfinished/ineligible drop-off; retain cargo when no alternative exists or route it to a valid same-team Town Center; merged as `4dcc3188f66bdc98859e3ed04c3f021a10bde338`.
 
 ## Verification and trust
 
-- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**; PR #70 CI passed **187/187 tests**; PR #72 CI passed **191/191 tests**; PR #74 CI passed **194/194 tests**.
-- Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`), PR #64 (`5cfa6c2`), PR #70 (`7c44a60`), PR #72 (`1379638`) and PR #74 (`70a9c29`). The PR #74 post-merge run [#50518943034](https://github.com/japiohopman/EoA/actions/runs/50518943034) passed **194/194 tests**.
+- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**; PR #70 CI passed **187/187 tests**; PR #72 CI passed **191/191 tests**; PR #74 CI passed **194/194 tests**; PR #76 CI passed **196/196 tests**.
+- Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`), PR #64 (`5cfa6c2`), PR #70 (`7c44a60`), PR #72 (`1379638`), PR #74 (`70a9c29`) and PR #76 (`4dcc318`). The PR #76 post-merge run [#50519375254](https://github.com/japiohopman/EoA/actions/runs/50519375254) passed **196/196 tests**.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
 
