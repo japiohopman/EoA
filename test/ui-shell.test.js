@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 
-const [html, css, main, game] = await Promise.all([
+const [html, css, main, game, controls] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../src/style.css", import.meta.url), "utf8"),
   readFile(new URL("../src/main.js", import.meta.url), "utf8"),
-  readFile(new URL("../src/game.js", import.meta.url), "utf8")
+  readFile(new URL("../src/game.js", import.meta.url), "utf8"),
+  readFile(new URL("../src/controls.js", import.meta.url), "utf8")
 ]);
 
 test("HUD contains only the contextual action, selection and minimap surfaces", () => {
@@ -112,6 +113,18 @@ test("camera and zoom changes refresh the build preview from the last pointer po
   assert.match(main, /function refreshHoverFromLastPointer\(\)/);
   assert.match(main, /refreshHoverFromLastPointer\(\);/);
   assert.match(main, /function handleMinimapClick\(event\)[\s\S]*?refreshHoverFromLastPointer\(\);/);
+});
+
+test("world camera edge-scrolls smoothly on all four viewport edges", () => {
+  assert.match(main, /getEdgeScrollCameraDelta/);
+  assert.match(main, /function updateEdgeScroll\(elapsedMs\)/);
+  assert.match(main, /updateEdgeScroll\(elapsedMs\);/);
+  assert.match(main, /Math\.min\(Math\.max\(0, elapsedMs\), 50\) \/ 1000/);
+  assert.match(main, /if \(!state\.lastPointer \|\| state\.pointerDown\) return;/);
+  assert.match(main, /window\.addEventListener\("blur"/);
+  assert.match(controls, /export function getEdgeScrollCameraDelta/);
+  assert.match(controls, /screenShiftX/);
+  assert.match(controls, /screenShiftY/);
 });
 
 test("combat HUD exposes distinct Offence/Defence stances and per-unit recognition/weapon range rings", () => {
