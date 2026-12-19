@@ -339,6 +339,7 @@ test("a stalled Gather worker re-plans its task route even when the next waypoin
   assert.equal(worker.resourceTask.state, "MovingToResource");
   assert.ok(worker.target || worker.path);
   worker.movementBlockedTicks = 10;
+  assert.equal(simulation.getSnapshot().units.find((unit) => unit.id === worker.id).movementBlockedTicks, 10);
 
   simulation.step();
   const snapshotWorker = simulation.getSnapshot().units.find((unit) => unit.id === worker.id);
