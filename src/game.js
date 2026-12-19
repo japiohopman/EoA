@@ -99,7 +99,7 @@ export class SimGame {
     const definition = UNIT_PRODUCTION_DEFINITIONS[unitType];
     if (!definition) return "This unit type is not available for production.";
     if (!definition.productionBuildingTypes.includes(building.type)) {
-      return `${building.type === "town-center" ? "Town Center" : "Barracks"} cannot train ${definition.displayName}.`;
+      return `This building cannot train ${definition.displayName}.`;
     }
 
     const queuedCount = building.productionQueue?.length ?? 0;
