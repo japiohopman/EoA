@@ -412,7 +412,7 @@ function applyAttackOrder(game, envelope, target, targetType, { automatic = fals
     unit.attackAcquiredAt = automatic && acquiredAt ? { ...acquiredAt } : null;
     const profile = profiles[index];
     const angle = averageAngle + (2 * Math.PI * index) / selection.units.length;
-    const approachRadius = profile.range * 0.72;
+    const approachRadius = profile.attackRange * 0.72;
     unit.attackApproach = {
       x: target.x + Math.cos(angle) * approachRadius,
       y: target.y + Math.sin(angle) * approachRadius
@@ -607,12 +607,6 @@ export function processPrototypeAi(game, tick, { decisionIntervalTicks = 20, map
   }
   if (game.status !== "playing" || tick % decisionIntervalTicks !== 0) return [];
 
-  const availablePlayerUnits = (game.units ?? []).filter((candidate) =>
-    candidate.team === "player" && candidate.hp > 0 && isUnitAlive(candidate)
-  );
-  const availablePlayerBuildings = (game.buildings ?? []).filter((candidate) =>
-    candidate.team === "player" && candidate.hp > 0 && !candidate.construction
-  );
   const commands = [];
   const commandedUnitIds = new Set();
   const enemyVillagers = [...(game.units ?? [])]
@@ -818,7 +812,7 @@ export function processPrototypeAttacks(game, tick) {
     if (!lastTargetPosition
       || Math.hypot(target.x - lastTargetPosition.x, target.y - lastTargetPosition.y) > 0.15) {
       const angle = Math.atan2(unit.y - target.y, unit.x - target.x);
-      const approachRadius = profile.range * 0.72;
+      const approachRadius = profile.attackRange * 0.72;
       unit.attackApproach = {
         x: target.x + Math.cos(angle) * approachRadius,
         y: target.y + Math.sin(angle) * approachRadius
@@ -826,13 +820,13 @@ export function processPrototypeAttacks(game, tick) {
       unit.attackLastTargetPosition = { x: target.x, y: target.y };
     }
     const approach = unit.attackApproach ?? {
-      x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
-      y: target.y - (dy / Math.max(distance, 1e-8)) * profile.range * 0.72
+      x: target.x - (dx / Math.max(distance, 1e-8)) * profile.attackRange * 0.72,
+      y: target.y - (dy / Math.max(distance, 1e-8)) * profile.attackRange * 0.72
     };
     // Attack range is the real stopping condition. Requiring every unit to
     // reach its exact approach waypoint can make two opposing units converge
     // on the same cell and block each other during an automatic retaliation.
-    if (distance > profile.range) {
+    if (distance > profile.attackRange) {
       unit.target = approach;
       setUnitActivity(unit, "Moving");
       unit.attackStartedTick = null;
