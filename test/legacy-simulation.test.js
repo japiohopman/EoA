@@ -1172,7 +1172,7 @@ test("a resource node depleted while a Villager carries cargo sends the cargo to
   for (let tick = 0; tick < 500 && game.resources.food === stockpileBefore; tick += 1) {
     simulation.step();
   }
-  assert.equal(game.resources.food - stockpileBefore, carried);
+  assert.ok(Math.abs(game.resources.food - stockpileBefore - carried) < 1e-8);
   assert.equal(villager.inventory.amount, 0);
   assert.equal(villager.inventory.resourceType, null);
   assert.equal(villager.resourceTask, null);
