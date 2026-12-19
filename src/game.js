@@ -90,15 +90,47 @@ export class SimGame {
     return this.population(team) + queued;
   }
 
+  getProductionQueueRejectionReason(buildingId, unitType, team = "player") {
+    const building = this.buildings.find((candidate) => candidate.id === buildingId);
+    if (!building) return "The selected production building no longer exists.";
+    if (building.team !== team) return "That production building is not owned by your side.";
+    if (building.construction) return "Wait until the production building is fully constructed.";
+
+    const definition = UNIT_PRODUCTION_DEFINITIONS[unitType];
+    if (!definition) return "This unit type is not available for production.";
+    if (!definition.productionBuildingTypes.includes(building.type)) {
+      return `${building.type === "town-center" ? "Town Center" : "Barracks"} cannot train ${definition.displayName}.`;
+    }
+
+    const queuedCount = building.productionQueue?.length ?? 0;
+    if (queuedCount >= PRODUCTION_QUEUE_CAPACITY) {
+      return `Production queue is full (${queuedCount}/${PRODUCTION_QUEUE_CAPACITY}).`;
+    }
+
+    const population = this.reservedPopulation(team);
+    const populationCap = this.populationCap(team);
+    if (population >= populationCap) {
+      return `Population cap reached (${population}/${populationCap}). Build a House to increase capacity.`;
+    }
+
+    const stockpile = team === "player" ? this.resources : this.enemyResources;
+    const resourceNames = { food: "Food", wood: "Wood", gold: "Gold", stone: "Stone" };
+    const shortages = Object.entries(definition.cost)
+      .filter(([resource, amount]) => (stockpile[resource] ?? 0) < amount)
+      .map(([resource, amount]) => `${resourceNames[resource] ?? resource}: ${stockpile[resource] ?? 0}/${amount}`);
+    if (shortages.length) return `Not enough resources — ${shortages.join(", ")}.`;
+
+    return null;
+  }
+
   queueProduction(buildingId, unitType, team = "player") {
+    const rejectionReason = this.getProductionQueueRejectionReason(buildingId, unitType, team);
+    if (rejectionReason) return null;
     const building = this.buildings.find((candidate) =>
       candidate.id === buildingId && candidate.team === team && !candidate.construction
     );
     const definition = UNIT_PRODUCTION_DEFINITIONS[unitType];
-    if (!building || !definition || !definition.productionBuildingTypes.includes(building.type)) return null;
     building.productionQueue ??= [];
-    if (building.productionQueue.length >= PRODUCTION_QUEUE_CAPACITY
-      || this.reservedPopulation(team) >= this.populationCap(team)) return null;
 
     const spend = team === "player" ? this.spend.bind(this) : this.spendEnemy.bind(this);
     if (!spend(definition.cost)) return null;
