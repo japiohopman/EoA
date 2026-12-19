@@ -2,6 +2,7 @@ import { BUILDING_CONSTRUCTION_DEFINITIONS, PRODUCTION_QUEUE_CAPACITY, UNIT_PROD
 import { transitionMatchState } from "./core/model/state-machines.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprint, getBuildingFootprintTiles } from "./building-footprints.js";
+import { RESOURCE_SOURCE_NODE_DEFINITIONS } from "./content/resource-definitions.js";
 
 export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
 export const UNIT_MIN_SEPARATION = 0.50; // minimum centre-to-centre spacing in world tiles
@@ -55,7 +56,11 @@ export class SimGame {
       activity: unit.activity ?? "Idle"
     }));
     this.buildings = (start.buildings ?? defaults.buildings).map((building) => ({ ...building }));
-    this.resourceNodes = (start.resourceNodes ?? defaults.resourceNodes).map((node) => ({ ...node }));
+    this.resourceNodes = (start.resourceNodes ?? defaults.resourceNodes).map((node) => ({
+      ...node,
+      maxAmount: node.maxAmount ?? node.amount
+    }));
+    this.resourceRemnants = (start.resourceRemnants ?? []).map((remnant) => ({ ...remnant }));
     this.selected = [];
     this.nextId = start.nextId ?? 20;
     this.nextProductionItemId = start.nextProductionItemId ?? 1;
@@ -462,7 +467,24 @@ export class SimGame {
 
       // The fixed-tick resource task system owns gathering and stockpile delivery.
     }
-    this.resourceNodes = this.resourceNodes.filter((node) => node.amount > 0);
+
+    // Exhausted sources leave the active economy, but keep a visual remnant in the world.
+    const exhaustedNodes = this.resourceNodes.filter((node) =>
+      !Number.isFinite(node.amount) || node.amount <= 1e-8
+    );
+    for (const node of exhaustedNodes) {
+      node.amount = 0;
+      if (this.resourceRemnants.some((remnant) => remnant.sourceId === node.id)) continue;
+      const sourceDefinition = RESOURCE_SOURCE_NODE_DEFINITIONS[node.type];
+      this.resourceRemnants.push({
+        sourceId: node.id,
+        type: node.type,
+        x: node.x,
+        y: node.y,
+        remnantType: sourceDefinition?.remnantType ?? "depleted-resource"
+      });
+    }
+    this.resourceNodes = this.resourceNodes.filter((node) => node.amount > 1e-8);
 
     if (this.aiEnabled) this.updateAi(dt);
     if (this.ambientCombatEnabled) this.updateCombat();
