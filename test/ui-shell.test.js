@@ -83,7 +83,7 @@ test("selected Villagers send a fixed-tick GatherResources order from a visible 
 
 test("production rejections show the specific reason without a generic command prefix", () => {
   assert.match(main, /commandResult\.type === "QueueUnit"/);
-  assert.match(main, /addEvent\(commandResult\.reason/);
+  assert.match(main, /addEvent\(commandResult\.type === "QueueUnit"\s*\?\s*commandResult\.reason/);
 });
 
 test("rejected actions show a short-lived status cue without restoring an event log", () => {
