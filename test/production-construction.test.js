@@ -349,3 +349,47 @@ test("production rejection reasons identify missing resources, population caps, 
   assert.equal(unfinishedRejected.accepted, false);
   assert.match(unfinishedRejected.reason, /fully constructed/);
 });
+
+
+test("a builder re-routes around a unit that blocks its construction path without losing site progress", () => {
+  const game = makeGame([{ x: 5, y: 5 }]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const site = game.placeBuilding("house", 16, 16);
+  const worker = game.units[0];
+
+  assert.ok(site?.construction);
+  assert.equal(simulation.enqueuePlayerCommand("BuildBuilding", {
+    unitIds: [worker.id],
+    buildingId: site.id
+  }).accepted, true);
+  simulation.step();
+  assert.equal(worker.constructionTask.state, "MovingToSite");
+  const blockedWaypoint = { ...worker.target };
+  assert.ok(blockedWaypoint);
+  const initialProgress = site.construction.progressSeconds;
+
+  game.units.push({
+    id: 2,
+    type: "villager",
+    x: blockedWaypoint.x,
+    y: blockedWaypoint.y,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null
+  });
+  simulation.step();
+
+  assert.equal(worker.constructionTask.state, "MovingToSite");
+  assert.equal(worker.constructionTask.blockedReason, null);
+  assert.notDeepEqual(worker.target, blockedWaypoint);
+  assert.equal(site.construction.progressSeconds, initialProgress);
+
+  for (let tick = 0; tick < 1400 && site.construction; tick += 1) {
+    simulation.step();
+  }
+  assert.equal(site.construction, null, "the builder reaches the site and completes construction");
+  assert.equal(worker.constructionTask, null);
+  assert.equal(site.hp, site.maxHp);
+});
