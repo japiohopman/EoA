@@ -30,9 +30,10 @@ test("static path resolver rejects traversal, backslashes and malformed encoding
   assert.equal(resolveStaticFilePath(ROOT, "/bad%ZZpath").status, 400);
 });
 
-test("static server declares browser-compatible audio MIME types", () => {
+test("static server declares browser-compatible audio and cursor MIME types", () => {
   assert.equal(getStaticMimeType("voice.mp3"), "audio/mpeg");
   assert.equal(getStaticMimeType("work.ogg"), "audio/ogg");
   assert.equal(getStaticMimeType("effect.wav"), "audio/wav");
+  assert.equal(getStaticMimeType("Hammer.cur"), "image/vnd.microsoft.icon");
   assert.equal(getStaticMimeType("archive.unknown"), "application/octet-stream");
 });

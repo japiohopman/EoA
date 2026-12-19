@@ -1164,10 +1164,18 @@ function updateHover(pointer) {
   const canBuildHere = state.buildMode
     ? game.canPlaceBuilding(state.buildMode, tile.x, tile.y, "player")
     : false;
+  const selectedCombatUnits = state.selectedIds
+    .map((id) => game.units.find((unit) => unit.id === id && unit.team === "player"))
+    .filter(Boolean);
+  const canAttackWithSelection = selectedCombatUnits.length > 0
+    && selectedCombatUnits.length === state.selectedIds.length
+    && selectedCombatUnits.every((unit) => ["Bow", "Sword"].includes(getPrototypeVisualFamily(unit)));
+  const hoveringEnemy = entity?.team === "enemy";
   setGameCursorMode(state.buildMode ? (canBuildHere ? "build" : "unavailable")
-    : state.attackMode ? "attack"
-      : showResource && selectedVillager ? "gather"
-        : entity?.team === "player" ? "hand" : "select");
+    : showResource && selectedVillager ? "gather"
+      : hoveringEnemy && canAttackWithSelection ? "attack"
+        : state.attackMode ? "attack"
+          : entity?.team === "player" ? "hand" : "select");
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = label;
   hoverInfo.classList.toggle("is-visible", Boolean(label));
