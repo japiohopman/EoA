@@ -289,7 +289,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
 function processBlockedMoveOrders(game, tick, mapSize) {
   const movingUnits = [...game.units]
     .filter((unit) => unit.hp > 0 && unit.order?.type === "Move"
-      && !unit.formationMove && !unit.resourceTask && !unit.constructionTask
+      && !unit.order.formationId && !unit.formationMove && !unit.resourceTask && !unit.constructionTask
       && !unit.attackTargetId && !unit.attackTargetBuildingId
       && Number.isFinite(unit.order.destination?.x)
       && Number.isFinite(unit.order.destination?.y))
