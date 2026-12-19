@@ -45,6 +45,7 @@ function clearUnitBehavior(unit) {
   unit.attackNextTick = 0;
   unit.attackImpactApplied = false;
   unit.attackIsAutomatic = false;
+  unit.attackAutomaticMode = null;
   unit.attackAcquiredAt = null;
 }
 
@@ -379,7 +380,11 @@ function getPrototypeAttackProfile(unit) {
   return getUnitCombatDefinition(unit);
 }
 
-function applyAttackOrder(game, envelope, target, targetType, { automatic = false, acquiredAt = null } = {}) {
+function applyAttackOrder(game, envelope, target, targetType, {
+  automatic = false,
+  automaticMode = null,
+  acquiredAt = null
+} = {}) {
   const { unitIds } = envelope.command;
   const selection = validateOwnedUnits(game, envelope.playerId, unitIds);
   if (!selection.accepted) return selection;
@@ -409,6 +414,7 @@ function applyAttackOrder(game, envelope, target, targetType, { automatic = fals
     unit.attackNextTick = 0;
     unit.attackImpactApplied = false;
     unit.attackIsAutomatic = automatic;
+    unit.attackAutomaticMode = automatic ? (automaticMode ?? "offence") : null;
     unit.attackAcquiredAt = automatic && acquiredAt ? { ...acquiredAt } : null;
     const profile = profiles[index];
     const angle = averageAngle + (2 * Math.PI * index) / selection.units.length;
@@ -453,7 +459,11 @@ function beginDefensiveRetaliation(game, defender, attacker) {
   applyAttackOrder(game, {
     playerId,
     command: { unitIds: [defender.id] }
-  }, attacker, "unit");
+  }, attacker, "unit", {
+    automatic: true,
+    automaticMode: "retaliation",
+    acquiredAt: { x: defender.x, y: defender.y }
+  });
 }
 
 function applyAttackCommand(game, envelope) {
@@ -480,6 +490,7 @@ function clearCombatAttack(unit) {
   unit.attackNextTick = 0;
   unit.attackImpactApplied = false;
   unit.attackIsAutomatic = false;
+  unit.attackAutomaticMode = null;
   unit.attackAcquiredAt = null;
   unit.target = null;
   unit.order = null;
@@ -528,6 +539,7 @@ function processAutomaticCombatTargeting(game) {
       command: { unitIds: [unit.id] }
     }, candidate.target, candidate.targetType, {
       automatic: true,
+      automaticMode: "offence",
       acquiredAt: { x: unit.x, y: unit.y }
     });
     if (!result.accepted) throw new Error(`Automatic combat targeting failed: ${result.reason}`);
@@ -862,6 +874,7 @@ export function processPrototypeAttacks(game, tick) {
           unit.attackStartedTick = null;
           unit.attackImpactTick = null;
           unit.attackIsAutomatic = false;
+          unit.attackAutomaticMode = null;
           unit.attackAcquiredAt = null;
           unit.order = null;
           setUnitActivity(unit, "Idle");
@@ -1560,7 +1573,9 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
     }
     for (const unit of selection.units) {
       unit.combatStance = stance;
-      if (stance === COMBAT_STANCES.DEFENCE && unit.attackIsAutomatic) clearCombatAttack(unit);
+      if (stance === COMBAT_STANCES.DEFENCE && unit.attackAutomaticMode === "offence") {
+        clearCombatAttack(unit);
+      }
     }
     return { accepted: true, stance };
   }
@@ -1635,6 +1650,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackImpactApplied = false;
       unit.attackApproach = null;
       unit.attackIsAutomatic = false;
+      unit.attackAutomaticMode = null;
       unit.attackAcquiredAt = null;
       unit.path = null;
       unit.pathIndex = 0;
@@ -1697,6 +1713,7 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       unit.attackNextTick = 0;
       unit.attackImpactApplied = false;
       unit.attackIsAutomatic = false;
+      unit.attackAutomaticMode = null;
       unit.attackAcquiredAt = null;
       unit.formationMove = null;
       unit.path = null;
@@ -1845,6 +1862,7 @@ export function createLegacySimulationSnapshot(game, tick, {
       ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
       ...(Object.hasOwn(entity, "combatStance") ? { combatStance: entity.combatStance } : {}),
       ...(Object.hasOwn(entity, "attackIsAutomatic") ? { attackIsAutomatic: entity.attackIsAutomatic } : {}),
+      ...(Object.hasOwn(entity, "attackAutomaticMode") ? { attackAutomaticMode: entity.attackAutomaticMode } : {}),
       ...(Object.hasOwn(entity, "attackAcquiredAt") ? {
         attackAcquiredAt: entity.attackAcquiredAt ? { ...entity.attackAcquiredAt } : null
       } : {}),
