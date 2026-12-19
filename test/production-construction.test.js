@@ -210,7 +210,11 @@ test("Barracks queues Sword and Bow units with their declared visual families", 
   });
 
   assert.equal(game.queueProduction(10, "swordsman"), null, "Town Center cannot train combat units");
+  assert.match(game.getProductionQueueRejectionReason(10, "swordsman"), /cannot train Sword Unit/);
   assert.equal(game.queueProduction(12, "villager"), null, "Barracks cannot train Villagers");
+  assert.match(game.getProductionQueueRejectionReason(12, "villager"), /cannot train Villager/);
+  assert.match(game.getProductionQueueRejectionReason(999, "villager"), /no longer exists/);
+  assert.match(game.getProductionQueueRejectionReason(11, "villager", "player"), /not owned by your side/);
 
   const sword = game.queueProduction(12, "swordsman");
   const bow = game.queueProduction(12, "archer");
