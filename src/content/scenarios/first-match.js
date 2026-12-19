@@ -80,7 +80,7 @@ export const FIRST_MATCH_SCENARIO = Object.freeze({
   resources: Object.freeze({ food: 300, wood: 200, gold: 100, stone: 100 }),
   enemyResources: Object.freeze({ food: 300, wood: 200, gold: 100, stone: 100 }),
   populationLimit: 5,
-  nextId: 20,
+  nextId: 70,
   units: Object.freeze([...playerUnits, ...enemyUnits].map((unit) => Object.freeze(unit))),
   buildings: Object.freeze([...playerBuildings, ...enemyBuildings].map((building) => Object.freeze(building))),
   resourceNodes: Object.freeze([...playerResourceNodes, ...enemyResourceNodes].map((node) => Object.freeze(node)))
