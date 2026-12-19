@@ -945,3 +945,101 @@ test("opponent builds a Barracks and trains Bow/Sword reinforcements through the
   assert.equal(sword.prototypeVisualFamily, "Sword");
   assert.equal(bow.prototypeVisualFamily, "Bow");
 });
+
+
+test("a Villager re-routes to the same resource when another unit blocks its active gather path", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  const node = game.resourceNodes.find((candidate) => candidate.id === 30);
+  const stockpileBefore = game.resources.food;
+  const nodeBefore = node.amount;
+
+  assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [villager.id],
+    nodeId: node.id
+  }).accepted, true);
+  simulation.step();
+
+  const blockedWaypoint = { ...villager.target };
+  assert.ok(blockedWaypoint);
+  game.units.push({
+    id: 2,
+    type: "villager",
+    x: blockedWaypoint.x,
+    y: blockedWaypoint.y,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null
+  });
+  simulation.step();
+
+  assert.equal(villager.resourceTask.state, "MovingToResource");
+  assert.equal(villager.resourceTask.blockedReason, null);
+  assert.notDeepEqual(villager.target, blockedWaypoint);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(node.amount, nodeBefore);
+  assert.equal(game.resources.food, stockpileBefore);
+
+  let deposited = false;
+  for (let tick = 0; tick < 700; tick += 1) {
+    simulation.step();
+    if (game.resources.food > stockpileBefore) {
+      deposited = true;
+      break;
+    }
+  }
+  assert.equal(deposited, true, "the Villager can still gather and deposit after the route changes");
+  assert.equal(game.resources.food - stockpileBefore, 10);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(villager.inventory.resourceType, null);
+});
+
+test("a blocked return-to-dropoff route is recalculated without losing carried resources", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  villager.x = 15;
+  villager.y = 15;
+  const stockpileBefore = game.resources.food;
+  villager.inventory = { resourceType: "food", amount: 4, capacity: 10 };
+
+  assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [villager.id],
+    nodeId: 31
+  }).accepted, true);
+  simulation.step();
+  assert.equal(villager.resourceTask.state, "Returning");
+  const blockedWaypoint = { ...villager.target };
+  assert.ok(blockedWaypoint);
+
+  game.units.push({
+    id: 2,
+    type: "villager",
+    x: blockedWaypoint.x,
+    y: blockedWaypoint.y,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null,
+    resource: null
+  });
+  simulation.step();
+
+  assert.equal(villager.resourceTask.state, "Returning");
+  assert.equal(villager.resourceTask.blockedReason, null);
+  assert.notDeepEqual(villager.target, blockedWaypoint);
+  assert.equal(villager.inventory.resourceType, "food");
+  assert.equal(villager.inventory.amount, 4);
+  assert.equal(game.resources.food, stockpileBefore);
+
+  for (let tick = 0; tick < 500 && game.resources.food === stockpileBefore; tick += 1) {
+    simulation.step();
+  }
+  assert.equal(game.resources.food - stockpileBefore, 4);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(villager.inventory.resourceType, null);
+  assert.equal(villager.resourceTask.state, "MovingToResource");
+});
