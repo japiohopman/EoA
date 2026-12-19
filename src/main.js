@@ -780,11 +780,16 @@ function renderActionGrid(commands, actions) {
   }
 }
 
+function setGameCursorMode(mode = "select") {
+  const validModes = new Set(["select", "build", "attack", "gather"]);
+  gameCanvas.dataset.cursorMode = validModes.has(mode) ? mode : "select";
+}
+
 function enterBuildMode(buildingType) {
   state.buildMode = buildingType;
   state.attackMode = false;
   state.gatherMode = null;
-  gameCanvas.style.cursor = "copy";
+  setGameCursorMode("build");
 }
 
 function renderInteractionPanel() {
@@ -842,7 +847,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
-          gameCanvas.style.cursor = "crosshair";
+          setGameCursorMode("attack");
         }
       };
     }
@@ -970,7 +975,7 @@ function renderInteractionPanel() {
           state.attackMode = true;
           state.buildMode = null;
           state.gatherMode = null;
-          gameCanvas.style.cursor = "crosshair";
+          setGameCursorMode("attack");
         }
       };
     }
@@ -1155,6 +1160,9 @@ function updateHover(pointer) {
   const label = showResource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
 
   state.hoveredTarget = hovered;
+  setGameCursorMode(state.buildMode ? "build"
+    : state.attackMode ? "attack"
+      : showResource && selectedVillager ? "gather" : "select");
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = label;
   hoverInfo.classList.toggle("is-visible", Boolean(label));
@@ -1196,6 +1204,7 @@ function handleWorldClick(event) {
       game.units.some((unit) => unit.id === id && unit.team === "player")
     );
     state.attackMode = false;
+    setGameCursorMode("select");
     if (target && unitIds.length) {
       dispatchPlayerCommand(targetType === "building" ? "AttackBuildings" : "AttackUnits", {
         unitIds,
@@ -1214,7 +1223,7 @@ function handleWorldClick(event) {
     if (unitIds.length) dispatchPlayerCommand("MoveUnits", { unitIds, destination });
     state.gatherMode = null;
     state.buildMode = null;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
     return;
   }
 
@@ -1230,7 +1239,7 @@ function handleWorldClick(event) {
       y: tile.y
     });
     state.buildMode = null;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
     return;
   }
 
@@ -1398,7 +1407,7 @@ window.addEventListener("keydown", (event) => {
     state.buildMode = null;
     state.gatherMode = null;
     state.attackMode = false;
-    gameCanvas.style.cursor = "crosshair";
+    setGameCursorMode("select");
   }
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") { camera.x -= step; state.manualCamera = true; }
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") { camera.x += step; state.manualCamera = true; }
