@@ -39,7 +39,7 @@ test("movement target converges toward the destination", () => {
   const unit = game.units[0];
   unit.target = { x: 10, y: 8 };
   game.update(0.5);
-  assert.ok(unit.x > 8);
+  assert.ok(unit.x > 7);
   assert.ok(unit.target !== null);
 });
 

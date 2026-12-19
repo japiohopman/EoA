@@ -4,10 +4,10 @@ const MAP_SIZE = 64;
 const mirror = (point) => ({ x: MAP_SIZE - 1 - point.x, y: MAP_SIZE - 1 - point.y });
 
 const playerUnits = [
-  { id: 1, type: "villager", x: 8, y: 10, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-  { id: 2, type: "villager", x: 10, y: 8, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
-  { id: 3, type: "spearman", x: 11, y: 10, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
-  { id: 4, type: "spearman", x: 10, y: 12, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
+  { id: 1, type: "villager", x: 7, y: 10, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+  { id: 2, type: "villager", x: 10, y: 7, hp: 25, maxHp: 25, team: "player", target: null, resource: null },
+  { id: 3, type: "spearman", x: 13, y: 10, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Sword", prototypeFormationSubformation: 2 },
+  { id: 4, type: "spearman", x: 10, y: 13, hp: 55, maxHp: 55, team: "player", target: null, resource: null, prototypeVisualFamily: "Bow", prototypeFormationSubformation: 3 }
 ];
 
 const playerResourceNodes = [

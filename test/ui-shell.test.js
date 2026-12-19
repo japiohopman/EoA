@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 
-const [html, css, main] = await Promise.all([
+const [html, css, main, game] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../src/style.css", import.meta.url), "utf8"),
-  readFile(new URL("../src/main.js", import.meta.url), "utf8")
+  readFile(new URL("../src/main.js", import.meta.url), "utf8"),
+  readFile(new URL("../src/game.js", import.meta.url), "utf8")
 ]);
 
 test("HUD contains only the contextual action, selection and minimap surfaces", () => {
@@ -157,6 +158,14 @@ test("group selection uses three fixed rows with per-unit HP overlays inside eac
   assert.match(main, /appendUnitHealthMeter\(portrait, unit\)/);
   assert.match(main, /for \(const portrait of document\.querySelectorAll\("#selection-panel \.unit-portrait\[data-unit-id\]"\)\)/);
   assert.match(main, /updateUnitHealthMeter\(document\.querySelector\("#selection-panel \.entity-portrait"\), entity\)/);
+});
+
+test("building preview draws every footprint tile and reflects placement validity", () => {
+  assert.ok(main.includes("getBuildingFootprintTiles(state.buildMode, anchor.x, anchor.y)"));
+  assert.ok(main.includes("for (const tile of tiles)"));
+  assert.ok(main.includes('const fill = canPlace ? "rgba(111, 190, 105, .22)" : "rgba(210, 77, 65, .25)"'));
+  assert.ok(game.includes("getBuildingFootprintTiles(type, x, y, footprint)"));
+  assert.ok(game.includes("isBuildableTerrainTile(tile.x, tile.y)"));
 });
 
 test("construction renderer reveals a foundation, rising walls, doorway and roof from build progress", () => {

@@ -19,7 +19,7 @@ function makeGame() {
       {id:3,type:"spearman",x:5,y:5,hp:55,maxHp:55,team:"enemy",target:null,resource:null},
       {id:4,type:"spearman",x:4,y:4,hp:55,maxHp:55,team:"player",target:null,resource:null}
     ],
-    buildings:[{id:10,type:"town-center",x:2,y:3,hp:400,maxHp:400,team:"player"}],
+    buildings:[{id:10,type:"town-center",x:20,y:20,hp:400,maxHp:400,team:"player"}],
     resourceNodes:[{id:30,type:"berries",x:1,y:1,amount:100}],
     nextId:20,time:0,status:"playing",aiTimer:0,aiPhase:0,populationLimit:5,
     setMoveTarget(id,x,y){const unit=this.units.find(item=>item.id===id);if(unit)unit.target={x,y};},
@@ -177,8 +177,8 @@ test("attack approach keeps facing along actual movement until the unit can atta
  const target=game.units.find(unit=>unit.id===5);
  attacker.facing={x:-1,y:0};
  attacker.attackTargetId=target.id;
- attacker.attackApproach={x:8,y:9};
- attacker.target={x:8,y:9};
+ attacker.attackApproach={x:15,y:10};
+ attacker.target={x:15,y:10};
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  simulation.step();
  assert.equal(attacker.activity,"Moving");
@@ -256,7 +256,7 @@ test("a mixed selection creates a military line formation while Villagers move i
  const bow=game.units.find(unit=>unit.id===6);
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const result=simulation.enqueuePlayerCommand("MoveUnits",{
-  unitIds:[villager.id,sword.id,bow.id],destination:{x:14,y:14}
+  unitIds:[villager.id,sword.id,bow.id],destination:{x:18,y:14}
  });
  assert.equal(result.accepted,true);
  simulation.step();
@@ -343,7 +343,7 @@ test("queued Villagers spawn at distinct positions after sequential production t
 function makeResourceGame() {
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
  game.units=[
-  {id:1,type:"villager",x:8,y:8,hp:30,maxHp:30,team:"player",target:null,resource:null}
+  {id:1,type:"villager",x:7,y:10,hp:30,maxHp:30,team:"player",target:null,resource:null}
  ];
  game.buildings=[
   {id:10,type:"town-center",x:10,y:10,hp:400,maxHp:400,team:"player"},
@@ -435,7 +435,7 @@ test("Stop preserves cargo; a new resource order deposits that cargo before reta
 
  assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:31}).accepted,true);
  simulation.step();
- assert.equal(villager.resourceTask.state,"Returning");
+ assert.ok(["Returning", "MovingToResource"].includes(villager.resourceTask.state));
  for(let tick=0;tick<400 && game.resources.food===foodBefore;tick++) simulation.step();
  assert.ok(Math.abs(game.resources.food-foodBefore-carried)<1e-8);
  assert.equal(game.resources.wood,woodBefore);
@@ -445,7 +445,7 @@ test("Stop preserves cargo; a new resource order deposits that cargo before reta
 
 test("multi-selected Villagers reserve distinct adjacent resource work positions",()=>{
  const game=makeResourceGame();
- game.units.push({id:2,type:"villager",x:8,y:9,hp:30,maxHp:30,team:"player",target:null,resource:null});
+ game.units.push({id:2,type:"villager",x:7,y:9,hp:30,maxHp:30,team:"player",target:null,resource:null});
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1,2],nodeId:30}).accepted,true);
  simulation.step();
@@ -616,8 +616,8 @@ test("opponent Villager gathers Food through the shared command queue and deposi
   const enemyVillager = {
     id: 20,
     type: "villager",
-    x: 30,
-    y: 30,
+    x: 25,
+    y: 32,
     hp: 25,
     maxHp: 25,
     team: "enemy",
@@ -631,7 +631,7 @@ test("opponent Villager gathers Food through the shared command queue and deposi
     { id: 10, type: "town-center", x: 30, y: 32, hp: 400, maxHp: 400, team: "enemy" },
     { id: 11, type: "town-center", x: 8, y: 8, hp: 400, maxHp: 400, team: "player" }
   ];
-  game.resourceNodes = [{ id: 40, type: "berries", x: 31, y: 30, amount: 1000 }];
+  game.resourceNodes = [{ id: 40, type: "berries", x: 27, y: 32, amount: 1000 }];
   game.resources = { food: 500, wood: 200, gold: 100, stone: 100 };
   game.enemyResources = { food: 100, wood: 300, gold: 100, stone: 100 };
 

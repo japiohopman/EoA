@@ -1,5 +1,6 @@
 import { SimGame } from "./game.js";
 import { getBuildingConstructionVisual } from "./building-visuals.js";
+import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
@@ -526,13 +527,26 @@ function drawWorldObjects() {
 
 function drawBuildPreview() {
   if (!state.buildMode || !state.hoverWorld) return;
-  const tile = { x: Math.round(state.hoverWorld.x), y: Math.round(state.hoverWorld.y) };
-  const point = worldPoint(tile.x, tile.y);
+  const anchor = { x: Math.round(state.hoverWorld.x), y: Math.round(state.hoverWorld.y) };
+  const canPlace = game.canPlaceBuilding(state.buildMode, anchor.x, anchor.y, "player");
+  const tiles = getBuildingFootprintTiles(state.buildMode, anchor.x, anchor.y);
   gameContext.save();
-  gameContext.fillStyle = "rgba(224, 192, 139, .14)";
-  gameContext.strokeStyle = "#e5c28c";
-  gameContext.lineWidth = 1.4;
-  drawDiamond(gameContext, point.x, point.y + 16 * state.zoom, 64 * state.zoom, 32 * state.zoom, "rgba(224,192,139,.14)", "#e5c28c");
+  gameContext.lineWidth = 1.5;
+  gameContext.setLineDash([4, 2]);
+  for (const tile of tiles) {
+    const point = worldPoint(tile.x, tile.y);
+    const fill = canPlace ? "rgba(111, 190, 105, .22)" : "rgba(210, 77, 65, .25)";
+    const stroke = canPlace ? "#8fcb78" : "#e47e6f";
+    drawDiamond(
+      gameContext,
+      point.x,
+      point.y + 16 * state.zoom,
+      64 * state.zoom,
+      32 * state.zoom,
+      fill,
+      stroke
+    );
+  }
   gameContext.restore();
 }
 
