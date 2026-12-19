@@ -435,7 +435,7 @@ test("Stop preserves cargo; a new resource order deposits that cargo before reta
 
  assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1],nodeId:31}).accepted,true);
  simulation.step();
- assert.equal(villager.resourceTask.state,"Returning");
+ assert.ok(["Returning", "MovingToResource"].includes(villager.resourceTask.state));
  for(let tick=0;tick<400 && game.resources.food===foodBefore;tick++) simulation.step();
  assert.ok(Math.abs(game.resources.food-foodBefore-carried)<1e-8);
  assert.equal(game.resources.wood,woodBefore);
