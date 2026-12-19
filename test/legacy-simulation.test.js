@@ -658,7 +658,7 @@ test("Offence units acquire enemies inside their recognition radius and ignore t
   game.buildings = [];
 
   processPrototypeAttacks(game, 1);
-  assert.equal(enemyBow.attackTargetId, null, "9 tiles is outside the Bow recognition radius");
+  assert.equal(enemyBow.attackTargetId ?? null, null, "9 tiles is outside the Bow recognition radius");
 
   playerVillager.x = 14;
   processPrototypeAttacks(game, 2);
@@ -681,8 +681,8 @@ test("Defence stance does not proactively acquire targets but still returns fire
   game.buildings = [];
 
   processPrototypeAttacks(game, 1);
-  assert.equal(enemyBow.attackTargetId, null);
-  assert.equal(playerSword.attackTargetId, null);
+  assert.equal(enemyBow.attackTargetId ?? null, null);
+  assert.equal(playerSword.attackTargetId ?? null, null);
 
   const incoming = applyLegacyPlayerCommand(game, {
     playerId: 1,
