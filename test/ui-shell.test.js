@@ -161,12 +161,14 @@ test("group selection uses three fixed rows with per-unit HP overlays inside eac
 });
 
 test("building preview draws every footprint tile and reflects placement validity", () => {
-  assert.match(main, /getBuildingFootprintTiles\\(state\\.buildMode, anchor\\.x, anchor\\.y\\)/);
-  assert.match(main, /for \\(const tile of tiles\\)/);
-  assert.match(main, /const fill = canPlace \\? "rgba\\(111, 190, 105, \\.22\\)" : "rgba\\(210, 77, 65, \\.25\\)"/);
-  assert.match(game, /getBuildingFootprintTiles\\(type, x, y, footprint\\)/);
-  assert.match(game, /isBuildableTerrainTile\\(tile\\.x, tile\\.y\\)/);
-});\n\ntest("construction renderer reveals a foundation, rising walls, doorway and roof from build progress", () => {
+  assert.ok(main.includes("getBuildingFootprintTiles(state.buildMode, anchor.x, anchor.y)"));
+  assert.ok(main.includes("for (const tile of tiles)"));
+  assert.ok(main.includes('const fill = canPlace ? "rgba(111, 190, 105, .22)" : "rgba(210, 77, 65, .25)"'));
+  assert.ok(game.includes("getBuildingFootprintTiles(type, x, y, footprint)"));
+  assert.ok(game.includes("isBuildableTerrainTile(tile.x, tile.y)"));
+});
+
+test("construction renderer reveals a foundation, rising walls, doorway and roof from build progress", () => {
   assert.match(main, /getBuildingConstructionVisual\(progress\)/);
   assert.match(main, /const wallHeight = height \* stage\.wallProgress/);
   assert.match(main, /const roofHeight = 18 \* stage\.roofProgress/);
