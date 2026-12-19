@@ -781,7 +781,7 @@ function renderActionGrid(commands, actions) {
 }
 
 function setGameCursorMode(mode = "select") {
-  const validModes = new Set(["select", "build", "attack", "gather"]);
+  const validModes = new Set(["select", "hand", "build", "attack", "gather", "unavailable"]);
   gameCanvas.dataset.cursorMode = validModes.has(mode) ? mode : "select";
 }
 
@@ -1160,9 +1160,14 @@ function updateHover(pointer) {
   const label = showResource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
 
   state.hoveredTarget = hovered;
-  setGameCursorMode(state.buildMode ? "build"
+  const tile = { x: Math.round(world.x), y: Math.round(world.y) };
+  const canBuildHere = state.buildMode
+    ? game.canPlaceBuilding(state.buildMode, tile.x, tile.y, "player")
+    : false;
+  setGameCursorMode(state.buildMode ? (canBuildHere ? "build" : "unavailable")
     : state.attackMode ? "attack"
-      : showResource && selectedVillager ? "gather" : "select");
+      : showResource && selectedVillager ? "gather"
+        : entity?.team === "player" ? "hand" : "select");
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = label;
   hoverInfo.classList.toggle("is-visible", Boolean(label));
