@@ -176,6 +176,18 @@ test("construction renderer reveals a foundation, rising walls, doorway and roof
   assert.match(main, /building\.construction\.progressSeconds \/ building\.construction\.workRequiredSeconds/);
 });
 
+test("right-clicking an enemy with a combat-only group attacks; ground right-click still moves", () => {
+  assert.match(main, /createAutomaticAttackCommand/);
+  const clickHandler = main.slice(main.indexOf("function handleWorldClick(event)"), main.indexOf("function pointerPosition(event)"));
+  const rightClick = clickHandler.indexOf("if (event.button === 2)");
+  const attack = clickHandler.indexOf("dispatchPlayerCommand(attackCommand.type, attackCommand.fields)");
+  const move = clickHandler.indexOf('dispatchPlayerCommand("MoveUnits"');
+  assert.ok(rightClick >= 0 && attack > rightClick && move > attack);
+  assert.match(main, /selectedCombatUnits/);
+  assert.match(main, /selectionSize: state\.selectedIds\.length/);
+  assert.match(html, /right-click the ground to move or an enemy to attack/);
+});
+
 test("game pointer uses original CUR assets and targets enemies contextually", async () => {
   assert.ok(css.includes('cursor: url("../public/assets/cursor/Cursor.cur"), default;'));
   assert.ok(css.includes('cursor: url("../public/assets/cursor/Hand.cur"), pointer;'));
