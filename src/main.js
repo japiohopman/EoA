@@ -412,6 +412,22 @@ function drawResourceRemnant(remnant) {
     gameContext.lineTo(2 * zoom, 1 * zoom);
     gameContext.lineTo(7 * zoom, -5 * zoom);
     gameContext.stroke();
+  } else if (remnant.remnantType === "depleted-gold-vein") {
+    gameContext.fillStyle = "#655c42";
+    gameContext.beginPath();
+    gameContext.moveTo(-10 * zoom, 3 * zoom);
+    gameContext.lineTo(-7 * zoom, -5 * zoom);
+    gameContext.lineTo(2 * zoom, -8 * zoom);
+    gameContext.lineTo(10 * zoom, -2 * zoom);
+    gameContext.lineTo(8 * zoom, 4 * zoom);
+    gameContext.closePath();
+    gameContext.fill();
+    gameContext.strokeStyle = "#96845a";
+    gameContext.lineWidth = 1 * zoom;
+    gameContext.beginPath();
+    gameContext.moveTo(-4 * zoom, -4 * zoom);
+    gameContext.lineTo(2 * zoom, -7 * zoom);
+    gameContext.stroke();
   } else {
     gameContext.fillStyle = "#555753";
     gameContext.beginPath();
