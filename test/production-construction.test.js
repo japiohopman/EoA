@@ -123,7 +123,7 @@ test("building placement stores the footprint used by later navigation and colli
   assert.equal(game.isOccupied(15, 15), true);
   assert.equal(game.isOccupied(16, 16), true);
   assert.equal(game.isOccupied(14, 15), false);
-  assert.equal(game.canPlaceBuilding("house", 14, 16), false, "overlapping footprints are rejected");
+  assert.equal(game.canPlaceBuilding("house", 15, 16), false, "overlapping footprints are rejected");
 });
 
 test("PlaceBuilding charges cost once and the site only adds population after Villager construction", () => {
