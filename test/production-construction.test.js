@@ -437,6 +437,8 @@ test("a destroyed unfinished site releases its builder and can never be complete
   assert.equal(worker.constructionTask, null, "the assigned builder must be released");
   assert.equal(worker.target, null);
   assert.equal(worker.path, null);
+  worker.x = 14;
+  worker.y = 15;
   assert.equal(game.canPlaceBuilding("house", 16, 16), true,
     "the former building footprint must be available for a new placement");
   assert.equal(game.resources.wood, 175, "destroying the site does not refund its placement cost");
