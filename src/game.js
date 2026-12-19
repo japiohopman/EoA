@@ -28,7 +28,12 @@ function findSafeMovementStep(unit, target, maxDistance, units, mapSize) {
   const dx = target.x - unit.x;
   const dy = target.y - unit.y;
   const distance = Math.hypot(dx, dy);
-  if (!Number.isFinite(distance) || distance < 1e-10 || maxDistance <= 0) return null;
+  if (!Number.isFinite(distance) || maxDistance <= 0) return null;
+  if (distance < 1e-10) {
+    return canUnitMoveTo(unit, target.x, target.y, units)
+      ? { x: target.x, y: target.y, reachedTarget: true }
+      : null;
+  }
 
   const step = Math.min(maxDistance, distance);
   const directionX = dx / distance;
