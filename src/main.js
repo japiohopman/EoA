@@ -1307,7 +1307,7 @@ function findResourceNodeAt(pointer) {
   for (const node of game.resourceNodes) {
     if (node.amount <= 0) continue;
     const marker = worldPoint(node.x, node.y);
-    const distance = Math.hypot(pointer.x - marker.x, pointer.y - (marker.y + 3 * state.zoom));
+    const distance = Math.hypot(pointer.x - marker.x, pointer.y - (marker.y + 19 * state.zoom));
     if (distance <= hitRadius && distance < closestDistance) {
       closest = node;
       closestDistance = distance;
