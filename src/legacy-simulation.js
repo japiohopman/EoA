@@ -1254,8 +1254,11 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
         && dropOffAccepts(building, inventory.resourceType)
       );
       if (!dropoff) {
-        beginReturnToDropoff(game, unit, mapSize);
-        dropoff = game.buildings.find((building) => building.id === task.dropOffId);
+        if (!beginReturnToDropoff(game, unit, mapSize)) continue;
+        dropoff = game.buildings.find((building) =>
+          building.id === task.dropOffId && building.team === unit.team && building.hp > 0
+          && !building.construction && dropOffAccepts(building, inventory.resourceType)
+        );
       }
       if (!dropoff) continue;
 
@@ -1267,6 +1270,7 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
         else {
           task.state = "Blocked";
           task.blockedReason = "No clear route to an eligible drop-off.";
+          clearUnitMovePath(unit);
         }
         continue;
       }
