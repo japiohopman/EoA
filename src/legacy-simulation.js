@@ -229,7 +229,6 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     left[0].formationMove.id.localeCompare(right[0].formationMove.id));
   for (const members of orderedGroups) {
     const reference = members[0].formationMove;
-    if (members.some((unit) => unit.formationMove.phase !== "travel")) continue;
     const order = members[0].order;
     if (order?.type !== "Move") continue;
     const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
@@ -241,6 +240,57 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     const formationIsStuck = members.some((unit) =>
       (unit.order?.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS
     );
+
+    if (members.some((unit) => unit.formationMove.phase !== "travel")) {
+      if (!formationIsStuck) continue;
+
+      // If the group cannot assemble safely, fall back to individual planned
+      // routes. This keeps every member's destination while avoiding a permanent
+      // wait in the formation's interpolation phase.
+      const individualPlans = members.map((unit) => {
+        const destination = {
+          x: unit.formationMove.destination.x + unit.formationMove.offset.x,
+          y: unit.formationMove.destination.y + unit.formationMove.offset.y
+        };
+        const individualGrid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
+        return { unit, destination, route: planWorldPath(individualGrid, unit, destination) };
+      });
+      const failedPlan = individualPlans.find((plan) => !plan.route.found);
+      if (failedPlan) {
+        for (const unit of members) {
+          unit.formationMove = null;
+          clearUnitMovePath(unit);
+          unit.order = {
+            ...unit.order,
+            repathAttempts: attempts + 1,
+            lastRepathTick: tick,
+            movementBlockedTicks: 0,
+            blockedReason: DYNAMIC_MOVE_BLOCKED_REASON
+          };
+          setUnitActivity(unit, "Idle");
+        }
+      } else {
+        for (const plan of individualPlans) {
+          const { unit, destination, route } = plan;
+          unit.formationMove = null;
+          setUnitNavigationPath(unit, route);
+          unit.order = {
+            ...unit.order,
+            type: "Move",
+            destination,
+            formationId: null,
+            formationType: null,
+            repathAttempts: 0,
+            lastRepathTick: tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS,
+            movementBlockedTicks: 0,
+            blockedReason: null
+          };
+          if (unit.target || unit.path) setUnitActivity(unit, "Moving");
+        }
+      }
+      continue;
+    }
+
     if (!order.blockedReason && !formationIsStuck
       && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
 
