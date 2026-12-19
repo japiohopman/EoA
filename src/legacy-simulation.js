@@ -9,6 +9,7 @@ import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
 import { UNIT_MOVE_SPEED } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
+import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
 import { BUILDER_WORK_RATE_PER_SECOND, PRODUCTION_QUEUE_CAPACITY, UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
 
@@ -125,14 +126,20 @@ export function syncLegacyUnitStates(game, tick = 0) {
   }
 }
 function createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds = new Set()) {
-  const occupiedEntities = [
-    ...(game.buildings ?? []),
-    ...(game.resourceNodes ?? []),
-    ...(game.units ?? []).filter((unit) => unit.hp > 0 && !ignoredUnitIds.has(unit.id))
-  ];
-  const blockedCells = occupiedEntities.map((entity) => ({
-    x: Math.min(mapSize - 1, Math.max(0, Math.round(entity.x))),
-    y: Math.min(mapSize - 1, Math.max(0, Math.round(entity.y)))
+  const blockedCells = [
+    ...(game.buildings ?? []).flatMap((building) =>
+      getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint)
+    ),
+    ...(game.resourceNodes ?? []).map((node) => ({
+      x: Math.round(node.x),
+      y: Math.round(node.y)
+    })),
+    ...(game.units ?? [])
+      .filter((unit) => unit.hp > 0 && !ignoredUnitIds.has(unit.id))
+      .map((unit) => ({ x: Math.round(unit.x), y: Math.round(unit.y) }))
+  ].map((tile) => ({
+    x: Math.min(mapSize - 1, Math.max(0, tile.x)),
+    y: Math.min(mapSize - 1, Math.max(0, tile.y))
   }));
   return createNavigationGridFromCornerMap(createDemoCornerMap(mapSize), { blockedCells });
 }
@@ -654,11 +661,15 @@ function reservedCellsToArray(reservedCells) {
 
 function findAdjacentRoute(game, unit, target, mapSize, ignoredUnitIds, reservedCells = new Set()) {
   const grid = createPrototypeNavigationGrid(game, mapSize, ignoredUnitIds);
-  const candidates = ADJACENT_WORK_OFFSETS.map((offset, index) => ({
-    x: Math.round(target.x + offset.x),
-    y: Math.round(target.y + offset.y),
-    index
-  })).filter((point) => point.x >= 0 && point.y >= 0 && point.x < mapSize && point.y < mapSize)
+  const targetIsBuilding = (game.buildings ?? []).some((building) => building.id === target.id);
+  const candidateTiles = targetIsBuilding
+    ? getBuildingFootprintPerimeterTiles(target.type, target.x, target.y, target.footprint)
+    : ADJACENT_WORK_OFFSETS.map((offset) => ({
+      x: Math.round(target.x + offset.x),
+      y: Math.round(target.y + offset.y)
+    }));
+  const candidates = candidateTiles.map((point, index) => ({ ...point, index }))
+    .filter((point) => point.x >= 0 && point.y >= 0 && point.x < mapSize && point.y < mapSize)
     .sort((a, b) => {
       const distanceA = Math.hypot(a.x - unit.x, a.y - unit.y);
       const distanceB = Math.hypot(b.x - unit.x, b.y - unit.y);
