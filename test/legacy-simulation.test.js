@@ -213,24 +213,25 @@ test("a combat unit keeps its existing valid attack order when a second enemy ta
  assert.equal(defender.attackTargetId,originalTarget.id);
 });
 
-test("manual prototype attack moves into range, plays Attacking and deals its first hit",()=>{
+test("manual prototype attack and automatic retaliation both reach range and deal damage",()=>{
  const game=makeGame();
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const target=game.units.find(unit=>unit.id===3);
  const attacker=game.units.find(unit=>unit.id===4);
- const startingHp=target.hp;
+ const targetStartingHp=target.hp;
+ const attackerStartingHp=attacker.hp;
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
  let sawAttacking=false;
  for(let i=0;i<200;i++){
   simulation.step();
   sawAttacking ||= attacker.activity==="Attacking";
-  if(target.hp<startingHp) break;
+  if(target.hp<targetStartingHp&&attacker.hp<attackerStartingHp) break;
  }
- assert.ok(target.hp<startingHp);
+ assert.ok(target.hp<targetStartingHp);
+ assert.ok(attacker.hp<attackerStartingHp);
  assert.equal(sawAttacking,true);
  assert.equal(attacker.lifeState,"Alive");
 });
-
 test("attack approach keeps facing along actual movement until the unit can attack",()=>{
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
  const attacker=game.units.find(unit=>unit.id===3);
