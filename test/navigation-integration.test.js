@@ -325,6 +325,29 @@ test("an individual Move order re-routes around a moving unit that enters its pa
   assert.ok(Math.hypot(mover.x - 12, mover.y - 5) < 0.08);
 });
 
+test("a stalled formation assembly falls back to safe individual routes", () => {
+  const game = practiceGame([
+    { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
+    { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination: { x: 12, y: 5 }
+  }).accepted, true);
+
+  simulation.step();
+  assert.ok(game.units.every((unit) => unit.formationMove?.phase === "assemble"));
+  for (const unit of game.units) unit.movementBlockedTicks = 10;
+
+  simulation.step();
+  assert.ok(game.units.every((unit) => unit.formationMove === null),
+    "a formation that cannot assemble must fall back rather than wait forever");
+  assert.ok(game.units.every((unit) => unit.target || unit.path),
+    "each member keeps a navigable order for its original formation slot");
+  assert.ok(game.units.every((unit) => unit.order.blockedReason === null));
+});
+
 test("a military formation replans one shared route around a unit that enters its path", () => {
   const game = practiceGame([
     { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
