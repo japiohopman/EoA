@@ -15,6 +15,7 @@ Start with the current project intent and implementation facts:
 - [Unit state and animation](architecture/unit-state-and-animation.md) — authoritative behavior versus visual presentation.
 - [State management and FSMs](architecture/state-management.md) — what exists today, finite state machines and whether Zustand is useful.
 - [ADR 0002 — simulation and presentation boundaries](decisions/0002-simulation-boundaries.md).
+- [Provisional resource-gathering profile](decisions/0003-provisional-resource-gathering-profile.md) — current first-match reserves, work rates, finite source layout and explicit outstanding economy/art decisions.
 
 ## Product and decisions
 
