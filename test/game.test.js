@@ -143,7 +143,10 @@ test("head-on units make deterministic side steps and complete their movement or
         { id: 1, type: "villager", x: 5, y: 5, hp: 25, maxHp: 25, team: "player", target: { x: 6, y: 5 } },
         { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } }
       ],
-      buildings: [],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
       resourceNodes: [],
       mapSize: 64
     }
