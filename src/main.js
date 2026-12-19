@@ -1,5 +1,6 @@
 import { SimGame } from "./game.js";
 import { createAutomaticAttackCommand, isAutomaticAttackTargetEligible } from "./client/attack-targeting.js";
+import { findEntityAtScreenPoint } from "./client/entity-targeting.js";
 import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
@@ -474,6 +475,22 @@ function drawResourceWorkAction(unit, point) {
   gameContext.restore();
 }
 
+function drawWorldHealthBar(centerX, topY, width, hp, maxHp, team) {
+  if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || maxHp <= 0) return;
+  const height = 4 * state.zoom, x = centerX - width / 2;
+  gameContext.save();
+  gameContext.fillStyle = "rgba(25, 16, 11, .92)";
+  gameContext.fillRect(x - state.zoom, topY - state.zoom, width + 2 * state.zoom, height + 2 * state.zoom);
+  gameContext.fillStyle = "#2b1714";
+  gameContext.fillRect(x, topY, width, height);
+  gameContext.fillStyle = team === "enemy" ? "#d96b61" : "#83bd69";
+  gameContext.fillRect(x, topY, width * Math.max(0, Math.min(1, hp / maxHp)), height);
+  gameContext.strokeStyle = "rgba(18, 12, 8, .95)";
+  gameContext.lineWidth = Math.max(0.7, state.zoom * 0.7);
+  gameContext.strokeRect(x, topY, width, height);
+  gameContext.restore();
+}
+
 function drawBuilding(building) {
   const point = worldPoint(building.x, building.y);
   const s = state.zoom;
@@ -589,11 +606,26 @@ function drawBuilding(building) {
     gameContext.strokeRect(-barWidth / 2, -height - 26, barWidth, 5);
   }
   gameContext.restore();
+
+  const selected = state.selectedIds.includes(building.id);
+  if (selected) {
+    gameContext.save();
+    gameContext.strokeStyle = playerOwned ? "#f2dc83" : "#e07869";
+    gameContext.lineWidth = 2;
+    gameContext.beginPath();
+    gameContext.ellipse(point.x, point.y + 5 * s, (size / 2 + 13) * s, 13 * s, 0, 0, Math.PI * 2);
+    gameContext.stroke();
+    gameContext.restore();
+  }
+  if (building.team === "enemy" || selected || building.hp < building.maxHp) {
+    drawWorldHealthBar(point.x, point.y - (height + 27) * s, (size + 10) * s,
+      building.hp, building.maxHp, building.team);
+  }
 }
 
 function drawUnit(unit) {
   const point = worldPoint(unit.x, unit.y);
-  const selected = unit.team === "player" && state.selectedIds.includes(unit.id);
+  const selected = state.selectedIds.includes(unit.id);
   const family = getPrototypeVisualFamily(unit);
   const moving = unit.activity === "Moving";
   const lifeState = unit.lifeState ?? "Alive";
@@ -652,19 +684,15 @@ function drawUnit(unit) {
   }
 
   if (selected) {
-    gameContext.strokeStyle = "#f2dc83";
+    gameContext.strokeStyle = unit.team === "enemy" ? "#e07869" : "#f2dc83";
     gameContext.lineWidth = 1.8;
     gameContext.beginPath();
     gameContext.ellipse(point.x, point.y - 6 * state.zoom, 17 * state.zoom, 7 * state.zoom, 0, 0, Math.PI * 2);
     gameContext.stroke();
   }
-
-  if (unit.hp < unit.maxHp) {
-    const barWidth = 26 * state.zoom;
-    gameContext.fillStyle = "#2b1714";
-    gameContext.fillRect(point.x - barWidth / 2, point.y - 27 * state.zoom, barWidth, 3);
-    gameContext.fillStyle = "#77bd69";
-    gameContext.fillRect(point.x - barWidth / 2, point.y - 27 * state.zoom, barWidth * unit.hp / unit.maxHp, 3);
+  if (unit.team === "enemy" || selected || unit.hp < unit.maxHp) {
+    drawWorldHealthBar(point.x, point.y - 57 * state.zoom, 32 * state.zoom,
+      unit.hp, unit.maxHp, unit.team);
   }
 }
 function drawWorldObjects() {
@@ -837,6 +865,14 @@ function entityLabel(entity) {
 }
 
 function entityRole(entity) {
+  const attackTarget = entity.attackTargetId
+    ? game.units.find((unit) => unit.id === entity.attackTargetId)
+    : entity.attackTargetBuildingId
+      ? game.buildings.find((building) => building.id === entity.attackTargetBuildingId)
+      : null;
+  if (attackTarget) {
+    return `${entity.activity === "Attacking" ? "Attacking" : "Moving to attack"} · ${entityLabel(attackTarget)}`;
+  }
   if (game.units.some((unit) => unit.id === entity.id) && entity.order?.blockedReason) {
     return `Movement blocked · ${entity.order.blockedReason}`;
   }
@@ -1077,6 +1113,12 @@ function renderInteractionPanel() {
   name.textContent = entityLabel(entity);
   details.append(name);
 
+  const owner = document.createElement("div");
+  owner.className = "entity-owner";
+  owner.dataset.team = entity.team;
+  owner.textContent = entity.team === "enemy" ? "Enemy forces" : "Your forces";
+  details.append(owner);
+
   const role = entityRole(entity);
   if (role && role !== entityLabel(entity)) {
     const roleText = document.createElement("div");
@@ -1110,6 +1152,12 @@ function renderInteractionPanel() {
   details.append(health);
   card.append(portrait, details);
   info.append(card);
+
+  // Enemy entities are inspectable, never commandable through the player HUD.
+  if (entity.team !== "player") {
+    renderActionGrid(commands, []);
+    return;
+  }
 
   if (isUnit && entity.type === "villager") {
     actions[0] = {
@@ -1275,30 +1323,10 @@ function worldFromPointer(pointer) {
   );
 }
 
-function findEntityAtPointer(pointer, world) {
-  let nearest = null;
-  let nearestScore = Infinity;
-  for (const entity of [...game.units, ...game.buildings]) {
-    let score;
-    if (game.units.some((unit) => unit.id === entity.id)) {
-      const anchor = worldPoint(entity.x, entity.y);
-      const radiusX = 18 * state.zoom;
-      const radiusY = 29 * state.zoom;
-      const centerY = anchor.y - 22 * state.zoom;
-      const dx = (pointer.x - anchor.x) / radiusX;
-      const dy = (pointer.y - centerY) / radiusY;
-      score = Math.hypot(dx, dy);
-      if (score > 1) continue;
-    } else {
-      score = Math.hypot(entity.x - world.x, entity.y - world.y) / 1.15;
-      if (score > 1) continue;
-    }
-    if (score < nearestScore) {
-      nearest = entity;
-      nearestScore = score;
-    }
-  }
-  return nearest;
+function findEntityAtPointer(pointer) {
+  return findEntityAtScreenPoint({
+    pointer, units: game.units, buildings: game.buildings, worldPoint, zoom: state.zoom
+  });
 }
 
 function findResourceNodeAt(pointer) {
@@ -1334,12 +1362,16 @@ function updateHover(pointer) {
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
   const resource = findResourceNodeAt(pointer);
-  const entity = findEntityAtPointer(pointer, world);
+  const entity = findEntityAtPointer(pointer);
   const showResource = Boolean(resource && (selectedVillager || !entity));
   const hovered = showResource
     ? { kind: "resource", id: resource.id }
     : entity ? { kind: "entity", id: entity.id } : null;
-  const label = showResource ? resourceNodeLabel(resource) : entity ? entityLabel(entity) : "";
+  const label = showResource ? resourceNodeLabel(resource) : entity
+    ? entity.team === "enemy"
+      ? `${entityLabel(entity)} · Enemy · ${Math.ceil(entity.hp)}/${entity.maxHp} HP`
+      : entityLabel(entity)
+    : "";
 
   state.hoveredTarget = hovered;
   const tile = { x: Math.round(world.x), y: Math.round(world.y) };
@@ -1362,7 +1394,7 @@ function updateHover(pointer) {
     : showResource && selectedVillager ? "gather"
       : canAttackHoveredTarget && canAttackWithSelection ? "attack"
         : state.attackMode ? "attack"
-          : entity?.team === "player" ? "hand" : "select");
+          : entity ? "hand" : "select");
   const hoverInfo = document.querySelector("#hover-info");
   hoverInfo.textContent = label;
   hoverInfo.classList.toggle("is-visible", Boolean(label));
@@ -1379,43 +1411,27 @@ function handleWorldClick(event) {
   updateHover(pointer);
 
   if (state.attackMode && event.button === 0) {
-    let target = null;
-    let targetType = null;
-    let targetDistance = 2.8;
-    for (const candidate of game.units) {
-      if (candidate.team === "player" || candidate.hp <= 0 || candidate.lifeState === "Dying") continue;
-      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
-      if (distance < targetDistance) {
-        target = candidate;
-        targetType = "unit";
-        targetDistance = distance;
-      }
-    }
-    for (const candidate of game.buildings) {
-      if (candidate.team === "player" || candidate.hp <= 0 || candidate.construction) continue;
-      const distance = Math.hypot(candidate.x - world.x, candidate.y - world.y);
-      if (distance < targetDistance) {
-        target = candidate;
-        targetType = "building";
-        targetDistance = distance;
-      }
-    }
+    const target = findEntityAtPointer(pointer);
+    const targetType = target
+      ? game.units.some((unit) => unit.id === target.id) ? "unit" : "building"
+      : null;
     const unitIds = state.selectedIds.filter((id) =>
       game.units.some((unit) => unit.id === id && unit.team === "player")
     );
     state.attackMode = false;
     setGameCursorMode("select");
-    if (target && unitIds.length) {
+    if (target && isAutomaticAttackTargetEligible(target, targetType) && unitIds.length) {
       dispatchPlayerCommand(targetType === "building" ? "AttackBuildings" : "AttackUnits", {
-        unitIds,
-        targetId: target.id
+        unitIds, targetId: target.id
       });
+    } else {
+      addEvent("Select a living enemy unit or a completed enemy building.");
     }
     return;
   }
 
   if (event.button === 2) {
-    const clickedEntity = findEntityAtPointer(pointer, world);
+    const clickedEntity = findEntityAtPointer(pointer);
     const selectedCombatUnits = state.selectedIds
       .map((id) => game.units.find((unit) => unit.id === id))
       .filter(Boolean);
@@ -1469,7 +1485,7 @@ function handleWorldClick(event) {
   const selectedVillagers = state.selectedIds.filter((id) =>
     game.units.some((unit) => unit.id === id && unit.type === "villager" && unit.team === "player")
   );
-  const clickedEntity = findEntityAtPointer(pointer, world);
+  const clickedEntity = findEntityAtPointer(pointer);
   if (selectedVillagers.length && clickedEntity?.construction && clickedEntity.team === "player") {
     dispatchPlayerCommand("BuildBuilding", { unitIds: selectedVillagers, buildingId: clickedEntity.id });
     return;
@@ -1485,10 +1501,10 @@ function handleWorldClick(event) {
     updateHud();
     return;
   }
-  const nearest = findEntityAtPointer(pointer, world);
+  const nearest = findEntityAtPointer(pointer);
 
   if (nearest) {
-    state.selectedIds = nearest.team === "player" ? [nearest.id] : [];
+    state.selectedIds = [nearest.id];
     if (nearest.team === "player" && nearest.type === "villager") {
       soundController.play("villager.selected", { entityId: nearest.id });
     }
