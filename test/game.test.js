@@ -43,7 +43,7 @@ test("movement target converges toward the destination", () => {
   assert.ok(unit.target !== null);
 });
 
-test("unit movement uses the slower walk-animation speed", () => {
+test("unit movement follows the updated game pace", () => {
   const game = new SimGame();
   const unit = game.units[0];
   const startX = unit.x;
