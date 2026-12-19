@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 
-const [html, css, main] = await Promise.all([
+const [html, css, main, game] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../src/style.css", import.meta.url), "utf8"),
-  readFile(new URL("../src/main.js", import.meta.url), "utf8")
+  readFile(new URL("../src/main.js", import.meta.url), "utf8"),
+  readFile(new URL("../src/game.js", import.meta.url), "utf8")
 ]);
 
 test("HUD contains only the contextual action, selection and minimap surfaces", () => {
