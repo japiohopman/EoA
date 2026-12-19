@@ -177,8 +177,8 @@ test("attack approach keeps facing along actual movement until the unit can atta
  const target=game.units.find(unit=>unit.id===5);
  attacker.facing={x:-1,y:0};
  attacker.attackTargetId=target.id;
- attacker.attackApproach={x:8,y:9};
- attacker.target={x:8,y:9};
+ attacker.attackApproach={x:15,y:10};
+ attacker.target={x:15,y:10};
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  simulation.step();
  assert.equal(attacker.activity,"Moving");
