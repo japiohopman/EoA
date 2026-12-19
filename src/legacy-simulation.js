@@ -375,6 +375,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
 
     if (attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) {
       clearUnitMovePath(unit);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         blockedReason: order.blockedReason ?? DYNAMIC_MOVE_BLOCKED_REASON
@@ -387,16 +388,17 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     const nextAttempts = attempts + 1;
     if (route.found) {
       setUnitNavigationPath(unit, route);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         repathAttempts: nextAttempts,
         lastRepathTick: tick,
-        movementBlockedTicks: 0,
         blockedReason: null
       };
       if (unit.target || unit.path) setUnitActivity(unit, "Moving");
     } else {
       clearUnitMovePath(unit);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         repathAttempts: nextAttempts,
