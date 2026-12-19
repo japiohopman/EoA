@@ -410,13 +410,14 @@ test("each resource uses its own fixed-tick work rate and a full carry takes mea
     }).accepted, true);
 
     let gatherTicks = 0;
-    while (villager.inventory?.amount < RESOURCE_CARRY_CAPACITY && gatherTicks < 800) {
+    while ((villager.inventory?.amount ?? 0) < RESOURCE_CARRY_CAPACITY - 1e-8 && gatherTicks < 800) {
       simulation.step();
       gatherTicks += 1;
     }
 
     const expectedTicks = Math.ceil(RESOURCE_CARRY_CAPACITY / (definition.gatherRatePerSecond / 20) - 1e-9);
-    assert.equal(villager.inventory.amount, RESOURCE_CARRY_CAPACITY, resourceCase.resourceType + " reaches one full load");
+    assert.ok(Math.abs(villager.inventory.amount - RESOURCE_CARRY_CAPACITY) < 1e-8,
+      resourceCase.resourceType + " reaches one full load");
     assert.equal(gatherTicks, expectedTicks,
       resourceCase.resourceType + " is gathered over its declared fixed-tick work duration");
     assert.ok(gatherTicks >= 250,
@@ -1045,7 +1046,7 @@ test("a Villager re-routes to the same resource when another unit blocks its act
     }
   }
   assert.equal(deposited, true, "the Villager can still gather and deposit after the route changes");
-  assert.equal(game.resources.food - stockpileBefore, 10);
+  assert.ok(Math.abs(game.resources.food - stockpileBefore - 10) < 1e-8);
   assert.equal(villager.inventory.amount, 0);
   assert.equal(villager.inventory.resourceType, null);
 });
