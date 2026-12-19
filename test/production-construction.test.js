@@ -33,6 +33,49 @@ function makeGame(positions = [{ x: 14, y: 15 }]) {
   return game;
 }
 
+test("rapid repeated production clicks queue Villagers, Sword and Bow units when resources and population allow", () => {
+  const game = makeGame();
+  game.buildings.push({
+    id: 12, type: "barracks", x: 16, y: 12,
+    hp: 280, maxHp: 280, team: "player", construction: null
+  });
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const requests = [
+    { buildingId: 10, unitType: "villager" },
+    { buildingId: 10, unitType: "villager" },
+    { buildingId: 12, unitType: "swordsman" },
+    { buildingId: 12, unitType: "archer" }
+  ];
+  const queued = requests.map((fields) => simulation.enqueuePlayerCommand("QueueUnit", fields));
+  assert.ok(queued.every((result) => result.accepted), "each click is accepted into the command queue");
+
+  const step = simulation.step();
+  assert.equal(step.commandResults.length, 4);
+  assert.ok(step.commandResults.every((result) => result.accepted));
+  assert.deepEqual(game.buildings.find((building) => building.id === 10).productionQueue.map((item) => item.unitType),
+    ["villager", "villager"]);
+  assert.deepEqual(game.buildings.find((building) => building.id === 12).productionQueue.map((item) => item.unitType),
+    ["swordsman", "archer"]);
+  assert.equal(game.resources.food, 310);
+  assert.equal(game.resources.gold, 35);
+  assert.equal(game.reservedPopulation("player"), 5);
+});
+
+test("rapid queue clicks reject the first item that cannot be afforded without charging it", () => {
+  const game = makeGame();
+  game.resources.food = 80;
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("QueueUnit", { buildingId: 10, unitType: "villager" }).accepted, true);
+  assert.equal(simulation.enqueuePlayerCommand("QueueUnit", { buildingId: 10, unitType: "villager" }).accepted, true);
+
+  const step = simulation.step();
+  assert.equal(step.commandResults[0].accepted, true);
+  assert.equal(step.commandResults[1].accepted, false);
+  assert.match(step.commandResults[1].reason, /Not enough resources/);
+  assert.equal(game.buildings.find((building) => building.id === 10).productionQueue.length, 1);
+  assert.equal(game.resources.food, 30);
+});
+
 test("fixed-tick QueueUnit deducts cost immediately but only spawns after its training duration", () => {
   const game = makeGame();
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
