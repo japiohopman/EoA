@@ -1572,7 +1572,8 @@ function refreshHoverFromLastPointer() {
 }
 
 function updateEdgeCameraScroll(elapsedMs) {
-  if (!state.lastPointer) return;
+  // Keep the selection rectangle stable while the player is dragging.
+  if (!state.lastPointer || state.pointerDown) return;
   const nextCamera = advanceCameraAtViewportEdge(
     camera,
     state.lastPointer,
@@ -1839,6 +1840,10 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("resize", resize);
+window.addEventListener("blur", () => {
+  state.lastPointer = null;
+  state.pointerDown = null;
+});
 
 function frame(now) {
   const elapsedMs = Math.max(0, now - state.lastTime);
