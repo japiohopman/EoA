@@ -289,3 +289,91 @@ test("a move stops with a clear blocked reason after three bounded re-path attem
   assert.deepEqual({ x: unit.x, y: unit.y }, stoppedPosition);
   assert.equal(unit.order.repathAttempts, 3);
 });
+
+
+test("an individual Move order re-routes around a moving unit that enters its path", () => {
+  const game = practiceGame([
+    { id: 1, type: "villager", x: 5, y: 5 },
+    { id: 2, type: "villager", x: 7, y: 8 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1],
+    destination: { x: 12, y: 5 }
+  }).accepted, true);
+
+  simulation.step();
+  const mover = game.units[0];
+  const blocker = game.units[1];
+  blocker.y = 5;
+  simulation.step();
+
+  assert.equal(mover.order.repathAttempts, 1);
+  assert.equal(mover.order.blockedReason, null);
+  assert.deepEqual(mover.order.destination, { x: 12, y: 5 });
+
+  for (let tick = 0; tick < 700 && (mover.target || mover.path); tick += 1) {
+    simulation.step();
+    assert.ok(
+      Math.hypot(mover.x - blocker.x, mover.y - blocker.y) >= 0.5 - 1e-8,
+      "the moving Villager must keep a safe distance from the newly arrived unit"
+    );
+  }
+
+  assert.equal(mover.target, null);
+  assert.equal(mover.path, null);
+  assert.ok(Math.hypot(mover.x - 12, mover.y - 5) < 0.08);
+});
+
+test("a military formation replans one shared route around a unit that enters its path", () => {
+  const game = practiceGame([
+    { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
+    { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination: { x: 12, y: 5 }
+  }).accepted, true);
+
+  simulation.step();
+  const formation = game.units[0].formationMove;
+  for (let tick = 0; tick < 100 && formation.phase !== "travel"; tick += 1) {
+    simulation.step();
+  }
+  assert.equal(formation.phase, "travel");
+  assert.ok(formation.route.length > 2);
+
+  const blockedRoutePoint = formation.route[Math.min(formation.routeIndex + 1, formation.route.length - 1)];
+  const blocker = {
+    id: 90,
+    type: "villager",
+    x: blockedRoutePoint.x,
+    y: blockedRoutePoint.y,
+    hp: 25,
+    maxHp: 25,
+    team: "enemy",
+    target: null
+  };
+  game.units.push(blocker);
+  simulation.step();
+
+  assert.equal(game.units[0].order.repathAttempts, 1);
+  assert.equal(game.units[1].order.repathAttempts, 1);
+  assert.deepEqual(game.units[0].formationMove.route, game.units[1].formationMove.route);
+  assert.equal(game.units[0].formationMove.routeIndex, 0);
+  assert.equal(game.units[1].formationMove.routeIndex, 0);
+
+  for (let tick = 0; tick < 900 && game.units.some((unit) => unit.formationMove); tick += 1) {
+    simulation.step();
+    const [first, second] = game.units;
+    assert.ok(Math.hypot(first.x - second.x, first.y - second.y) >= 0.5 - 1e-8);
+    for (const unit of [first, second]) {
+      assert.ok(Math.hypot(unit.x - blocker.x, unit.y - blocker.y) >= 0.5 - 1e-8);
+    }
+  }
+
+  assert.ok(game.units.slice(0, 2).every((unit) => unit.formationMove === null));
+  assert.ok(Math.hypot(game.units[0].x - game.units[1].x, game.units[0].y - game.units[1].y) > 0.5);
+  assert.ok(game.units[0].order === null && game.units[1].order === null);
+});
