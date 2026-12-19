@@ -174,7 +174,10 @@ test("units crossing on perpendicular paths avoid one another and reach their de
         { id: 1, type: "villager", x: 4, y: 7, hp: 25, maxHp: 25, team: "player", target: { x: 8, y: 7 } },
         { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 6, y: 9 } }
       ],
-      buildings: [],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
       resourceNodes: [],
       mapSize: 64
     }
@@ -201,7 +204,10 @@ test("several units converging on one point preserve minimum spacing without ove
         { id: 3, type: "villager", x: 5, y: 4, hp: 25, maxHp: 25, team: "player", target: { x: 5, y: 5 } },
         { id: 4, type: "villager", x: 5, y: 6, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } }
       ],
-      buildings: [],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
       resourceNodes: [],
       mapSize: 64
     }
