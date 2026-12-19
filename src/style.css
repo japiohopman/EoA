@@ -402,6 +402,18 @@ body { min-width: 760px; min-height: 520px; }
   white-space: nowrap;
 }
 
+.entity-owner {
+  overflow: hidden;
+  color: #c5b08e;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entity-owner[data-team="enemy"] { color: #e58b7e; }
+
 .entity-role {
   overflow: hidden;
   color: #d0b38b;

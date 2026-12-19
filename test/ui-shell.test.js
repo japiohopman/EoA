@@ -118,7 +118,7 @@ test("selected Villagers send a GatherResources command from a visible resource 
   const clickHandler = main.slice(main.indexOf("function handleWorldClick(event)"), main.indexOf("function pointerPosition(event)"));
   const resourceHit = clickHandler.indexOf("const node = selectedVillagers.length ? findResourceNodeAt(pointer) : null;");
   const command = clickHandler.indexOf('dispatchPlayerCommand("GatherResources"');
-  const entityHit = clickHandler.indexOf("const nearest = findEntityAtPointer(pointer, world);");
+  const entityHit = clickHandler.indexOf("const nearest = findEntityAtPointer(pointer);");
   assert.ok(resourceHit >= 0 && command > resourceHit && entityHit > command);
   assert.match(main, /function findResourceNodeAt\(pointer\)/);
   assert.match(main, /const hitRadius = Math\.max\(15, 13 \* state\.zoom\)/);
