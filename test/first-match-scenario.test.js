@@ -35,6 +35,20 @@ test("first-match scenario gives both sides the same starting units and resource
   }
 });
 
+test("first-match decorative props never obscure or occupy active resource source fields", () => {
+  const sources = FIRST_MATCH_SCENARIO.resourceNodes;
+  const decorations = FIRST_MATCH_SCENARIO.decorations;
+
+  assert.ok(decorations.length >= 20, "the map retains a readable amount of nature decoration");
+  for (const decoration of decorations) {
+    for (const source of sources) {
+      const distance = Math.hypot(source.x - decoration.x, source.y - decoration.y);
+      assert.ok(distance >= 3,
+        `${decoration.name} at (${decoration.x}, ${decoration.y}) overlaps resource ${source.id} at (${source.x}, ${source.y})`);
+    }
+  }
+});
+
 test("first-match scenario provides broad, finite source fields for each side", () => {
   const { resourceNodes, mapSize } = FIRST_MATCH_SCENARIO;
   const playerNodes = resourceNodes.filter((node) => node.id >= 30 && node.id <= 49);
