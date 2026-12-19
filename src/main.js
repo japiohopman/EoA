@@ -1,5 +1,5 @@
 import { SimGame } from "./game.js";
-import { createAutomaticAttackCommand } from "./client/attack-targeting.js";
+import { createAutomaticAttackCommand, isAutomaticAttackTargetEligible } from "./client/attack-targeting.js";
 import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
@@ -1186,9 +1186,14 @@ function updateHover(pointer) {
     && selectedCombatUnits.length === state.selectedIds.length
     && selectedCombatUnits.every((unit) => ["Bow", "Sword"].includes(getPrototypeVisualFamily(unit)));
   const hoveringEnemy = entity?.team === "enemy";
+  const hoveredEntityKind = entity
+    ? game.units.some((unit) => unit.id === entity.id) ? "unit" : "building"
+    : null;
+  const canAttackHoveredTarget = hoveringEnemy
+    && isAutomaticAttackTargetEligible(entity, hoveredEntityKind);
   setGameCursorMode(state.buildMode ? (canBuildHere ? "build" : "unavailable")
     : showResource && selectedVillager ? "gather"
-      : hoveringEnemy && canAttackWithSelection ? "attack"
+      : canAttackHoveredTarget && canAttackWithSelection ? "attack"
         : state.attackMode ? "attack"
           : entity?.team === "player" ? "hand" : "select");
   const hoverInfo = document.querySelector("#hover-info");

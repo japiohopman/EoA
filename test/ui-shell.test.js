@@ -199,7 +199,9 @@ test("game pointer uses original CUR assets and targets enemies contextually", a
   assert.ok(main.includes('canBuildHere ? "build" : "unavailable"'));
   assert.ok(main.includes('showResource && selectedVillager ? "gather"'));
   assert.ok(main.includes("canAttackWithSelection"));
-  assert.ok(main.includes('hoveringEnemy && canAttackWithSelection ? "attack"'));
+  assert.match(main, /isAutomaticAttackTargetEligible\(entity, hoveredEntityKind\)/);
+  assert.match(main, /canAttackHoveredTarget && canAttackWithSelection/);
+  assert.match(main, /: state\.attackMode \? "attack"/);
   assert.ok(main.includes("getPrototypeVisualFamily(unit)"));
   assert.doesNotMatch(main, /gameCanvas\.style\.cursor\s*=/);
 
