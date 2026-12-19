@@ -1,7 +1,7 @@
 # EoA — current project status
 
 **Last reconciled:** 2026-12-19  
-**Implementation baseline inspected:** `7c44a606ee4d17e22d5cc1bb32487951b8700a03` (PR #70 merged)  
+**Implementation baseline inspected:** `1379638de300c9950850c1b4f4446bfcb514112d` (PR #72 merged)  
 **Product target:** a personal, non-commercial, local-first Age of Empires II-style game-jam game. See [Project Brief](PROJECT_BRIEF.md).
 
 ## Current delivery status
@@ -14,7 +14,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 
 - Canvas 2D isometric world, 64×64 match map, terrain manifest, camera, minimap and compact contextual HUD.
 - Dedicated mirrored `FIRST_MATCH_SCENARIO`: one Town Center per side, two Villagers and provisional Bow/Sword units per side, equal starting stockpiles and mirrored resource nodes.
-- Click/drag selection, group movement, keyboard zoom and deterministic A* path planning. Ordinary individual Move orders re-path around newly blocked waypoints with a bounded retry budget and visible blocked status (PR #70); formation and task-owned worker paths remain separate. The group HUD uses a fixed three-row grid and HP overlays inside unit portraits. Original `.cur` assets provide select/hand/build/gather/attack/unavailable cursors (PRs #62–#63). Combat-only Bow/Sword selections right-click enemy units/buildings to attack and ground to move (PR #66); cursor hover and attack commands share the same eligibility rules for live enemy targets (PR #67).
+- Click/drag selection, group movement, keyboard zoom and deterministic A* path planning. Ordinary individual Move orders re-path around newly blocked waypoints with a bounded retry budget and visible blocked status (PR #70). Movement enforces deterministic 0.50-tile centre spacing, reserves nearby unit-clearance cells and re-plans military formations as one shared group when a unit/building blocks a formation slot (PR #72); long-running Gather/Build task recovery still needs work. The group HUD uses a fixed three-row grid and HP overlays inside unit portraits. Original `.cur` assets provide select/hand/build/gather/attack/unavailable cursors (PRs #62–#63). Combat-only Bow/Sword selections right-click enemy units/buildings to attack and ground to move (PR #66); cursor hover and attack commands share the same eligibility rules for live enemy targets (PR #67).
 - Four-resource Villager loop: berries/Food, finite trees/Wood, Gold and Stone; carry, return and deposit; completed Mining Camp prerequisite for Gold/Stone.
 - Worker-driven House, Barracks and Mining Camp construction sites, fixed-tick progress, multiple builders and resumable work; the renderer progressively reveals foundation, walls, doorway and roof from that same progress (PR #60).
 - Full building placement footprints and validation: Town Center 4×4, House 2×2, Mining Camp 2×2 and Barracks 3×3. Every footprint cell is checked for bounds, grass/dirt terrain, units, resources and other buildings; a matching green/red preview is rendered. Navigation and builder/resource drop-off routes use the footprint perimeter (PR #64).
@@ -33,7 +33,7 @@ EoA runs locally in a desktop browser without a backend, account, mobile build o
 - Manual playtest of three-row group selection, portrait HP overlays, contextual pointers, staged construction visuals, the faster movement/animation pacing and dynamic movement recovery around newly blocked routes.
 - Dedicated original building sprite sheets: current buildings are drawn with simple Canvas geometry, not SVG or sprite-sheet artwork.
 - Manual playtest of full-footprint building placement, the green/red preview and workers approaching/building/delivering from structure edges.
-- Moving-unit spacing/avoidance, formation recovery and occupancy for static decorative nature props still need separate validation.
+- The 0.50-tile unit-spacing and dynamic formation-recovery rules are implemented and covered by tests (PR #72), but their feel in crowded browser play still needs validation. Long-running worker-task recovery and occupancy for static decorative nature props remain open.
 - Population/death/ownership edge cases and clear feedback for blocked non-production actions remain open; production rejection reasons are now explicit (PR #68).
 - Combat and economy pacing/balance based on actual playtesting.
 - Manual speaker/browser verification; per-asset provenance and applicable generation/service terms before distributing a public build.
@@ -101,11 +101,12 @@ Issues [#2](https://github.com/japiohopman/EoA/issues/2), [#3](https://github.co
 - [PR #67](https://github.com/japiohopman/EoA/pull/67) — shared target eligibility keeps automatic attack cursor feedback aligned with actual attack commands; merged as `e97e9dde1d6b359d1505fd7be988d38aebadb9c1`.
 - [PR #68](https://github.com/japiohopman/EoA/pull/68) — specific side-aware production rejection reasons and regression tests; merged as `3465ada2c9c7f08e97a5489799e7c3d1c82b1d96`.
 - [PR #70](https://github.com/japiohopman/EoA/pull/70) — bounded fixed-tick re-pathing for individual Move orders, retention of the assigned destination and a visible blocked reason after three failed attempts; merged as `7c44a606ee4d17e22d5cc1bb32487951b8700a03`.
+- [PR #72](https://github.com/japiohopman/EoA/pull/72) — deterministic 0.50-tile unit separation, unit-clearance path cells, shared dynamic formation re-routing and whole-formation stop feedback for an unreachable final slot; merged as `1379638de300c9950850c1b4f4446bfcb514112d`.
 
 ## Verification and trust
 
-- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**; PR #70 CI passed **187/187 tests**.
-- Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`), PR #64 (`5cfa6c2`) and PR #70 (`7c44a60`). The PR #70 post-merge run [#50505665841](https://github.com/japiohopman/EoA/actions/runs/50505665841) passed **187/187 tests**.
+- PR #49 CI passed **145 tests, 0 failed**; PR #51 CI passed **155 tests, 0 failed**; PRs #52, #54, #56, #58, #60, #62, #63 and #64 CI passed **156**, **158**, **160**, **164**, **169**, **169**, **169** and **176 tests**, respectively, with 0 failures. PR #68 CI passed **184/184 tests**; PR #70 CI passed **187/187 tests**; PR #72 CI passed **191/191 tests**.
+- Post-merge `main` CI passed for PR #62 (`ae1d4e5`), PR #63 (`cca27a0`), PR #64 (`5cfa6c2`), PR #70 (`7c44a60`) and PR #72 (`1379638`). The PR #72 post-merge run [#50518042390](https://github.com/japiohopman/EoA/actions/runs/50518042390) passed **191/191 tests**.
 - The CI gate does not run a browser, listen to audio or judge game balance. Those remain explicit manual-playtest checks.
 - No automatic hosted deployment is required; the default delivery path is local play.
 
