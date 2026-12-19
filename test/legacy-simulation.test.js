@@ -256,7 +256,7 @@ test("a mixed selection creates a military line formation while Villagers move i
  const bow=game.units.find(unit=>unit.id===6);
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const result=simulation.enqueuePlayerCommand("MoveUnits",{
-  unitIds:[villager.id,sword.id,bow.id],destination:{x:14,y:14}
+  unitIds:[villager.id,sword.id,bow.id],destination:{x:18,y:14}
  });
  assert.equal(result.accepted,true);
  simulation.step();
@@ -445,7 +445,7 @@ test("Stop preserves cargo; a new resource order deposits that cargo before reta
 
 test("multi-selected Villagers reserve distinct adjacent resource work positions",()=>{
  const game=makeResourceGame();
- game.units.push({id:2,type:"villager",x:8,y:9,hp:30,maxHp:30,team:"player",target:null,resource:null});
+ game.units.push({id:2,type:"villager",x:7,y:9,hp:30,maxHp:30,team:"player",target:null,resource:null});
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  assert.equal(simulation.enqueuePlayerCommand("GatherResources",{unitIds:[1,2],nodeId:30}).accepted,true);
  simulation.step();
