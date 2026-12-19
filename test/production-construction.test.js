@@ -4,7 +4,8 @@ import { SimGame } from "../src/game.js";
 import {
   applyLegacyPlayerCommand,
   createLegacySimulation,
-  processConstructionTasks
+  processConstructionTasks,
+  processPrototypeAttacks
 } from "../src/legacy-simulation.js";
 
 function makeGame(positions = [{ x: 14, y: 15 }]) {
@@ -436,4 +437,61 @@ test("a destroyed unfinished site releases its builder and can never be complete
   assert.equal(worker.target, null);
   assert.equal(worker.path, null);
   assert.equal(game.resources.wood, 175, "destroying the site does not refund its placement cost");
+});
+
+
+test("a House completes its construction lifecycle and is then destroyed by enemy combat", () => {
+  const game = makeGame();
+  const worker = game.units[0];
+  const site = game.placeBuilding("house", 16, 16);
+  assert.ok(site?.construction, "placement begins with an unfinished site");
+  worker.x = 15;
+  worker.y = 15;
+
+  const assignment = applyLegacyPlayerCommand(game, {
+    playerId: 1,
+    command: { type: "BuildBuilding", unitIds: [worker.id], buildingId: site.id }
+  });
+  assert.equal(assignment.accepted, true);
+  worker.target = null;
+  worker.path = null;
+  worker.pathIndex = 0;
+  processConstructionTasks(game, 25, { mapSize: 64, tick: 1 });
+
+  assert.equal(site.construction, null, "the assigned Villager completes the House");
+  assert.equal(site.hp, site.maxHp);
+  assert.equal(worker.constructionTask, null);
+  assert.equal(game.resources.wood, 175, "placement cost was charged once");
+
+  const attacker = {
+    id: 21,
+    type: "spearman",
+    x: 15,
+    y: 16,
+    hp: 55,
+    maxHp: 55,
+    team: "enemy",
+    prototypeVisualFamily: "Sword",
+    target: null,
+    resource: null,
+    lifeState: "Alive",
+    activity: "Idle"
+  };
+  game.units.push(attacker);
+  const attack = applyLegacyPlayerCommand(game, {
+    playerId: 2,
+    command: { type: "AttackBuildings", unitIds: [attacker.id], targetId: site.id }
+  });
+  assert.equal(attack.accepted, true, "the completed House is a valid enemy target");
+
+  for (let tick = 0; tick < 650 && game.buildings.some((building) => building.id === site.id); tick += 1) {
+    processPrototypeAttacks(game, tick);
+  }
+
+  assert.equal(game.buildings.some((building) => building.id === site.id), false,
+    "combat removes the destroyed completed building from the world");
+  assert.equal(site.hp, 0);
+  assert.equal(worker.constructionTask, null, "the former builder has no stale construction order");
+  assert.equal(game.resources.wood, 175, "destroying the completed House does not refund its cost");
+  assert.equal(attacker.attackTargetBuildingId, null);
 });
