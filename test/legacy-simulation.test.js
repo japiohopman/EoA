@@ -154,24 +154,103 @@ test("AttackUnits accepts a player Sword unit and creates a tick-based Attack or
  assert.equal(game.units[3].activity,"Moving");
 });
 
-test("manual prototype attack moves into range, plays Attacking and deals its first hit",()=>{
+test("a Bow/Sword unit immediately counterattacks when targeted and cancels its old movement order",()=>{
+ const game=makeGame();
+ const enemySword=game.units.find(unit=>unit.id===3);
+ const playerSword=game.units.find(unit=>unit.id===4);
+ playerSword.target={x:12,y:4};
+ playerSword.order={type:"Move",destination:{x:12,y:4}};
+ playerSword.activity="Moving";
+
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:2,command:{type:"AttackUnits",unitIds:[enemySword.id],targetId:playerSword.id}
+ });
+
+ assert.equal(result.accepted,true);
+ assert.equal(enemySword.attackTargetId,playerSword.id);
+ assert.equal(playerSword.attackTargetId,enemySword.id);
+ assert.equal(playerSword.attackTargetBuildingId,null);
+ assert.equal(playerSword.target,null);
+ assert.deepEqual(playerSword.order,{type:"Attack",targetId:enemySword.id});
+ assert.equal(playerSword.activity,"Moving");
+});
+
+test("an attacked Bow unit also cancels a stale Move order and retaliates",()=>{
+ const game=makeGame();
+ const enemySword=game.units.find(unit=>unit.id===3);
+ const playerBow=game.units.find(unit=>unit.id===4);
+ playerBow.prototypeVisualFamily="Bow";
+ playerBow.target={x:12,y:4};
+ playerBow.order={type:"Move",destination:{x:12,y:4}};
+ playerBow.activity="Moving";
+
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:2,command:{type:"AttackUnits",unitIds:[enemySword.id],targetId:playerBow.id}
+ });
+
+ assert.equal(result.accepted,true);
+ assert.equal(playerBow.attackTargetId,enemySword.id);
+ assert.equal(playerBow.target,null);
+ assert.deepEqual(playerBow.order,{type:"Attack",targetId:enemySword.id});
+});
+
+test("an attacked Villager does not counterattack the enemy combat unit",()=>{
+ const game=makeGame();
+ const enemySword=game.units.find(unit=>unit.id===3);
+ const villager=game.units.find(unit=>unit.id===1);
+ villager.target={x:1,y:2};
+ villager.order={type:"Move",destination:{x:1,y:2}};
+ villager.activity="Moving";
+
+ const result=applyLegacyPlayerCommand(game,{
+  playerId:2,command:{type:"AttackUnits",unitIds:[enemySword.id],targetId:villager.id}
+ });
+
+ assert.equal(result.accepted,true);
+ assert.equal(enemySword.attackTargetId,villager.id);
+ assert.equal(villager.attackTargetId,undefined);
+ assert.equal(villager.target.x,1);
+ assert.deepEqual(villager.order,{type:"Move",destination:{x:1,y:2}});
+});
+
+test("a combat unit keeps its existing valid attack order when a second enemy targets it",()=>{
+ const game=makeGame();
+ const defender=game.units.find(unit=>unit.id===4);
+ const originalTarget=game.units.find(unit=>unit.id===3);
+ const newAttacker={id:5,type:"spearman",prototypeVisualFamily:"Bow",x:6,y:6,
+  hp:55,maxHp:55,team:"enemy",target:null,resource:null};
+ game.units.push(newAttacker);
+ const existing=applyLegacyPlayerCommand(game,{
+  playerId:1,command:{type:"AttackUnits",unitIds:[defender.id],targetId:originalTarget.id}
+ });
+ assert.equal(existing.accepted,true);
+
+ const incoming=applyLegacyPlayerCommand(game,{
+  playerId:2,command:{type:"AttackUnits",unitIds:[newAttacker.id],targetId:defender.id}
+ });
+ assert.equal(incoming.accepted,true);
+ assert.equal(defender.attackTargetId,originalTarget.id);
+});
+
+test("manual prototype attack and automatic retaliation both reach range and deal damage",()=>{
  const game=makeGame();
  const simulation=createLegacySimulation(game,{tickRate:20,mapSize:64});
  const target=game.units.find(unit=>unit.id===3);
  const attacker=game.units.find(unit=>unit.id===4);
- const startingHp=target.hp;
+ const targetStartingHp=target.hp;
+ const attackerStartingHp=attacker.hp;
  assert.equal(simulation.enqueuePlayerCommand("AttackUnits",{unitIds:[4],targetId:3}).accepted,true);
  let sawAttacking=false;
  for(let i=0;i<200;i++){
   simulation.step();
   sawAttacking ||= attacker.activity==="Attacking";
-  if(target.hp<startingHp) break;
+  if(target.hp<targetStartingHp&&attacker.hp<attackerStartingHp) break;
  }
- assert.ok(target.hp<startingHp);
+ assert.ok(target.hp<targetStartingHp);
+ assert.ok(attacker.hp<attackerStartingHp);
  assert.equal(sawAttacking,true);
  assert.equal(attacker.lifeState,"Alive");
 });
-
 test("attack approach keeps facing along actual movement until the unit can attack",()=>{
  const game=new SimGame({aiEnabled:false,ambientCombatEnabled:false});
  const attacker=game.units.find(unit=>unit.id===3);

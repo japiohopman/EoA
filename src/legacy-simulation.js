@@ -424,7 +424,38 @@ function applyAttackOrder(game, envelope, target, targetType) {
       : { type: "Attack", targetId: target.id, targetType: "building" };
     setUnitActivity(unit, "Moving");
   }
+  if (targetType === "unit") {
+    beginDefensiveRetaliation(game, target, selection.units[0]);
+  }
   return { accepted: true };
+}
+
+/**
+ * A Bow/Sword unit that is newly targeted by an enemy automatically fights
+ * back unless it already has a valid combat order. This replaces any stale
+ * movement order, so military units do not keep walking away while under fire.
+ * Villagers intentionally have no attack profile and therefore never retaliate.
+ */
+function beginDefensiveRetaliation(game, defender, attacker) {
+  if (!defender || !attacker || defender.hp <= 0 || !isUnitAlive(defender)
+    || defender.team === attacker.team || !getPrototypeAttackProfile(defender)) return;
+
+  const currentTarget = defender.attackTargetBuildingId
+    ? game.buildings.find((building) => building.id === defender.attackTargetBuildingId
+      && building.team !== defender.team && building.hp > 0 && !building.construction)
+    : defender.attackTargetId
+      ? game.units.find((unit) => unit.id === defender.attackTargetId
+        && unit.team !== defender.team && unit.hp > 0 && isUnitAlive(unit))
+      : null;
+  if (currentTarget) return;
+
+  const playerId = defender.team === "player" ? 1 : defender.team === "enemy" ? 2 : null;
+  if (!playerId) return;
+
+  applyAttackOrder(game, {
+    playerId,
+    command: { unitIds: [defender.id] }
+  }, attacker, "unit");
 }
 
 function applyAttackCommand(game, envelope) {
@@ -759,8 +790,10 @@ export function processPrototypeAttacks(game, tick) {
       x: target.x - (dx / Math.max(distance, 1e-8)) * profile.range * 0.72,
       y: target.y - (dy / Math.max(distance, 1e-8)) * profile.range * 0.72
     };
-    const approachDistance = Math.hypot(approach.x - unit.x, approach.y - unit.y);
-    if (approachDistance > 0.16 || distance > profile.range) {
+    // Attack range is the real stopping condition. Requiring every unit to
+    // reach its exact approach waypoint can make two opposing units converge
+    // on the same cell and block each other during an automatic retaliation.
+    if (distance > profile.range) {
       unit.target = approach;
       setUnitActivity(unit, "Moving");
       unit.attackStartedTick = null;
