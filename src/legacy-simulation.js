@@ -80,6 +80,7 @@ export function syncLegacyUnitStates(game, tick = 0) {
     if (unit.formationMove) {
       setUnitActivity(unit, "Moving");
       unit.order = {
+        ...unit.order,
         type: "Move",
         destination: { ...unit.formationMove.destination },
         formationId: unit.formationMove.id,
