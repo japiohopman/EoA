@@ -32,7 +32,7 @@ export function getEdgeScrollCameraDelta(
 
   const edgeStrength = (position, size) => {
     const margin = Math.min(edgeSize, size / 3);
-    if (position < margin) return -((margin - position) / margin) ** 2;
+    if (position < margin) return -(((margin - position) / margin) ** 2);
     if (position > size - margin) return ((position - (size - margin)) / margin) ** 2;
     return 0;
   };
