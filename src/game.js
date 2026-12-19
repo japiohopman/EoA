@@ -6,6 +6,7 @@ import { RESOURCE_SOURCE_NODE_DEFINITIONS } from "./content/resource-definitions
 
 export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
 export const UNIT_MIN_SEPARATION = 0.50; // minimum centre-to-centre spacing in world tiles
+export const UNIT_MOVEMENT_STALL_TICKS = 8; // fixed ticks before navigation is re-planned around moving units
 
 function canUnitMoveTo(unit, x, y, units) {
   return units.every((other) => {
@@ -15,6 +16,64 @@ function canUnitMoveTo(unit, x, y, units) {
     if (nextDistance >= UNIT_MIN_SEPARATION - 1e-8) return true;
     return nextDistance > currentDistance + 1e-8;
   });
+}
+
+/**
+ * Try the direct movement step first. When another unit blocks it, try
+ * deterministic side-steps around the obstacle. The parity-based side
+ * preference makes two units meeting head-on choose opposite sides instead
+ * of repeatedly selecting the same blocked cell.
+ */
+function findSafeUnitMovementStep(unit, target, maxStep, units) {
+  const dx = target.x - unit.x;
+  const dy = target.y - unit.y;
+  const distance = Math.hypot(dx, dy);
+  const directDistance = Math.min(maxStep, distance);
+  const direct = distance > 1e-8
+    ? {
+      x: unit.x + (dx / distance) * directDistance,
+      y: unit.y + (dy / distance) * directDistance
+    }
+    : { x: unit.x, y: unit.y };
+
+  if (canUnitMoveTo(unit, direct.x, direct.y, units)) {
+    return {
+      x: direct.x,
+      y: direct.y,
+      reached: distance <= maxStep + 1e-8
+    };
+  }
+
+  if (maxStep <= 0) return null;
+  const heading = distance > 1e-8
+    ? Math.atan2(dy, dx)
+    : Math.atan2(unit.facing?.y ?? 0, unit.facing?.x ?? 1);
+  const preferredSide = unit.id % 2 === 0 ? -1 : 1;
+  const sideOrder = [preferredSide, -preferredSide];
+  const detourAngles = [35, 50, 65, 80, 90, 100];
+  let best = null;
+
+  for (const side of sideOrder) {
+    for (const degrees of detourAngles) {
+      const angle = heading + side * degrees * Math.PI / 180;
+      const forwardProgress = Math.cos(angle - heading);
+      if (forwardProgress < -0.2) continue;
+      const candidate = {
+        x: unit.x + Math.cos(angle) * maxStep,
+        y: unit.y + Math.sin(angle) * maxStep
+      };
+      if (!canUnitMoveTo(unit, candidate.x, candidate.y, units)) continue;
+
+      const remainingDistance = Math.hypot(target.x - candidate.x, target.y - candidate.y);
+      const sidePenalty = side === preferredSide ? 0 : maxStep * 0.02;
+      const score = remainingDistance + sidePenalty;
+      if (!best || score < best.score - 1e-10) {
+        best = { ...candidate, score };
+      }
+    }
+  }
+
+  return best ? { x: best.x, y: best.y, reached: false } : null;
 }
 
 export class SimGame {
@@ -52,6 +111,9 @@ export class SimGame {
     this.enemyResources = { ...(start.enemyResources ?? defaults.enemyResources) };
     this.units = (start.units ?? defaults.units).map((unit) => ({
       ...unit,
+      movementBlockedTicks: Number.isSafeInteger(unit.movementBlockedTicks)
+        ? Math.max(0, unit.movementBlockedTicks)
+        : 0,
       ...(unit.prototypeVisualFamily ? {
         combatStance: unit.combatStance ?? (unit.team === "enemy" ? "offence" : "defence")
       } : {}),
@@ -424,15 +486,12 @@ export class SimGame {
         }
       } else if (unit.target) {
         const target = unit.target;
-        const dx = target.x - unit.x;
-        const dy = target.y - unit.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance < 0.08) {
-          // Snap to the accepted waypoint; otherwise workers can stop just outside
-          // a resource/drop-off radius and continually re-plan the same final step.
-          if (canUnitMoveTo(unit, target.x, target.y, this.units)) {
-            unit.x = target.x;
-            unit.y = target.y;
+        const speed = UNIT_MOVE_SPEED * dt;
+        const movement = findSafeUnitMovementStep(unit, target, speed, this.units);
+        if (movement) {
+          unit.x = movement.x;
+          unit.y = movement.y;
+          if (movement.reached) {
             if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
               unit.target = { ...unit.path[unit.pathIndex] };
               unit.pathIndex += 1;
@@ -442,31 +501,16 @@ export class SimGame {
               unit.pathIndex = 0;
             }
           }
-        } else {
-          const speed = UNIT_MOVE_SPEED * dt;
-          const step = Math.min(speed, distance);
-          const nextX = unit.x + dx / distance * step;
-          const nextY = unit.y + dy / distance * step;
-          if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
-            unit.x = nextX;
-            unit.y = nextY;
-            if (step >= distance - 1e-8) {
-              if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
-                unit.target = { ...unit.path[unit.pathIndex] };
-                unit.pathIndex += 1;
-              } else {
-                unit.target = null;
-                unit.path = null;
-                unit.pathIndex = 0;
-              }
-            }
-          }
         }
       }
 
       const movedX = unit.x - previousX;
       const movedY = unit.y - previousY;
       const movedDistance = Math.hypot(movedX, movedY);
+      const hasMovementIntent = Boolean(unit.target || unit.formationMove);
+      unit.movementBlockedTicks = hasMovementIntent && movedDistance <= 1e-8
+        ? (unit.movementBlockedTicks ?? 0) + 1
+        : 0;
       if (movedDistance > 1e-8) {
         unit.facing = { x: movedX / movedDistance, y: movedY / movedDistance };
       }
