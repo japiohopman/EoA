@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SimGame, UNIT_MOVE_SPEED } from "../src/game.js";
+import { SimGame, UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED } from "../src/game.js";
 
 test("training a Villager deducts 50 Food and spawns after the 17-second EoA queue time", () => {
   const game = new SimGame({ aiEnabled: false, ambientCombatEnabled: false });
@@ -131,4 +131,31 @@ test("queued Villagers do not spawn on the same cell",()=>{
   assert.equal(produced.length,2);
   assert.notDeepEqual({x:produced[0].x,y:produced[0].y},{x:produced[1].x,y:produced[1].y});
   assert.ok(Math.hypot(produced[0].x-produced[1].x,produced[0].y-produced[1].y)>=0.7);
+});
+
+
+test("moving units maintain a minimum separation when their paths converge", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: {
+      units: [
+        { id: 1, type: "villager", x: 5, y: 5, hp: 25, maxHp: 25, team: "player", target: { x: 6, y: 5 } },
+        { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } }
+      ],
+      buildings: [],
+      resourceNodes: [],
+      mapSize: 64
+    }
+  });
+
+  for (let tick = 0; tick < 40; tick += 1) {
+    game.update(0.05);
+    const [first, second] = game.units;
+    const distance = Math.hypot(first.x - second.x, first.y - second.y);
+    assert.ok(distance >= UNIT_MIN_SEPARATION - 1e-8);
+  }
+
+  assert.ok(game.units.every((unit) => unit.target !== null),
+    "a blocked movement step must not discard either unit's order");
 });
