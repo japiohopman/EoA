@@ -329,7 +329,7 @@ test("a military formation replans one shared route around a unit that enters it
   const game = practiceGame([
     { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
     { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
-  ]);
+  ], [{ id: 89, type: "house", x: 7, y: 5 }]);
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
   assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
     unitIds: [1, 2],
@@ -345,11 +345,12 @@ test("a military formation replans one shared route around a unit that enters it
   assert.ok(formation.route.length > 2);
 
   const blockedRoutePoint = formation.route[Math.min(formation.routeIndex + 1, formation.route.length - 1)];
+  const firstOffset = formation.offset;
   const blocker = {
     id: 90,
     type: "villager",
-    x: blockedRoutePoint.x,
-    y: blockedRoutePoint.y,
+    x: blockedRoutePoint.x + firstOffset.x,
+    y: blockedRoutePoint.y + firstOffset.y,
     hp: 25,
     maxHp: 25,
     team: "enemy",
