@@ -976,6 +976,10 @@ function applyBuildBuildingCommand(game, selection, buildingId, mapSize) {
 const WORKER_TASK_REPATH_COOLDOWN_TICKS = 10;
 
 export function processConstructionTasks(game, dt, { mapSize = 64, tick = 0 } = {}) {
+  // Destroyed unfinished sites must leave the world so their footprints become buildable again.
+  game.buildings = (game.buildings ?? []).filter((building) =>
+    !(building.construction && building.hp <= 0)
+  );
   const workers = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
   const contributorsByBuilding = new Map();
   for (const unit of workers) {
