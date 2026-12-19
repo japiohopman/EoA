@@ -114,6 +114,27 @@ test("camera and zoom changes refresh the build preview from the last pointer po
   assert.match(main, /function handleMinimapClick\(event\)[\s\S]*?refreshHoverFromLastPointer\(\);/);
 });
 
+test("combat HUD exposes distinct Offence/Defence stances and per-unit recognition/weapon range rings", () => {
+  assert.match(main, /SetCombatStance/);
+  assert.match(main, /offenceButton\?\.setAttribute\("aria-pressed"/);
+  assert.match(main, /defenceButton\?\.setAttribute\("aria-pressed"/);
+  assert.match(main, /label: "Offence"/);
+  assert.match(main, /label: "Defence"/);
+  assert.match(main, /drawUnitCombatRadii/);
+  assert.match(main, /recognitionRadius/);
+  assert.match(main, /attackRange/);
+  assert.match(css, /\.action-slot\[aria-pressed="true"\]/);
+});
+
+test("selected production buildings show an editable five-slot queue with per-item cancellation", () => {
+  assert.match(main, /function updateProductionQueueDisplay\(entity\)/);
+  assert.match(main, /production-queue-items/);
+  assert.match(main, /Production queue · \$\{queue\.length\}\/5/);
+  assert.match(main, /Cancel \$\{name\} in production queue/);
+  assert.match(css, /\.production-queue-items/);
+  assert.match(css, /\.production-queue-item\[data-status="training"\]/);
+});
+
 test("selected Villagers send a GatherResources command from a visible resource marker", () => {
   const clickHandler = main.slice(main.indexOf("function handleWorldClick(event)"), main.indexOf("function pointerPosition(event)"));
   const resourceHit = clickHandler.indexOf("const node = selectedVillagers.length ? findResourceNodeAt(pointer) : null;");

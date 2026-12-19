@@ -4,6 +4,7 @@ import { findEntityAtScreenPoint } from "./client/entity-targeting.js";
 import { getBuildingConstructionVisual } from "./building-visuals.js";
 import { getBuildingFootprintTiles } from "./building-footprints.js";
 import { UNIT_PRODUCTION_DEFINITIONS } from "./content/production-definitions.js";
+import { COMBAT_STANCES, getUnitCombatDefinition } from "./content/combat-definitions.js";
 import { RESOURCE_CARRY_CAPACITY, RESOURCE_GATHERING_DEFINITIONS } from "./content/resource-definitions.js";
 import { FIRST_MATCH_SCENARIO } from "./content/scenarios/first-match.js";
 import { createLegacySimulation } from "./legacy-simulation.js";
@@ -623,9 +624,39 @@ function drawBuilding(building) {
   }
 }
 
+function drawProjectedWorldRadius(x, y, radius, strokeStyle, dashed = false) {
+  if (!Number.isFinite(radius) || radius <= 0) return;
+  const segments = 72;
+  gameContext.save();
+  gameContext.strokeStyle = strokeStyle;
+  gameContext.lineWidth = Math.max(1, 1.15 * state.zoom);
+  gameContext.setLineDash(dashed ? [4 * state.zoom, 3 * state.zoom] : []);
+  gameContext.beginPath();
+  for (let index = 0; index <= segments; index += 1) {
+    const angle = (index / segments) * Math.PI * 2;
+    const point = worldPoint(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    if (index === 0) gameContext.moveTo(point.x, point.y);
+    else gameContext.lineTo(point.x, point.y);
+  }
+  gameContext.closePath();
+  gameContext.stroke();
+  gameContext.restore();
+}
+
+function drawUnitCombatRadii(unit) {
+  if (unit.team !== "player" || !state.selectedIds.includes(unit.id)) return;
+  const profile = getUnitCombatDefinition(unit);
+  if (!profile) return;
+  // Dashed outer ring: acquisition/recognition radius. Solid inner ring:
+  // real weapon reach, where simulation damage can actually be applied.
+  drawProjectedWorldRadius(unit.x, unit.y, profile.recognitionRadius, "rgba(110, 211, 205, .88)", true);
+  drawProjectedWorldRadius(unit.x, unit.y, profile.attackRange, "rgba(244, 202, 112, .95)", false);
+}
+
 function drawUnit(unit) {
   const point = worldPoint(unit.x, unit.y);
   const selected = state.selectedIds.includes(unit.id);
+  if (selected) drawUnitCombatRadii(unit);
   const family = getPrototypeVisualFamily(unit);
   const moving = unit.activity === "Moving";
   const lifeState = unit.lifeState ?? "Alive";
@@ -910,8 +941,14 @@ function entityRole(entity) {
     return entity.activity && entity.activity !== "Idle" ? entity.activity : "Idle";
   }
   if (game.units.some((unit) => unit.id === entity.id)) {
-    const family = getPrototypeVisualFamily(entity);
-    return family === "Bow" ? "Ranged unit" : family === "Sword" ? "Melee unit" : "Unit";
+    const profile = getUnitCombatDefinition(entity);
+    if (profile) {
+      const stance = entity.combatStance ?? (entity.team === "enemy" ? COMBAT_STANCES.OFFENCE : COMBAT_STANCES.DEFENCE);
+      const stanceLabel = stance === COMBAT_STANCES.OFFENCE ? "Offence" : "Defence";
+      const familyLabel = profile.family === "Bow" ? "Ranged unit" : "Melee unit";
+      return `${familyLabel} · ${stanceLabel} · Detect ${profile.recognitionRadius} · Attack ${profile.attackRange}`;
+    }
+    return "Unit";
   }
   if (entity.construction) {
     const progress = Math.floor(100 * entity.construction.progressSeconds / entity.construction.workRequiredSeconds);
@@ -947,6 +984,86 @@ function entityIcon(entity) {
   return "./public/assets/UI/actions/buildings.svg";
 }
 
+function productionQueueIcon(unitType) {
+  return ({
+    villager: "./public/assets/icons/units/villager.svg",
+    swordsman: "./public/assets/icons/units/sword.svg",
+    archer: "./public/assets/icons/units/bow.svg"
+  })[unitType] ?? "./public/assets/UI/actions/attack.svg";
+}
+
+function updateProductionQueueDisplay(entity) {
+  const selectionPanel = document.querySelector("#selection-panel");
+  let panel = selectionPanel.querySelector(".production-queue");
+  const isProductionBuilding = entity?.team === "player"
+    && ["town-center", "barracks"].includes(entity.type);
+  const queue = isProductionBuilding ? (entity.productionQueue ?? []) : [];
+  if (!queue.length) {
+    panel?.remove();
+    selectionPanel.classList.remove("has-production-queue");
+    return;
+  }
+
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.className = "production-queue";
+    const heading = document.createElement("div");
+    heading.className = "production-queue-heading";
+    const items = document.createElement("div");
+    items.className = "production-queue-items";
+    panel.append(heading, items);
+    selectionPanel.append(panel);
+  }
+  selectionPanel.classList.add("has-production-queue");
+  panel.querySelector(".production-queue-heading").textContent = `Production queue · ${queue.length}/5`;
+
+  const items = panel.querySelector(".production-queue-items");
+  const queueKey = queue.map((item) => item.id).join(",");
+  if (items.dataset.queueKey !== queueKey) {
+    items.replaceChildren();
+    for (const [index, item] of queue.entries()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "production-queue-item";
+      button.dataset.itemId = String(item.id);
+      const image = document.createElement("img");
+      image.src = productionQueueIcon(item.unitType);
+      image.alt = "";
+      image.draggable = false;
+      const number = document.createElement("span");
+      number.className = "production-queue-number";
+      number.textContent = String(index + 1);
+      const progressTrack = document.createElement("span");
+      progressTrack.className = "production-queue-progress";
+      const progressFill = document.createElement("span");
+      progressFill.className = "production-queue-progress-fill";
+      progressTrack.append(progressFill);
+      button.append(image, number, progressTrack);
+      button.addEventListener("click", () => dispatchPlayerCommand("CancelProduction", {
+        buildingId: entity.id,
+        itemId: item.id
+      }));
+      items.append(button);
+    }
+    items.dataset.queueKey = queueKey;
+  }
+
+  for (const [index, item] of queue.entries()) {
+    const button = items.children[index];
+    if (!button) continue;
+    const name = UNIT_PRODUCTION_DEFINITIONS[item.unitType]?.displayName ?? item.unitType;
+    const status = item.status === "blocked" ? "Blocked" : index === 0 ? "Training" : "Queued";
+    button.dataset.status = item.status ?? (index === 0 ? "training" : "queued");
+    button.title = `Cancel ${name} · ${status} (refund cost)`;
+    button.setAttribute("aria-label", `Cancel ${name} in production queue`);
+    const progress = index === 0
+      ? Math.max(0, Math.min(100, 100 * item.progressSeconds / item.durationSeconds))
+      : 0;
+    const fill = button.querySelector(".production-queue-progress-fill");
+    if (fill) fill.style.width = `${progress}%`;
+  }
+}
+
 function appendUnitHealthMeter(portrait, unit) {
   const track = document.createElement("span");
   track.className = "unit-health-track";
@@ -963,12 +1080,13 @@ function updateUnitHealthMeter(portrait, unit) {
   if (fill) fill.style.width = `${Math.max(0, Math.min(100, 100 * unit.hp / unit.maxHp))}%`;
 }
 
-function makeActionButton(label, icon, callback, disabled = false) {
+function makeActionButton(label, icon, callback, disabled = false, active = false) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "action-slot";
   button.title = label;
   button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", active ? "true" : "false");
   button.disabled = disabled;
 
   const image = document.createElement("img");
@@ -994,7 +1112,7 @@ function renderActionGrid(commands, actions) {
       commands.append(empty);
       continue;
     }
-    commands.append(makeActionButton(action.label, action.icon, action.callback, action.disabled));
+    commands.append(makeActionButton(action.label, action.icon, action.callback, action.disabled, action.active));
   }
 }
 
@@ -1015,6 +1133,7 @@ function renderInteractionPanel() {
   const info = document.querySelector("#selection-panel");
   const commands = document.querySelector("#command-grid");
   info.replaceChildren();
+  info.classList.remove("has-production-queue");
 
   if (!selected.length) {
     renderActionGrid(commands, []);
@@ -1025,6 +1144,28 @@ function renderInteractionPanel() {
   const selectedUnits = selected.filter((entity) =>
     game.units.some((unit) => unit.id === entity.id && unit.team === "player")
   );
+
+  const combatUnits = selectedUnits.filter((unit) => getUnitCombatDefinition(unit));
+  const stanceActions = combatUnits.length ? {
+    offence: {
+      label: "Offence",
+      icon: "./public/assets/UI/actions/offence.svg",
+      active: combatUnits.every((unit) => (unit.combatStance ?? COMBAT_STANCES.DEFENCE) === COMBAT_STANCES.OFFENCE),
+      callback: () => dispatchPlayerCommand("SetCombatStance", {
+        unitIds: combatUnits.map((unit) => unit.id),
+        stance: COMBAT_STANCES.OFFENCE
+      })
+    },
+    defence: {
+      label: "Defence",
+      icon: "./public/assets/UI/actions/defence.svg",
+      active: combatUnits.every((unit) => (unit.combatStance ?? COMBAT_STANCES.DEFENCE) === COMBAT_STANCES.DEFENCE),
+      callback: () => dispatchPlayerCommand("SetCombatStance", {
+        unitIds: combatUnits.map((unit) => unit.id),
+        stance: COMBAT_STANCES.DEFENCE
+      })
+    }
+  } : null;
 
   const stopAction = {
     label: "Stop",
@@ -1068,6 +1209,10 @@ function renderInteractionPanel() {
           setGameCursorMode("attack");
         }
       };
+    }
+    if (stanceActions) {
+      actions[6] = stanceActions.offence;
+      actions[7] = stanceActions.defence;
     }
     if (selectedUnits.length) actions[9] = stopAction;
 
@@ -1152,6 +1297,7 @@ function renderInteractionPanel() {
   details.append(health);
   card.append(portrait, details);
   info.append(card);
+  updateProductionQueueDisplay(entity);
 
   // Enemy entities are inspectable, never commandable through the player HUD.
   if (entity.team !== "player") {
@@ -1197,7 +1343,7 @@ function renderInteractionPanel() {
       icon: "./public/assets/UI/actions/enter-building.svg",
       disabled: true
     };
-    if (["Bow", "Sword"].includes(getPrototypeVisualFamily(entity))) {
+    if (getUnitCombatDefinition(entity)) {
       actions[5] = {
         label: "Attack",
         icon: "./public/assets/UI/actions/attack.svg",
@@ -1208,6 +1354,10 @@ function renderInteractionPanel() {
           setGameCursorMode("attack");
         }
       };
+      if (stanceActions) {
+        actions[6] = stanceActions.offence;
+        actions[7] = stanceActions.defence;
+      }
     }
     actions[9] = stopAction;
   } else if (entity.type === "town-center") {
@@ -1259,6 +1409,21 @@ function renderInteractionPanel() {
 
 function updateSelectionStatus() {
   const selected = state.selectedIds.map((id) => game.getEntity(id)).filter(Boolean);
+  const selectedCombatUnits = selected.filter((entity) =>
+    game.units.some((unit) => unit.id === entity.id && unit.team === "player")
+      && getUnitCombatDefinition(entity)
+  );
+  const allInStance = (stance) => selectedCombatUnits.length > 0
+    && selectedCombatUnits.every((unit) =>
+      (unit.combatStance ?? COMBAT_STANCES.DEFENCE) === stance
+    );
+  const offenceButton = [...document.querySelectorAll("#command-grid .action-slot")]
+    .find((button) => button.getAttribute("aria-label") === "Offence");
+  const defenceButton = [...document.querySelectorAll("#command-grid .action-slot")]
+    .find((button) => button.getAttribute("aria-label") === "Defence");
+  offenceButton?.setAttribute("aria-pressed", allInStance(COMBAT_STANCES.OFFENCE) ? "true" : "false");
+  defenceButton?.setAttribute("aria-pressed", allInStance(COMBAT_STANCES.DEFENCE) ? "true" : "false");
+
   if (selected.length !== 1) {
     for (const portrait of document.querySelectorAll("#selection-panel .unit-portrait[data-unit-id]")) {
       const unitId = Number(portrait.dataset.unitId);
@@ -1268,6 +1433,7 @@ function updateSelectionStatus() {
     return;
   }
   const entity = selected[0];
+  updateProductionQueueDisplay(entity);
   if (game.units.some((unit) => unit.id === entity.id)) {
     updateUnitHealthMeter(document.querySelector("#selection-panel .entity-portrait"), entity);
   }
