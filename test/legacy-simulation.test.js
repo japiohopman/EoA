@@ -1114,3 +1114,70 @@ test("a destroyed drop-off is replaced by another eligible Town Center without l
   assert.equal(villager.inventory.amount, 0);
   assert.equal(villager.inventory.resourceType, null);
 });
+
+
+test("a resource node depleted before a Villager arrives ends the task without granting resources", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  villager.x = 15;
+  villager.y = 15;
+  const stockpileBefore = game.resources.food;
+  const node = game.resourceNodes.find((candidate) => candidate.id === 30);
+
+  assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [villager.id],
+    nodeId: node.id
+  }).accepted, true);
+  simulation.step();
+  assert.equal(villager.resourceTask.state, "MovingToResource");
+  assert.ok(villager.target);
+
+  node.amount = 0;
+  simulation.step();
+
+  assert.equal(game.resourceNodes.some((candidate) => candidate.id === node.id), false);
+  assert.equal(villager.resourceTask, null);
+  assert.equal(villager.inventory?.amount ?? 0, 0);
+  assert.equal(game.resources.food, stockpileBefore);
+});
+
+test("a resource node depleted while a Villager carries cargo sends the cargo to a drop-off exactly once", () => {
+  const game = makeResourceGame();
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const villager = game.units[0];
+  const stockpileBefore = game.resources.food;
+  const node = game.resourceNodes.find((candidate) => candidate.id === 30);
+
+  assert.equal(simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [villager.id],
+    nodeId: node.id
+  }).accepted, true);
+  simulation.step();
+
+  for (let tick = 0; tick < 100 && !(villager.inventory?.amount > 0); tick += 1) {
+    simulation.step();
+  }
+  assert.ok(villager.inventory.amount > 0);
+  const carried = villager.inventory.amount;
+  node.amount = 0;
+  simulation.step();
+
+  assert.equal(game.resourceNodes.some((candidate) => candidate.id === node.id), false);
+  assert.equal(villager.resourceTask.state, "Returning");
+  assert.equal(villager.inventory.resourceType, "food");
+  assert.equal(villager.inventory.amount, carried);
+  assert.equal(game.resources.food, stockpileBefore);
+
+  for (let tick = 0; tick < 500 && game.resources.food === stockpileBefore; tick += 1) {
+    simulation.step();
+  }
+  assert.equal(game.resources.food - stockpileBefore, carried);
+  assert.equal(villager.inventory.amount, 0);
+  assert.equal(villager.inventory.resourceType, null);
+  assert.equal(villager.resourceTask, null);
+
+  for (let tick = 0; tick < 20; tick += 1) simulation.step();
+  assert.equal(game.resources.food - stockpileBefore, carried,
+    "the same cargo must not be deposited a second time");
+});
