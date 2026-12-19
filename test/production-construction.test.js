@@ -102,12 +102,36 @@ test("finished production remains queued when no spawn position is available, th
   assert.equal(game.buildings[0].productionQueue.length, 0);
 });
 
+test("building placement validates the complete footprint, map edge, water, units and resources", () => {
+  const game = makeGame([{ x: 5, y: 5 }]);
+  assert.equal(game.canPlaceBuilding("house", 16, 16), true, "open grass/dirt footprint is valid");
+  assert.equal(game.canPlaceBuilding("house", 0, 0), false, "footprint cannot extend beyond map edge");
+  assert.equal(game.canPlaceBuilding("house", 21, 21), false, "water tiles cannot be built on");
+  assert.equal(game.canPlaceBuilding("house", 6, 6), false, "a unit anywhere in the footprint blocks placement");
+  assert.equal(game.canPlaceBuilding("house", 25, 25), false, "resource nodes anywhere in the footprint block placement");
+  assert.equal(game.canPlaceBuilding("house", 12, 10), false, "existing Town Center footprint blocks placement");
+
+  const woodBefore = game.resources.wood;
+  assert.equal(game.placeBuilding("house", 25, 25), null, "invalid placement does not create a site");
+  assert.equal(game.resources.wood, woodBefore, "invalid placement does not charge resources");
+});
+
+test("building placement stores the footprint used by later navigation and collision checks", () => {
+  const game = makeGame([{ x: 5, y: 5 }]);
+  const house = game.placeBuilding("house", 16, 16);
+  assert.deepEqual(house.footprint, { width: 2, height: 2 });
+  assert.equal(game.isOccupied(15, 15), true);
+  assert.equal(game.isOccupied(16, 16), true);
+  assert.equal(game.isOccupied(14, 15), false);
+  assert.equal(game.canPlaceBuilding("house", 14, 16), false, "overlapping footprints are rejected");
+});
+
 test("PlaceBuilding charges cost once and the site only adds population after Villager construction", () => {
   const game = makeGame();
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
   const initialCap = game.populationCap("player");
   assert.equal(simulation.enqueuePlayerCommand("PlaceBuilding", {
-    unitIds: [1], buildingType: "house", x: 15, y: 15
+    unitIds: [1], buildingType: "house", x: 16, y: 16
   }).accepted, true);
   simulation.step();
 
@@ -123,8 +147,8 @@ test("PlaceBuilding charges cost once and the site only adds population after Vi
 });
 
 test("two builders contribute independently to the same construction site", () => {
-  const game = makeGame([{ x: 14, y: 15 }, { x: 16, y: 15 }]);
-  const site = game.placeBuilding("house", 15, 15);
+  const game = makeGame([{ x: 14, y: 15 }, { x: 14, y: 16 }]);
+  const site = game.placeBuilding("house", 16, 16);
   const result = applyLegacyPlayerCommand(game, {
     playerId: 1,
     command: { type: "BuildBuilding", unitIds: [1, 2], buildingId: site.id }
@@ -167,7 +191,7 @@ test("Stop pauses construction without losing site progress; builders can resume
 
 test("an unfinished Mining Camp does not unlock Gold or Stone mining", () => {
   const game = makeGame();
-  const camp = game.placeBuilding("mining-camp", 24, 25);
+  const camp = game.placeBuilding("mining-camp", 30, 30);
   assert.ok(camp.construction);
   const result = applyLegacyPlayerCommand(game, {
     playerId: 1,
