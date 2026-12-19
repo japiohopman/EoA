@@ -973,7 +973,9 @@ function applyBuildBuildingCommand(game, selection, buildingId, mapSize) {
   return { accepted: true, buildingId: building.id };
 }
 
-export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
+const WORKER_TASK_REPATH_COOLDOWN_TICKS = 10;
+
+export function processConstructionTasks(game, dt, { mapSize = 64, tick = 0 } = {}) {
   const workers = [...(game.units ?? [])].sort((a, b) => a.id - b.id);
   const contributorsByBuilding = new Map();
   for (const unit of workers) {
@@ -981,18 +983,42 @@ export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
     if (!task || unit.type !== "villager" || unit.hp <= 0) continue;
     const building = game.buildings.find((candidate) => candidate.id === task.buildingId
       && candidate.team === unit.team && candidate.construction);
-    if (!building) { unit.constructionTask = null; continue; }
+    if (!building) {
+      unit.constructionTask = null;
+      clearUnitMovePath(unit);
+      continue;
+    }
+    if (task.state === "Blocked" && Number.isSafeInteger(task.lastRepathTick)
+      && tick - task.lastRepathTick < WORKER_TASK_REPATH_COOLDOWN_TICKS) continue;
+
     const distance = distanceToBuildingFootprint(unit, building);
     const hasRouteInProgress = Boolean(unit.target || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
     if (distance <= BUILDING_WORK_RADIUS && !hasRouteInProgress) {
-      task.state = "Building"; task.blockedReason = null;
+      task.state = "Building";
+      task.blockedReason = null;
       const list = contributorsByBuilding.get(building.id) ?? [];
-      list.push(unit); contributorsByBuilding.set(building.id, list); continue;
+      list.push(unit);
+      contributorsByBuilding.set(building.id, list);
+      continue;
     }
-    if (hasRouteInProgress) { task.state = "MovingToSite"; continue; }
+    if (hasRouteInProgress) {
+      task.state = "MovingToSite";
+      continue;
+    }
     const route = findAdjacentRoute(game, unit, building, mapSize, new Set([unit.id]));
-    if (route) { task.state = "MovingToSite"; task.blockedReason = null; setTaskRoute(unit, route); }
-    else { task.state = "Blocked"; task.blockedReason = "No reachable construction position."; }
+    if (route) {
+      task.state = "MovingToSite";
+      task.blockedReason = null;
+      task.repathAttempts = 0;
+      task.lastRepathTick = tick;
+      setTaskRoute(unit, route);
+    } else {
+      task.state = "Blocked";
+      task.blockedReason = "No reachable construction position.";
+      task.repathAttempts = (task.repathAttempts ?? 0) + 1;
+      task.lastRepathTick = tick;
+      clearUnitMovePath(unit);
+    }
   }
   for (const [buildingId, contributors] of contributorsByBuilding) {
     const building = game.buildings.find((candidate) => candidate.id === buildingId && candidate.construction);
@@ -1001,8 +1027,11 @@ export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
     construction.progressSeconds = Math.min(construction.workRequiredSeconds,
       construction.progressSeconds + contributors.length * BUILDER_WORK_RATE_PER_SECOND * dt);
     if (construction.progressSeconds + 1e-9 >= construction.workRequiredSeconds) {
-      building.construction = null; building.hp = building.maxHp;
-      for (const unit of workers) if (unit.constructionTask?.buildingId === buildingId) unit.constructionTask = null;
+      building.construction = null;
+      building.hp = building.maxHp;
+      for (const unit of workers) {
+        if (unit.constructionTask?.buildingId === buildingId) unit.constructionTask = null;
+      }
     }
   }
 }
@@ -1193,10 +1222,14 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
       }
       if (Math.hypot(node.x - unit.x, node.y - unit.y) > RESOURCE_WORK_RADIUS) {
         const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
-        if (route) setTaskRoute(unit, route);
-        else {
+        if (route) {
+          task.state = "MovingToResource";
+          task.blockedReason = null;
+          setTaskRoute(unit, route);
+        } else {
           task.state = "Blocked";
           task.blockedReason = "Villager cannot reach the resource node.";
+          clearUnitMovePath(unit);
         }
         continue;
       }
@@ -1255,6 +1288,117 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
     }
   }
 }
+
+/**
+ * Recover Villager task routes when a live waypoint becomes occupied. Re-routing
+ * changes only movement/task metadata: carried inventory, node amounts and
+ * construction progress stay authoritative and untouched.
+ */
+function processBlockedWorkerTaskMoves(game, tick, mapSize) {
+  const workers = [...(game.units ?? [])]
+    .filter((unit) => unit.type === "villager" && unit.hp > 0 && isUnitAlive(unit))
+    .sort((a, b) => a.id - b.id);
+
+  for (const unit of workers) {
+    const task = unit.constructionTask ?? unit.resourceTask;
+    if (!task) continue;
+    const hasRouteInProgress = Boolean(unit.target
+      || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
+    const retryBlockedTask = task.state === "Blocked" && !hasRouteInProgress;
+    if (!hasRouteInProgress && !retryBlockedTask) continue;
+
+    const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
+    const pathBlocked = hasRouteInProgress && hasBlockedMoveWaypoint(unit, grid);
+    if (!pathBlocked && !retryBlockedTask) continue;
+
+    const lastRepathTick = Number.isSafeInteger(task.lastRepathTick)
+      ? task.lastRepathTick
+      : tick - WORKER_TASK_REPATH_COOLDOWN_TICKS;
+    if (tick - lastRepathTick < WORKER_TASK_REPATH_COOLDOWN_TICKS) continue;
+    task.lastRepathTick = tick;
+    task.repathAttempts = (Number.isSafeInteger(task.repathAttempts) ? task.repathAttempts : 0) + 1;
+
+    if (unit.constructionTask) {
+      const building = game.buildings.find((candidate) => candidate.id === task.buildingId
+        && candidate.team === unit.team && candidate.construction);
+      if (!building) {
+        unit.constructionTask = null;
+        clearUnitMovePath(unit);
+        continue;
+      }
+      const route = findAdjacentRoute(game, unit, building, mapSize, new Set([unit.id]));
+      if (route) {
+        task.state = "MovingToSite";
+        task.blockedReason = null;
+        task.repathAttempts = 0;
+        setTaskRoute(unit, route);
+      } else {
+        task.state = "Blocked";
+        task.blockedReason = "No reachable construction position.";
+        clearUnitMovePath(unit);
+      }
+      continue;
+    }
+
+    const resourceTask = unit.resourceTask;
+    const inventory = unit.inventory ?? {
+      resourceType: null,
+      amount: 0,
+      capacity: RESOURCE_CARRY_CAPACITY
+    };
+    unit.inventory = inventory;
+
+    if (inventory.amount > 0) {
+      if (!inventory.resourceType) {
+        resourceTask.state = "Blocked";
+        resourceTask.blockedReason = "Carried resources have no resource type.";
+        clearUnitMovePath(unit);
+        continue;
+      }
+      const dropoff = findDropoffRoute(game, unit, inventory.resourceType, mapSize, new Set([unit.id]));
+      if (!dropoff) {
+        resourceTask.state = "Blocked";
+        resourceTask.blockedReason = "No eligible drop-off is reachable.";
+        clearUnitMovePath(unit);
+        continue;
+      }
+      resourceTask.state = "Returning";
+      resourceTask.dropOffId = dropoff.building.id;
+      resourceTask.blockedReason = null;
+      resourceTask.repathAttempts = 0;
+      setTaskRoute(unit, dropoff.approach);
+      continue;
+    }
+
+    const node = game.resourceNodes.find((candidate) =>
+      candidate.id === resourceTask.nodeId && candidate.amount > 0
+    );
+    if (!node) {
+      clearResourceTask(unit);
+      continue;
+    }
+    if ((resourceTask.resourceType === "gold" || resourceTask.resourceType === "stone")
+      && !hasMiningCamp(game, unit.team)) {
+      resourceTask.state = "Blocked";
+      resourceTask.blockedReason = "Build a Mining Camp before mining Gold or Stone.";
+      clearUnitMovePath(unit);
+      continue;
+    }
+    const route = findAdjacentRoute(game, unit, node, mapSize, new Set([unit.id]));
+    if (!route) {
+      resourceTask.state = "Blocked";
+      resourceTask.blockedReason = "No clear route to the resource node.";
+      clearUnitMovePath(unit);
+      continue;
+    }
+    resourceTask.state = "MovingToResource";
+    resourceTask.dropOffId = null;
+    resourceTask.blockedReason = null;
+    resourceTask.repathAttempts = 0;
+    setTaskRoute(unit, route);
+  }
+}
+
 
 export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRate = 20 } = {}) {
   const command = envelope.command;
@@ -1478,8 +1622,9 @@ export function createLegacySimulation(game, {
       (_state, tick) => {
         processBlockedFormationMoves(game, tick, mapSize);
         processBlockedMoveOrders(game, tick, mapSize);
+        processBlockedWorkerTaskMoves(game, tick, mapSize);
         game.update(stepSeconds);
-        processConstructionTasks(game, stepSeconds, { mapSize });
+        processConstructionTasks(game, stepSeconds, { mapSize, tick });
         processResourceTasks(game, stepSeconds, { mapSize });
         if (opponentAiEnabled) {
           const decisions = processPrototypeAi(game, tick, { decisionIntervalTicks: aiDecisionIntervalTicks, mapSize });
