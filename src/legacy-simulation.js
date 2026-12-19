@@ -965,7 +965,7 @@ function applyBuildBuildingCommand(game, selection, buildingId, mapSize) {
   const team = getSelectionTeam(selection);
   if (!team) return { accepted: false, reason: "Builders must all belong to the same team." };
   const building = game.buildings.find((candidate) => candidate.id === buildingId
-    && candidate.team === team && candidate.construction);
+    && candidate.team === team && candidate.hp > 0 && candidate.construction);
   if (!building) return { accepted: false, reason: "The selected building is not an unfinished construction site owned by the builders." };
   const plan = planConstructionRoutes(game, selection.units, building, mapSize);
   if (!plan.accepted) return plan;
@@ -982,7 +982,7 @@ export function processConstructionTasks(game, dt, { mapSize = 64, tick = 0 } = 
     const task = unit.constructionTask;
     if (!task || unit.type !== "villager" || unit.hp <= 0) continue;
     const building = game.buildings.find((candidate) => candidate.id === task.buildingId
-      && candidate.team === unit.team && candidate.construction);
+      && candidate.team === unit.team && candidate.hp > 0 && candidate.construction);
     if (!building) {
       unit.constructionTask = null;
       clearUnitMovePath(unit);
@@ -1021,7 +1021,8 @@ export function processConstructionTasks(game, dt, { mapSize = 64, tick = 0 } = 
     }
   }
   for (const [buildingId, contributors] of contributorsByBuilding) {
-    const building = game.buildings.find((candidate) => candidate.id === buildingId && candidate.construction);
+    const building = game.buildings.find((candidate) => candidate.id === buildingId
+      && candidate.hp > 0 && candidate.construction);
     if (!building) continue;
     const construction = building.construction;
     construction.progressSeconds = Math.min(construction.workRequiredSeconds,
@@ -1324,7 +1325,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
 
     if (unit.constructionTask) {
       const building = game.buildings.find((candidate) => candidate.id === task.buildingId
-        && candidate.team === unit.team && candidate.construction);
+        && candidate.team === unit.team && candidate.hp > 0 && candidate.construction);
       if (!building) {
         unit.constructionTask = null;
         clearUnitMovePath(unit);
