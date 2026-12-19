@@ -698,6 +698,13 @@ function setTaskRoute(unit, route) {
   unit.formationMove = null;
 }
 
+function distanceToBuildingFootprint(unit, building) {
+  const tiles = getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint);
+  return tiles.length
+    ? Math.min(...tiles.map((tile) => Math.hypot(tile.x - unit.x, tile.y - unit.y)))
+    : Math.hypot(building.x - unit.x, building.y - unit.y);
+}
+
 const BUILDING_WORK_RADIUS = 1.45;
 
 function planConstructionRoutes(game, units, building, mapSize) {
@@ -788,10 +795,7 @@ export function processConstructionTasks(game, dt, { mapSize = 64 } = {}) {
     const building = game.buildings.find((candidate) => candidate.id === task.buildingId
       && candidate.team === unit.team && candidate.construction);
     if (!building) { unit.constructionTask = null; continue; }
-    const footprintTiles = getBuildingFootprintTiles(building.type, building.x, building.y, building.footprint);
-    const distance = Math.min(...footprintTiles.map((tile) =>
-      Math.hypot(tile.x - unit.x, tile.y - unit.y)
-    ));
+    const distance = distanceToBuildingFootprint(unit, building);
     const hasRouteInProgress = Boolean(unit.target || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
     if (distance <= BUILDING_WORK_RADIUS && !hasRouteInProgress) {
       task.state = "Building"; task.blockedReason = null;
@@ -1035,8 +1039,9 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
       }
       if (!dropoff) continue;
 
+      const dropoffDistance = distanceToBuildingFootprint(unit, dropoff);
       if (!unit.target && (!unit.path || unit.pathIndex >= unit.path.length)
-        && Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) > RESOURCE_DROPOFF_RADIUS) {
+        && dropoffDistance > RESOURCE_DROPOFF_RADIUS) {
         const route = findAdjacentRoute(game, unit, dropoff, mapSize, new Set([unit.id]));
         if (route) setTaskRoute(unit, route);
         else {
@@ -1046,7 +1051,7 @@ function processResourceTasks(game, dt, { mapSize = 64 } = {}) {
         continue;
       }
 
-      if (Math.hypot(dropoff.x - unit.x, dropoff.y - unit.y) <= RESOURCE_DROPOFF_RADIUS
+      if (dropoffDistance <= RESOURCE_DROPOFF_RADIUS
         && inventory.amount > 0 && inventory.resourceType) {
         const stockpile = unit.team === "player" ? game.resources : game.enemyResources;
         stockpile[inventory.resourceType] = (stockpile[inventory.resourceType] ?? 0) + inventory.amount;
