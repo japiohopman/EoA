@@ -1001,6 +1001,8 @@ test("a blocked return-to-dropoff route is recalculated without losing carried r
   const game = makeResourceGame();
   const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
   const villager = game.units[0];
+  villager.x = 15;
+  villager.y = 15;
   const stockpileBefore = game.resources.food;
   villager.inventory = { resourceType: "food", amount: 4, capacity: 10 };
 
