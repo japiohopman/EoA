@@ -33,7 +33,10 @@ export const UNIT_COMBAT_DEFINITIONS = Object.freeze({
 
 export function getUnitCombatDefinition(unit) {
   const family = unit?.prototypeVisualFamily
-    ?? (unit?.type === "swordsman" ? "Sword" : unit?.type === "archer" ? "Bow" : null);
+    ?? (unit?.type === "swordsman" ? "Sword"
+      : unit?.type === "archer" ? "Bow"
+        : unit?.type === "spearman" ? (unit.team === "player" ? "Sword" : "Bow")
+          : null);
   return family ? UNIT_COMBAT_DEFINITIONS[family] ?? null : null;
 }
 
