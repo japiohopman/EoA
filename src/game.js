@@ -60,12 +60,11 @@ function findSafeMovementStep(unit, target, maxDistance, units, mapSize) {
 }
 
 function recordMovementBlocked(unit, blocked) {
-  if (!unit.order) return;
-  const current = Number.isSafeInteger(unit.order.movementBlockedTicks)
-    ? unit.order.movementBlockedTicks
+  const current = Number.isSafeInteger(unit.movementBlockedTicks)
+    ? unit.movementBlockedTicks
     : 0;
   const next = blocked ? current + 1 : 0;
-  if (next !== current) unit.order = { ...unit.order, movementBlockedTicks: next };
+  if (next !== current) unit.movementBlockedTicks = next;
 }
 
 export class SimGame {
