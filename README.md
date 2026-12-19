@@ -6,9 +6,9 @@ EoA is Jaap's non-commercial hobby and game-jam project. The goal is to make a l
 
 ## Current status
 
-The browser prototype already contains an isometric Canvas 2D world, unit selection/movement, four-resource gathering, worker-driven construction, Villager production, prototype combat, a basic combat-only AI and a victory/defeat/replay flow. A dedicated mirrored first-match scenario is now used by the browser game.
+The browser prototype contains an isometric Canvas 2D world, unit selection and group movement, four-resource gathering, worker-driven construction, timed Town Center/Barracks production, prototype Bow/Sword combat and a fixed-tick opponent that gathers, builds, trains and fights. The HUD includes a three-row group-selection grid with in-icon HP bars, contextual game cursors and staged building construction visuals. A dedicated mirrored first-match scenario is used by the browser game.
 
-**It is not yet a complete or balanced match.** The opponent does not yet run a full economy, the starting roster and numerical values are provisional, and the complete browser match still needs manual playtesting. See [the verified project status](docs/PROJECT_STATUS.md).
+**It is not yet a complete or balanced match.** The starting roster and numerical values remain provisional, the buildings still use simple Canvas geometry rather than dedicated sprite sheets, and the complete browser match and new movement pacing still need manual playtesting. See [the verified project status](docs/PROJECT_STATUS.md).
 
 ## Start here
 
