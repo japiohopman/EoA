@@ -110,12 +110,15 @@ export function syncLegacyUnitStates(game, tick = 0) {
         carriedResource: inventory.resourceType,
         carriedAmount: inventory.amount
       };
+    } else if (unit.order?.type === "Move" && unit.order.blockedReason) {
+      setUnitActivity(unit, "Idle");
     } else if (unit.target) {
       const finalPoint = Array.isArray(unit.path) && unit.path.length > 0
         ? unit.path[unit.path.length - 1]
         : unit.target;
       setUnitActivity(unit, "Moving");
       unit.order = {
+        ...unit.order,
         type: "Move",
         destination: { x: finalPoint.x, y: finalPoint.y }
       };
@@ -153,6 +156,92 @@ function setUnitNavigationPath(unit, plannedPath) {
   if (unit.path) {
     unit.target = { ...unit.path[0] };
     unit.pathIndex = 1;
+  }
+}
+
+const MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS = 3;
+const DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS = 5;
+const DYNAMIC_MOVE_BLOCKED_REASON = "No clear route remains to this destination. Choose another point.";
+
+function clearUnitMovePath(unit) {
+  unit.target = null;
+  unit.path = null;
+  unit.pathIndex = 0;
+}
+
+function hasBlockedMoveWaypoint(unit, grid) {
+  const waypoints = [
+    ...(unit.target ? [unit.target] : []),
+    ...(Array.isArray(unit.path) ? unit.path.slice(unit.pathIndex ?? 0) : [])
+  ];
+  return waypoints.some((point) => {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)
+      || point.x < 0 || point.y < 0 || point.x >= grid.width || point.y >= grid.height) return true;
+    const x = Math.min(grid.width - 1, Math.max(0, Math.round(point.x)));
+    const y = Math.min(grid.height - 1, Math.max(0, Math.round(point.y)));
+    return grid.blocked[y * grid.width + x] !== 0;
+  });
+}
+
+/**
+ * Ordinary individual Move orders are replanned when a live waypoint becomes
+ * occupied after the order was accepted. Formation, gather, build and attack
+ * movement remain owned by their respective systems.
+ */
+function processBlockedMoveOrders(game, tick, mapSize) {
+  const movingUnits = [...game.units]
+    .filter((unit) => unit.hp > 0 && unit.order?.type === "Move"
+      && !unit.formationMove && !unit.resourceTask && !unit.constructionTask
+      && !unit.attackTargetId && !unit.attackTargetBuildingId
+      && Number.isFinite(unit.order.destination?.x)
+      && Number.isFinite(unit.order.destination?.y))
+    .sort((a, b) => a.id - b.id);
+
+  for (const unit of movingUnits) {
+    const order = unit.order;
+    const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
+    if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
+
+    const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
+    if (!order.blockedReason && !hasBlockedMoveWaypoint(unit, grid)) continue;
+
+    const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
+      ? order.lastRepathTick
+      : tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS;
+
+    if (tick - lastAttemptTick < DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS) continue;
+
+    if (attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) {
+      clearUnitMovePath(unit);
+      unit.order = {
+        ...order,
+        blockedReason: order.blockedReason ?? DYNAMIC_MOVE_BLOCKED_REASON
+      };
+      if (unit.activity !== "Idle") setUnitActivity(unit, "Idle");
+      continue;
+    }
+
+    const route = planWorldPath(grid, unit, order.destination);
+    const nextAttempts = attempts + 1;
+    if (route.found) {
+      setUnitNavigationPath(unit, route);
+      unit.order = {
+        ...order,
+        repathAttempts: nextAttempts,
+        lastRepathTick: tick,
+        blockedReason: null
+      };
+      if (unit.target || unit.path) setUnitActivity(unit, "Moving");
+    } else {
+      clearUnitMovePath(unit);
+      unit.order = {
+        ...order,
+        repathAttempts: nextAttempts,
+        lastRepathTick: tick,
+        blockedReason: DYNAMIC_MOVE_BLOCKED_REASON
+      };
+      setUnitActivity(unit, "Idle");
+    }
   }
 }
 
@@ -1205,7 +1294,14 @@ export function applyLegacyPlayerCommand(game, envelope, { mapSize = 64, tickRat
       } else {
         unit.formationMove = null;
         setUnitNavigationPath(unit, individualRoutes.get(unit.id));
-        unit.order = { type: "Move", destination: { ...assignment.destination }, formation: null };
+        unit.order = {
+          type: "Move",
+          destination: { ...assignment.destination },
+          formation: null,
+          repathAttempts: 0,
+          lastRepathTick: -DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS,
+          blockedReason: null
+        };
       }
       setUnitActivity(unit, "Moving");
     }
@@ -1282,6 +1378,7 @@ export function createLegacySimulation(game, {
     applyCommand: (_state, envelope) => applyLegacyPlayerCommand(game, envelope, { mapSize, tickRate }),
     systems: [
       (_state, tick) => {
+        processBlockedMoveOrders(game, tick, mapSize);
         game.update(stepSeconds);
         processConstructionTasks(game, stepSeconds, { mapSize });
         processResourceTasks(game, stepSeconds, { mapSize });

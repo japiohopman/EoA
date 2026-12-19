@@ -680,6 +680,9 @@ function entityLabel(entity) {
 }
 
 function entityRole(entity) {
+  if (game.units.some((unit) => unit.id === entity.id) && entity.order?.blockedReason) {
+    return `Movement blocked · ${entity.order.blockedReason}`;
+  }
   if (entity.type === "villager") {
     const construction = entity.constructionTask;
     if (construction) {

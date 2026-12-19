@@ -86,6 +86,11 @@ test("production rejections show the specific reason without a generic command p
   assert.match(main, /addEvent\(commandResult\.type === "QueueUnit"\s*\?\s*commandResult\.reason/);
 });
 
+test("a selected unit shows an explicit reason when its individual move route is blocked", () => {
+  assert.match(main, /entity\.order\?\.blockedReason/);
+  assert.match(main, /Movement blocked · \$\{entity\.order\.blockedReason\}/);
+});
+
 test("rejected actions show a short-lived status cue without restoring an event log", () => {
   assert.match(main, /function addEvent\(message\)[\s\S]*?feedback\.classList\.add\("is-visible"\)/);
   assert.match(main, /window\.setTimeout\([\s\S]*?2600/);
