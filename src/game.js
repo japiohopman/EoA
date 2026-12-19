@@ -6,6 +6,7 @@ import { RESOURCE_SOURCE_NODE_DEFINITIONS } from "./content/resource-definitions
 
 export const UNIT_MOVE_SPEED = 0.50; // world tiles per second; provisional 25% pacing increase
 export const UNIT_MIN_SEPARATION = 0.50; // minimum centre-to-centre spacing in world tiles
+export const UNIT_MOVEMENT_STUCK_TICKS = 10;
 
 function canUnitMoveTo(unit, x, y, units) {
   return units.every((other) => {
@@ -15,6 +16,55 @@ function canUnitMoveTo(unit, x, y, units) {
     if (nextDistance >= UNIT_MIN_SEPARATION - 1e-8) return true;
     return nextDistance > currentDistance + 1e-8;
   });
+}
+
+/**
+ * Find a deterministic, collision-safe step toward a waypoint. When the direct
+ * step is blocked by another unit, try small angular detours instead of leaving
+ * the unit frozen against the obstacle. Static obstacles remain the pathfinder's
+ * responsibility; the detour is limited to one simulation step.
+ */
+function findSafeMovementStep(unit, target, maxDistance, units, mapSize) {
+  const dx = target.x - unit.x;
+  const dy = target.y - unit.y;
+  const distance = Math.hypot(dx, dy);
+  if (!Number.isFinite(distance) || maxDistance <= 0) return null;
+  if (distance < 1e-10) {
+    return canUnitMoveTo(unit, target.x, target.y, units)
+      ? { x: target.x, y: target.y, reachedTarget: true }
+      : null;
+  }
+
+  const step = Math.min(maxDistance, distance);
+  const directionX = dx / distance;
+  const directionY = dy / distance;
+  const rotations = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2];
+
+  for (const angle of rotations) {
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    const moveX = directionX * cosine - directionY * sine;
+    const moveY = directionX * sine + directionY * cosine;
+    const x = unit.x + moveX * step;
+    const y = unit.y + moveY * step;
+    if (x < 0 || y < 0 || x >= mapSize || y >= mapSize) continue;
+    if (!canUnitMoveTo(unit, x, y, units)) continue;
+
+    return {
+      x,
+      y,
+      reachedTarget: angle === 0 && distance <= maxDistance + 1e-10
+    };
+  }
+  return null;
+}
+
+function recordMovementBlocked(unit, blocked) {
+  const current = Number.isSafeInteger(unit.movementBlockedTicks)
+    ? unit.movementBlockedTicks
+    : 0;
+  const next = blocked ? current + 1 : 0;
+  if (next !== current) unit.movementBlockedTicks = next;
 }
 
 export class SimGame {
@@ -378,6 +428,7 @@ export class SimGame {
           const nextX = movement.start.x + (slotX - movement.start.x) * progress;
           const nextY = movement.start.y + (slotY - movement.start.y) * progress;
           if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
+            recordMovementBlocked(unit, false);
             movement.elapsedTicks = nextElapsedTicks;
             unit.x = nextX;
             unit.y = nextY;
@@ -386,6 +437,8 @@ export class SimGame {
               movement.elapsedTicks = 0;
               movement.totalTicks = movement.travelTicks;
             }
+          } else {
+            recordMovementBlocked(unit, true);
           }
         } else {
           const waypoint = movement.route?.[movement.routeIndex ?? 0];
@@ -404,10 +457,13 @@ export class SimGame {
             const nextX = nextCenter.x + movement.offset.x;
             const nextY = nextCenter.y + movement.offset.y;
             if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
+              recordMovementBlocked(unit, false);
               movement.center = nextCenter;
               if (reached) movement.routeIndex = (movement.routeIndex ?? 0) + 1;
               unit.x = nextX;
               unit.y = nextY;
+            } else {
+              recordMovementBlocked(unit, true);
             }
           }
 
@@ -415,10 +471,13 @@ export class SimGame {
             const destinationX = movement.destination.x + movement.offset.x;
             const destinationY = movement.destination.y + movement.offset.y;
             if (canUnitMoveTo(unit, destinationX, destinationY, this.units)) {
+              recordMovementBlocked(unit, false);
               unit.x = destinationX;
               unit.y = destinationY;
               unit.formationMove = null;
               unit.target = null;
+            } else {
+              recordMovementBlocked(unit, true);
             }
           }
         }
@@ -427,12 +486,13 @@ export class SimGame {
         const dx = target.x - unit.x;
         const dy = target.y - unit.y;
         const distance = Math.hypot(dx, dy);
-        if (distance < 0.08) {
-          // Snap to the accepted waypoint; otherwise workers can stop just outside
-          // a resource/drop-off radius and continually re-plan the same final step.
-          if (canUnitMoveTo(unit, target.x, target.y, this.units)) {
-            unit.x = target.x;
-            unit.y = target.y;
+        const maxStep = distance < 0.08 ? distance : UNIT_MOVE_SPEED * dt;
+        const nextPosition = findSafeMovementStep(unit, target, maxStep, this.units, this.mapSize);
+        if (nextPosition) {
+          recordMovementBlocked(unit, false);
+          unit.x = nextPosition.x;
+          unit.y = nextPosition.y;
+          if (nextPosition.reachedTarget) {
             if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
               unit.target = { ...unit.path[unit.pathIndex] };
               unit.pathIndex += 1;
@@ -443,24 +503,7 @@ export class SimGame {
             }
           }
         } else {
-          const speed = UNIT_MOVE_SPEED * dt;
-          const step = Math.min(speed, distance);
-          const nextX = unit.x + dx / distance * step;
-          const nextY = unit.y + dy / distance * step;
-          if (canUnitMoveTo(unit, nextX, nextY, this.units)) {
-            unit.x = nextX;
-            unit.y = nextY;
-            if (step >= distance - 1e-8) {
-              if (Array.isArray(unit.path) && unit.pathIndex < unit.path.length) {
-                unit.target = { ...unit.path[unit.pathIndex] };
-                unit.pathIndex += 1;
-              } else {
-                unit.target = null;
-                unit.path = null;
-                unit.pathIndex = 0;
-              }
-            }
-          }
+          recordMovementBlocked(unit, true);
         }
       }
 

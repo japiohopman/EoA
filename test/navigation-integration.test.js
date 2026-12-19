@@ -325,6 +325,55 @@ test("an individual Move order re-routes around a moving unit that enters its pa
   assert.ok(Math.hypot(mover.x - 12, mover.y - 5) < 0.08);
 });
 
+test("a stalled Gather worker re-plans its task route even when the next waypoint is still clear", () => {
+  const game = practiceGame([{ id: 1, type: "villager", x: 5, y: 5 }]);
+  game.resourceNodes = [{ id: 30, type: "berries", x: 10, y: 10, amount: 100, maxAmount: 100 }];
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  const result = simulation.enqueuePlayerCommand("GatherResources", {
+    unitIds: [1],
+    nodeId: 30
+  });
+  assert.equal(result.accepted, true);
+  simulation.step();
+
+  const worker = game.units[0];
+  assert.equal(worker.resourceTask.state, "MovingToResource");
+  assert.ok(worker.target || worker.path);
+  worker.movementBlockedTicks = 10;
+  assert.equal(simulation.getSnapshot().units.find((unit) => unit.id === worker.id).movementBlockedTicks, 10);
+
+  simulation.step();
+  const snapshotWorker = simulation.getSnapshot().units.find((unit) => unit.id === worker.id);
+  assert.equal(worker.resourceTask.state, "MovingToResource");
+  assert.equal(worker.movementBlockedTicks, 0,
+    "a successful task-route recovery clears the consecutive blocked-step counter");
+  assert.equal(snapshotWorker.movementBlockedTicks, 0,
+    "the fixed-tick snapshot carries the authoritative movement recovery counter");
+});
+
+test("a stalled formation assembly falls back to safe individual routes", () => {
+  const game = practiceGame([
+    { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },
+    { id: 2, type: "spearman", x: 5, y: 6, prototypeFormationSubformation: 3 }
+  ]);
+  const simulation = createLegacySimulation(game, { tickRate: 20, mapSize: 64 });
+  assert.equal(simulation.enqueuePlayerCommand("MoveUnits", {
+    unitIds: [1, 2],
+    destination: { x: 12, y: 5 }
+  }).accepted, true);
+
+  simulation.step();
+  assert.ok(game.units.every((unit) => unit.formationMove?.phase === "assemble"));
+  for (const unit of game.units) unit.movementBlockedTicks = 10;
+
+  simulation.step();
+  assert.ok(game.units.every((unit) => unit.formationMove === null),
+    "a formation that cannot assemble must fall back rather than wait forever");
+  assert.ok(game.units.every((unit) => unit.target || unit.path),
+    "each member keeps a navigable order for its original formation slot");
+  assert.ok(game.units.every((unit) => unit.order.blockedReason === null));
+});
+
 test("a military formation replans one shared route around a unit that enters its path", () => {
   const game = practiceGame([
     { id: 1, type: "spearman", x: 5, y: 5, prototypeFormationSubformation: 2 },

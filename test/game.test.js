@@ -134,7 +134,7 @@ test("queued Villagers do not spawn on the same cell",()=>{
 });
 
 
-test("moving units maintain a minimum separation when their paths converge", () => {
+test("head-on units make deterministic side steps and complete their movement orders", () => {
   const game = new SimGame({
     aiEnabled: false,
     ambientCombatEnabled: false,
@@ -143,19 +143,84 @@ test("moving units maintain a minimum separation when their paths converge", () 
         { id: 1, type: "villager", x: 5, y: 5, hp: 25, maxHp: 25, team: "player", target: { x: 6, y: 5 } },
         { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } }
       ],
-      buildings: [],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
       resourceNodes: [],
       mapSize: 64
     }
   });
 
-  for (let tick = 0; tick < 40; tick += 1) {
+  for (let tick = 0; tick < 160; tick += 1) {
     game.update(0.05);
     const [first, second] = game.units;
     const distance = Math.hypot(first.x - second.x, first.y - second.y);
     assert.ok(distance >= UNIT_MIN_SEPARATION - 1e-8);
   }
 
-  assert.ok(game.units.every((unit) => unit.target !== null),
-    "a blocked movement step must not discard either unit's order");
+  assert.ok(game.units.every((unit) => unit.target === null),
+    `units facing one another must pass safely instead of remaining stuck: ${JSON.stringify(game.units.map(({ id, x, y, target }) => ({ id, x, y, target })))}`);
+  assert.deepEqual({ x: game.units[0].x, y: game.units[0].y }, { x: 6, y: 5 });
+  assert.deepEqual({ x: game.units[1].x, y: game.units[1].y }, { x: 5, y: 5 });
+});
+
+test("units crossing on perpendicular paths avoid one another and reach their destinations", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: {
+      units: [
+        { id: 1, type: "villager", x: 4, y: 7, hp: 25, maxHp: 25, team: "player", target: { x: 8, y: 7 } },
+        { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 6, y: 9 } }
+      ],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
+      resourceNodes: [],
+      mapSize: 64
+    }
+  });
+
+  for (let tick = 0; tick < 240; tick += 1) {
+    game.update(0.05);
+    const [first, second] = game.units;
+    assert.ok(Math.hypot(first.x - second.x, first.y - second.y) >= UNIT_MIN_SEPARATION - 1e-8);
+  }
+
+  assert.ok(game.units.every((unit) => unit.target === null),
+    `crossing units must not deadlock at the route intersection: ${JSON.stringify(game.units.map(({ id, x, y, target }) => ({ id, x, y, target })))}`);
+});
+
+test("several units converging on one point preserve minimum spacing without overlapping", () => {
+  const game = new SimGame({
+    aiEnabled: false,
+    ambientCombatEnabled: false,
+    initialState: {
+      units: [
+        { id: 1, type: "villager", x: 4, y: 5, hp: 25, maxHp: 25, team: "player", target: { x: 5, y: 5 } },
+        { id: 2, type: "villager", x: 6, y: 5, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } },
+        { id: 3, type: "villager", x: 5, y: 4, hp: 25, maxHp: 25, team: "player", target: { x: 5, y: 5 } },
+        { id: 4, type: "villager", x: 5, y: 6, hp: 25, maxHp: 25, team: "enemy", target: { x: 5, y: 5 } }
+      ],
+      buildings: [
+        { id: 10, type: "town-center", x: 20, y: 20, hp: 400, maxHp: 400, team: "player" },
+        { id: 11, type: "town-center", x: 40, y: 40, hp: 400, maxHp: 400, team: "enemy" }
+      ],
+      resourceNodes: [],
+      mapSize: 64
+    }
+  });
+
+  for (let tick = 0; tick < 200; tick += 1) {
+    game.update(0.05);
+    for (let left = 0; left < game.units.length; left += 1) {
+      for (let right = left + 1; right < game.units.length; right += 1) {
+        const first = game.units[left];
+        const second = game.units[right];
+        assert.ok(Math.hypot(first.x - second.x, first.y - second.y) >= UNIT_MIN_SEPARATION - 1e-8);
+      }
+    }
+  }
 });

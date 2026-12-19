@@ -7,7 +7,7 @@ import {
 import { hashAuthoritativeState } from "./core/simulation/state-hash.js";
 import { getPrototypeVisualFamily } from "./unit-sprites.js";
 import { createSelectionMovePlan } from "./formation.js";
-import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED } from "./game.js";
+import { UNIT_MIN_SEPARATION, UNIT_MOVE_SPEED, UNIT_MOVEMENT_STUCK_TICKS } from "./game.js";
 import { createDemoCornerMap } from "./terrain.js";
 import { getBuildingFootprintTiles, getBuildingFootprintPerimeterTiles } from "./building-footprints.js";
 import { createNavigationGridFromCornerMap, planWorldPath } from "./navigation.js";
@@ -47,6 +47,7 @@ function clearUnitBehavior(unit) {
   unit.attackIsAutomatic = false;
   unit.attackAutomaticMode = null;
   unit.attackAcquiredAt = null;
+  unit.movementBlockedTicks = 0;
 }
 
 function beginUnitDeath(unit, tick) {
@@ -172,6 +173,7 @@ function setUnitNavigationPath(unit, plannedPath) {
     : null;
   unit.pathIndex = 0;
   unit.target = null;
+  unit.movementBlockedTicks = 0;
   if (unit.path) {
     unit.target = { ...unit.path[0] };
     unit.pathIndex = 1;
@@ -229,7 +231,6 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     left[0].formationMove.id.localeCompare(right[0].formationMove.id));
   for (const members of orderedGroups) {
     const reference = members[0].formationMove;
-    if (members.some((unit) => unit.formationMove.phase !== "travel")) continue;
     const order = members[0].order;
     if (order?.type !== "Move") continue;
     const attempts = Number.isSafeInteger(order.repathAttempts) ? order.repathAttempts : 0;
@@ -238,7 +239,62 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     const memberIds = new Set(members.map((unit) => unit.id));
     const grid = createPrototypeNavigationGrid(game, mapSize, memberIds);
     const offsets = members.map((unit) => unit.formationMove.offset);
-    if (!order.blockedReason && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
+    const formationIsStuck = members.some((unit) =>
+      (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS
+    );
+
+    if (members.some((unit) => unit.formationMove.phase !== "travel")) {
+      if (!formationIsStuck) continue;
+
+      // If the group cannot assemble safely, fall back to individual planned
+      // routes. This keeps every member's destination while avoiding a permanent
+      // wait in the formation's interpolation phase.
+      const individualPlans = members.map((unit) => {
+        const destination = {
+          x: unit.formationMove.destination.x + unit.formationMove.offset.x,
+          y: unit.formationMove.destination.y + unit.formationMove.offset.y
+        };
+        const individualGrid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
+        return { unit, destination, route: planWorldPath(individualGrid, unit, destination) };
+      });
+      const failedPlan = individualPlans.find((plan) => !plan.route.found);
+      if (failedPlan) {
+        for (const unit of members) {
+          unit.formationMove = null;
+          clearUnitMovePath(unit);
+          unit.movementBlockedTicks = 0;
+          unit.order = {
+            ...unit.order,
+            repathAttempts: attempts + 1,
+            lastRepathTick: tick,
+            blockedReason: DYNAMIC_MOVE_BLOCKED_REASON
+          };
+          setUnitActivity(unit, "Idle");
+        }
+      } else {
+        for (const plan of individualPlans) {
+          const { unit, destination, route } = plan;
+          unit.formationMove = null;
+          setUnitNavigationPath(unit, route);
+          unit.movementBlockedTicks = 0;
+          unit.order = {
+            ...unit.order,
+            type: "Move",
+            destination,
+            formationId: null,
+            formationType: null,
+            repathAttempts: 0,
+            lastRepathTick: tick - DYNAMIC_MOVE_REPATH_COOLDOWN_TICKS,
+            blockedReason: null
+          };
+          if (unit.target || unit.path) setUnitActivity(unit, "Moving");
+        }
+      }
+      continue;
+    }
+
+    if (!order.blockedReason && !formationIsStuck
+      && !hasBlockedFormationWaypoint(reference, grid, offsets)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -249,6 +305,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
       for (const unit of members) {
         unit.formationMove = null;
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         unit.order = {
           ...unit.order,
           repathAttempts: attempts + 1,
@@ -276,6 +333,7 @@ function processBlockedFormationMoves(game, tick, mapSize) {
     for (const unit of members) {
       unit.formationMove.route = waypoints.map((point) => ({ ...point }));
       unit.formationMove.routeIndex = 0;
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...unit.order,
         repathAttempts: attempts + 1,
@@ -306,7 +364,8 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     if (order.blockedReason && attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
-    if (!order.blockedReason && !hasBlockedMoveWaypoint(unit, grid)) continue;
+    const movementIsStuck = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
+    if (!order.blockedReason && !movementIsStuck && !hasBlockedMoveWaypoint(unit, grid)) continue;
 
     const lastAttemptTick = Number.isSafeInteger(order.lastRepathTick)
       ? order.lastRepathTick
@@ -316,6 +375,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
 
     if (attempts >= MAX_DYNAMIC_MOVE_REPATH_ATTEMPTS) {
       clearUnitMovePath(unit);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         blockedReason: order.blockedReason ?? DYNAMIC_MOVE_BLOCKED_REASON
@@ -328,6 +388,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
     const nextAttempts = attempts + 1;
     if (route.found) {
       setUnitNavigationPath(unit, route);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         repathAttempts: nextAttempts,
@@ -337,6 +398,7 @@ function processBlockedMoveOrders(game, tick, mapSize) {
       if (unit.target || unit.path) setUnitActivity(unit, "Moving");
     } else {
       clearUnitMovePath(unit);
+      unit.movementBlockedTicks = 0;
       unit.order = {
         ...order,
         repathAttempts: nextAttempts,
@@ -961,6 +1023,7 @@ function findAdjacentRoute(game, unit, target, mapSize, ignoredUnitIds, reserved
 function setTaskRoute(unit, route) {
   setUnitNavigationPath(unit, route.route);
   unit.formationMove = null;
+  unit.movementBlockedTicks = 0;
 }
 
 function distanceToBuildingFootprint(unit, building) {
@@ -1403,11 +1466,12 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
     const hasRouteInProgress = Boolean(unit.target
       || (Array.isArray(unit.path) && unit.pathIndex < unit.path.length));
     const retryBlockedTask = task.state === "Blocked" && !hasRouteInProgress;
-    if (!hasRouteInProgress && !retryBlockedTask) continue;
+    const movementIsStuck = (unit.movementBlockedTicks ?? 0) >= UNIT_MOVEMENT_STUCK_TICKS;
+    if (!hasRouteInProgress && !retryBlockedTask && !movementIsStuck) continue;
 
     const grid = createPrototypeNavigationGrid(game, mapSize, new Set([unit.id]));
     const pathBlocked = hasRouteInProgress && hasBlockedMoveWaypoint(unit, grid);
-    if (!pathBlocked && !retryBlockedTask) continue;
+    if (!pathBlocked && !retryBlockedTask && !movementIsStuck) continue;
 
     const lastRepathTick = Number.isSafeInteger(task.lastRepathTick)
       ? task.lastRepathTick
@@ -1426,6 +1490,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
       }
       if (distanceToBuildingFootprint(unit, building) <= BUILDING_WORK_RADIUS) {
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         task.state = "Building";
         task.blockedReason = null;
         task.repathAttempts = 0;
@@ -1441,6 +1506,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         task.state = "Blocked";
         task.blockedReason = "No reachable construction position.";
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
       }
       continue;
     }
@@ -1477,6 +1543,7 @@ function processBlockedWorkerTaskMoves(game, tick, mapSize) {
         resourceTask.state = "Blocked";
         resourceTask.blockedReason = "No eligible drop-off is reachable.";
         clearUnitMovePath(unit);
+        unit.movementBlockedTicks = 0;
         continue;
       }
       resourceTask.state = "Returning";
@@ -1858,6 +1925,7 @@ export function createLegacySimulationSnapshot(game, tick, {
       } : {}),
       ...(Object.hasOwn(entity, "activity") ? { activity: entity.activity } : {}),
       ...(Object.hasOwn(entity, "lifeState") ? { lifeState: entity.lifeState } : {}),
+      ...(Object.hasOwn(entity, "movementBlockedTicks") ? { movementBlockedTicks: entity.movementBlockedTicks } : {}),
       ...(Object.hasOwn(entity, "attackTargetId") ? { attackTargetId: entity.attackTargetId } : {}),
       ...(Object.hasOwn(entity, "attackTargetBuildingId") ? { attackTargetBuildingId: entity.attackTargetBuildingId } : {}),
       ...(Object.hasOwn(entity, "combatStance") ? { combatStance: entity.combatStance } : {}),
